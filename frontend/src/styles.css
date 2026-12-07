@@ -1,0 +1,27 @@
+@import "tailwindcss";
+:root{font-family:"Inter Variable",Inter,sans-serif;color:#191a1c;--brand:#00589e}
+*{box-sizing:border-box}
+body{margin:0}main{display:grid;grid-template-columns:1fr 1fr;min-height:100dvh}
+aside{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(129deg,#001b35,#00589e);color:white;padding:clamp(32px,4.45vw,64px);display:flex;flex-direction:column;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;letter-spacing:-.55px}
+.brand img{width:44px}.shield{position:absolute;z-index:-1;left:43.33%;top:18.1%;width:520px;max-width:none}.register .shield{top:37%}
+.brand-content{max-width:520px}h2{margin:0;font-weight:700;font-size:clamp(34px,3.34vw,48px);line-height:1.1;letter-spacing:-1.2px;text-wrap:initial}
+ul{display:grid;gap:20px;padding:0;margin:48px 0 0;list-style:none}li{display:flex;align-items:center;gap:16px;font-size:18px}
+li span{width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center}.spacer{height:24px}
+section{display:flex;align-items:center;justify-content:center;padding:40px;background:white}.card{width:min(100%,440px);padding:32px;border-radius:16px;box-shadow:0 0 0 1px #c6c8cc99,0 1px 2px #191a1c0f,0 4px 16px #191a1c14}
+h1{font-size:28px;line-height:1.4;font-weight:700;letter-spacing:-.7px}header p{margin:6px 0 24px;color:#545860;line-height:1.6}
+form,.field{display:grid;gap:20px}.field{gap:6px}label{font-size:14px;font-weight:500}.input-wrap{position:relative}
+input{width:100%;height:48px;border:1px solid #797c83;border-radius:8px;padding:0 14px;color:inherit}input[type=password],.input-wrap:has(.eye) input{padding-right:48px}
+.eye{position:absolute;right:2px;top:2px;width:44px;height:44px;display:grid;place-items:center}.primary{width:100%;height:48px;border-radius:999px;background:var(--brand);color:white;font-weight:600;box-shadow:0 1px 3px #0002}button,a{cursor:pointer}button:disabled{opacity:.65}
+a{color:var(--brand);font-weight:600}a:hover{text-decoration:underline}.forgot{align-self:center;text-align:right;font-size:14px;line-height:44px;margin-top:-16px}.switch{text-align:center;color:#545860;margin-top:24px;line-height:44px}small{color:#545860}
+:focus-visible{outline:3px solid #2979c1;outline-offset:2px}[role=status]:not(:empty){margin-top:16px;font-size:14px}.mobile{display:none}
+.reset{display:block}.reset section{background:#f0f0f2;min-height:100dvh;flex-direction:column;gap:24px}.reset .brand img{width:36px}.reset .card{background:white;padding:40px}.reset header{text-align:center}
+@media(max-width:720px){
+main{display:block;background:#accaff}aside,.desktop,.eye,.forgot,.login header p,.register header p{display:none}.mobile{display:inline}
+section{position:relative;min-height:100dvh;border-radius:30px;display:block;padding:0 24px;color:#001b35}.system-bar{position:absolute;top:13px;left:11.4%;right:7%;display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:#242424}.system-bar span{display:flex;align-items:center;gap:4px}
+.card{margin:auto;width:100%;max-width:440px;padding:clamp(96px,19vh,171px) 0 56px;box-shadow:none}.register .card{padding-top:84px}
+h1{text-align:center;font-size:32px;font-weight:600;letter-spacing:0}.login header{margin-bottom:clamp(52px,10.5vh,92px)}.register header{margin-bottom:39px}
+form{gap:22px}.field{gap:6px}label{font-size:16px}input{border-radius:30px;border-color:#accaff;padding-inline:16px}input::placeholder{font-size:12px;color:#839cb3}.primary{width:92%;margin:10px auto 0;background:#025c9e;font-weight:500;font-size:18px}.switch{color:#001b35;font-size:14px;line-height:22px;margin-top:28px}.switch a{color:#64788b;font-size:12px}
+.social{display:flex;justify-content:center;gap:24px;margin-top:55px}.social button{display:grid;place-items:center;width:64px;height:40px;border-radius:30px;box-shadow:0 4px 4px #accaffaa}.social button:last-child{box-shadow:none;position:relative}.social button:last-child img{position:absolute;top:0;left:-4px;max-width:none}
+.reset section{display:flex}.reset .card{margin:0}.reset header{margin:0}
+}

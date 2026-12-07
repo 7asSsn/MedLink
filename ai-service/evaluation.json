@@ -1,0 +1,65 @@
+{
+  "selected_model": "WeightedEnsemble_L2",
+  "validation_accuracy": 0.7148760330578512,
+  "train_rows": 242,
+  "cleveland_duplicate_rows_excluded": 0,
+  "holdout": {
+    "rows": 61,
+    "correct": 47,
+    "accuracy": 0.7704918032786885,
+    "balanced_accuracy": 0.7743506493506493,
+    "roc_auc": 0.8181818181818182,
+    "confusion": {
+      "tn": 24,
+      "fp": 9,
+      "fn": 5,
+      "tp": 23
+    }
+  },
+  "data_audit": {
+    "cleveland": {
+      "total": 303,
+      "complete": 303
+    },
+    "hungarian": {
+      "total": 294,
+      "complete": 270
+    },
+    "switzerland": {
+      "total": 123,
+      "complete": 0
+    },
+    "va": {
+      "total": 200,
+      "complete": 102
+    }
+  },
+  "external": {
+    "hungarian": {
+      "rows": 270,
+      "correct": 162,
+      "accuracy": 0.6,
+      "balanced_accuracy": 0.6326674087527095,
+      "roc_auc": 0.6910773917628449,
+      "confusion": {
+        "tn": 85,
+        "fp": 84,
+        "fn": 24,
+        "tp": 77
+      }
+    },
+    "va": {
+      "rows": 102,
+      "correct": 81,
+      "accuracy": 0.7941176470588235,
+      "balanced_accuracy": 0.6359383599339571,
+      "roc_auc": 0.6697853604843148,
+      "confusion": {
+        "tn": 8,
+        "fp": 15,
+        "fn": 6,
+        "tp": 73
+      }
+    }
+  }
+}

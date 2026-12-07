@@ -1,0 +1,46 @@
+.verification .card { text-align: center; }
+.verification .verification-icon { width: 64px; height: 64px; margin: 0 auto 20px; display: grid; place-items: center; border-radius: 50%; background: #e8effc; }
+.verification .resend, .verification .different-email { display: block; width: 100%; min-height: 48px; margin-top: 12px; color: #00589e; font-weight: 600; border-radius: 999px; }
+.verification .resend { border: 2px solid #00589e; }
+.verification .different-email { margin-top: 20px; }
+.workflow { display: grid; grid-template-columns: minmax(220px, 20%) 1fr; color: #172e51; background: #f0f5fc; }
+.workflow-sidebar { display: block; background: #e8f0fb; color: inherit; padding: 24px; }
+.workflow-sidebar .brand { margin-bottom: 16px; }
+.workflow-sidebar .brand img { width: 36px; }
+.workflow-sidebar ol { padding: 0; margin: 12px 0 22px; list-style: none; }
+.workflow-sidebar li { font-size: 15px; gap: 10px; min-height: 53px; }
+.workflow-sidebar li span { flex: 0 0 28px; height: 28px; color: #28496f; background: #e1ecfb; }
+.workflow-sidebar li[aria-current] { color: #005fcb; font-weight: 600; }
+.workflow-sidebar li[aria-current] span { color: white; background: #0967dd; }
+.workflow-body { position: relative; min-width: 0; padding: 36px 40px; }
+.workflow-body progress { position: absolute; top: 0; left: 0; width: 100%; height: 8px; appearance: none; accent-color: #0084d7; }
+.workflow-body progress::-webkit-progress-bar { background: #accaff; }
+.workflow-body progress::-webkit-progress-value { background: #0084d7; }
+.workflow-body h1 { font-size: 36px; font-weight: 650; }
+.workflow-description { color: #496687; margin: 4px 0 20px; }
+.workflow-form { display: grid; max-width: 832px; gap: 20px; }
+.workflow-card { display: grid; gap: 14px; padding: 24px; background: white; border: 1px solid #d3e3fb; border-radius: 20px; }
+.workflow-card h2 { font-size: 24px; letter-spacing: -.4px; }
+.workflow-field, .workflow-entry { display: grid; gap: 6px; min-width: 0; }
+.workflow-field :is(input, select, textarea) { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #d3e3fb; border-radius: 8px; background: #f0f5fc; font: inherit; }
+.workflow-card legend { margin-bottom: 6px; font-size: 15px; font-weight: 600; }
+.workflow-entry { padding: 12px; border: 1px solid #d3e3fb; border-radius: 12px; }
+.workflow-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.workflow button { width: fit-content; min-height: 40px; padding: 0 18px; border-radius: 999px; color: #005aba; background: #e4effd; font-size: 14px; font-weight: 600; }
+.workflow button:is(.workflow-primary, [aria-pressed="true"]) { background: #0b5ebd; color: white; }
+@media (max-width: 720px) {
+  .verification section { justify-content: flex-start; align-items: stretch; background: #eff4fc; border-radius: 0; padding: 80px 20px 30px; }
+  .verification .brand, .verification .verification-icon { display: none; }
+  .verification .verify-logo { align-self: center; }
+  .verification .card { width: 100%; padding: 20px 0; background: transparent; text-align: left; }
+  .verification header, .verification h1 { text-align: left; }
+  .verification .primary { width: 100%; }
+  .workflow { display: block; }
+  .workflow-sidebar { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; }
+  .workflow-sidebar .brand { margin: 0; }
+  .workflow-sidebar p, .workflow-sidebar ol { display: none; }
+  .workflow-body { padding: 26px 16px; }
+  .workflow-body h1 { font-size: 27px; text-align: left; }
+}
+.reports-panel { display: grid; gap: 12px; }
+.reports-panel strong { overflow-wrap: anywhere; }
