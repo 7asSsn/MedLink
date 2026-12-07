@@ -1,9 +1,12 @@
 import { appPath } from './paths';
 import React, { useEffect, useState } from 'react';
-import { authOnlyPreview, initialVerificationFailed, leaveAccount, refreshAccount, resendVerification } from './auth';
+import { pagesPreview, initialVerificationFailed, leaveAccount, refreshAccount, resendVerification } from './auth';
 import './workflow.css';
 import { readProfile, saveProfile } from './patient-data';
 import { MedicalReports } from './medical-reports';
+import { clearPreviewProfile } from './preview-profile';
+import { Dashboard, DashboardNav } from './dashboard';
+import { AccountSettings, ProfileOverview } from './patient-pages';
 
 const steps = ['Personal Information', 'Emergency Contacts', 'Blood Type & Conditions', 'Allergies', 'Medications', 'Additional Information', 'Finish Setup'];
 const relationships = ['Parent', 'Spouse', 'Sibling', 'Child', 'Friend', 'Other'];
@@ -12,10 +15,11 @@ const extra = ['Medical Reports', 'Surgical History', 'Note for Responders'];
 
 async function signOut() {
   await leaveAccount();
+  if (pagesPreview) clearPreviewProfile();
   location.replace(appPath('/login'));
 }
 
-function VerifyEmail({ user, onVerified, verified }) {
+function VerifyEmail({ user, onVerified }) {
   const [status, setStatus] = useState(() => initialVerificationFailed(user) ? 'The verification email could not be sent. Use Resend email to try again.' : '');
   const [busy, setBusy] = useState(false);
   async function verify(action) {
@@ -38,26 +42,21 @@ function VerifyEmail({ user, onVerified, verified }) {
     <img className="mobile verify-logo" src={appPath('/design/verify-2.svg')} alt="MedLink"/>
     <div className="card">
       <div className="verification-icon"><img src={appPath('/design/verify-1.svg')} alt=""/></div>
-      {verified ? <>
-        <header><h1>Email verified</h1><p>You're signed in. Medical profile setup is unavailable in this preview.</p></header>
-        <button className="primary" onClick={signOut}>Log out</button>
-      </> : <>
       <header><h1>Verify your email</h1><p>Open the verification link sent to <strong>{user.email}</strong> to activate your account.</p></header>
       <button className="primary" disabled={busy} onClick={() => verify('check')}>I've verified my email</button>
       <button className="resend" disabled={busy} onClick={() => verify('resend')}>Resend email</button>
       <button className="different-email" onClick={signOut}>Use a different email</button>
       <div role="status">{status}</div>
-      </>}
     </div>
   </section></main>;
 }
 
-function Field({ label, value = '', change, options, type = 'text', required = false, placeholder }) {
+function Field({ label, value = '', change, options, type = 'text', required = false, placeholder, multiline = false }) {
   return <label className="workflow-field">{label}
     {options ? <select required={required} value={value} onChange={e => change(e.target.value)}>
       <option value="">{placeholder ?? 'Select an option'}</option>
       {options.map(option => <option key={option}>{option}</option>)}
-    </select> : <input required={required} type={type} value={value} placeholder={placeholder} onChange={e => change(e.target.value)}/>}
+    </select> : multiline ? <textarea required={required} value={value} onChange={e => change(e.target.value)} placeholder={placeholder}/> : <input required={required} type={type} value={value} placeholder={placeholder} onChange={e => change(e.target.value)}/>}
   </label>;
 }
 
@@ -110,11 +109,11 @@ const descriptions = [
 function Setup({ user, saved }) {
   const initial = saved?.position ?? 0;
   const view = new URLSearchParams(location.search).get('view');
-  const destinations = { profile: 0, reports: 10, settings: 11 };
+  const destinations = { profile: 12, reports: 10, settings: 11 };
   const [position, setPosition] = useState(initial === 9 ? destinations[view] ?? 9 : initial);
-  const [values, setValues] = useState(saved?.values ?? { name: user.displayName ?? '' });
+  const [values, setValues] = useState(saved?.values ?? { name: pagesPreview ? '' : user.displayName ?? '' });
   const [latest, setLatest] = useState(saved?.assessment ?? null);
-  const [query, setQuery] = useState('');
+  const [bloodPicker, setBloodPicker] = useState(false);
   const [busy, setBusy] = useState(false);
   const [completed, setCompleted] = useState(saved?.position === 9);
   const [message, setMessage] = useState('');
@@ -123,7 +122,7 @@ function Setup({ user, saved }) {
   }, []);
   const stepsByPosition = [0, 1, 2, 3, 4, 5, 5, 5, 6];
   const step = stepsByPosition[position];
-  const title = position === 11 ? 'My Account' : position === 10 ? 'Medical Reports' : position === 9 ? 'Home' : position === 8 ? 'Profile Setup Complete' : extra[position - 5] ?? steps[step];
+  const title = position === 11 ? 'My Account' : position === 10 ? 'Medical Reports' : position === 5 ? 'Medical Reports, Labs & Scans' : position === 9 ? 'Home' : position === 8 ? 'Profile Setup Complete' : extra[position - 5] ?? steps[step];
   const change = (key, value) => setValues(previous => ({ ...previous, [key]: value }));
   function removeSecondary() {
     setValues(({ secondName, secondPhone, secondRelationship, ...remaining }) => ({ ...remaining, secondary: false }));
@@ -133,12 +132,19 @@ function Setup({ user, saved }) {
     ['Allergies', values.allergiesAnswer === 'Yes' ? (values.allergies?.length ?? 0) : 0, 3],
     ['Medications', values.medicationsAnswer === 'Yes' ? (values.medications?.length ?? 0) : 0, 4],
     ['Emergency Contacts', values.secondary ? 2 : 1, 1],
-    ['Medical Profile', '', 0],
+    ['Medical Profile', '', 12],
     ['Medical Reports', '', 10],
     ['Settings', '', 11],
   ];
-  const matches = shortcuts.filter(([label]) => label.toLowerCase().includes(query.trim().toLowerCase()));
-  const shownPosition = position >= 9 ? 'Home' : 'Profile Setup';
+  const profileFields = [values.name, values.gender, values.address, values.blood,
+    values.contact && values.phone && values.relationship, values.allergiesAnswer, values.medicationsAnswer];
+  const completeness = Math.round(profileFields.filter(Boolean).length / profileFields.length * 100);
+  const settingUp = !completed && position < 9;
+  const unanswered = step === 3 && !values.allergiesAnswer || step === 4 && !values.medicationsAnswer;
+  const description = descriptions[step];
+  const back = () => completed ? move(12) : position === 0 ? signOut() : move(position - 1);
+  const submitLabel = completed ? 'Save changes' : position === 5 ? (pagesPreview ? 'Continue without file' : 'Continue')
+    : unanswered ? (step === 3 ? 'Choose an answer' : 'Enter medication details') : 'Save & Continue';
   useEffect(() => {
     document.title = title + ' | MedLink';
   }, [title]);
@@ -158,51 +164,97 @@ function Setup({ user, saved }) {
     setBusy(true);
     setMessage('');
     const nextPosition = completed ? 9 : position + 1;
+    const destination = event.nativeEvent.submitter?.value;
     try {
       await saveProfile(user.uid, { position: nextPosition, values });
       if (nextPosition === 9) setCompleted(true);
-      move(nextPosition);
+      move(nextPosition === 9 && destination === 'profile' ? 12 : nextPosition);
     } catch {
       setMessage('Could not save your changes. Check the connection and try again.');
     } finally { setBusy(false); }
   }
-  return <main className="workflow">
-    <aside className="workflow-sidebar">
-      <div className="brand"><img src={appPath('/design/imgIcon.svg')} alt=""/>MedLink</div>
-      <p>{shownPosition}</p>
-      {position < 9 && <ol>{steps.map((name, index) => <li key={name} aria-current={step === index ? 'step' : undefined}>
+  if (position === 12) return <ProfileOverview values={values} completeness={completeness} move={move}/>;
+  if (position === 11) return <AccountSettings user={user} name={values.name} move={move} signOut={signOut}
+    onSave={async name => {
+      await saveProfile(user.uid, { position: 9, values: { ...values, name } });
+      change('name', name);
+      move(9);
+    }}/>;
+  if (position === 9) return <Dashboard name={values.name} shortcuts={shortcuts} latest={latest} completeness={completeness}
+    move={move} signOut={signOut} onRemoveAssessment={async () => {
+      await saveProfile(user.uid, { assessment: null });
+      setLatest(null);
+    }}/>;
+
+  return <main className={`workflow ${settingUp ? 'workflow-setup' : 'workflow-account'}`} data-position={position}>
+    {settingUp ? <aside className="workflow-sidebar">
+      <div className="brand"><img src={appPath('/design/setup-MedLinkBrandMark.svg')} alt=""/>MedLink</div>
+      <p>Profile Setup</p>
+      <ol>{steps.map((name, index) => <li key={name} aria-current={step === index && position !== 8 ? 'step' : undefined}
+        data-complete={index < step || position === 8 ? 'true' : undefined}>
         <span>{index < step || position === 8 ? '✓' : index + 1}</span>{name}
-      </li>)}</ol>}
-      <button type="button" onClick={signOut}>Log out</button>
-    </aside>
+      </li>)}</ol>
+    </aside> : <DashboardNav active="Medical Profile" move={move}/>}
     <div className="workflow-body">
-      {position < 9 && <progress max={7} value={step + 1} aria-label="Profile setup progress"/>}
-      <h1>{title}</h1>
-      <p className="workflow-description">{position === 9 ? 'Your health, always connected.' : descriptions[step]}</p>
+      <header className="workflow-heading">
+        {settingUp && <div className="setup-mobile-header">
+          <div className="setup-status" aria-hidden="true">9:41 <span>{['CellularConnection', 'Wifi', 'Battery'].map(name =>
+            <img key={name} src={appPath('/design/setup-mobile-' + name + '.svg')} alt=""/>)}</span></div>
+          <button type="button" onClick={back}><img alt="" src={appPath('/design/setup-mobile-HugeIcon.svg')}/>Back</button>
+        </div>}
+        <h1>{title}</h1>
+        <p className="workflow-description">{settingUp && position <= 1 ? <>
+          <span className="desktop">{description}</span>
+          <span className="mobile">{position === 0 ? 'Please enter your basic details' : 'Add contacts we can reach in case of emergency'}</span>
+        </> : description}</p>
+        {settingUp && <progress max={7} value={step + 1} aria-label="Profile setup progress"/>}
+      </header>
       <form className="workflow-form" onSubmit={next}>
         <div className="workflow-card">
           {position === 0 && <>
-            {field('Full Name', 'name', { required: true })}
+            {field('Full Name', 'name', { required: true, placeholder: 'Enter your full name' })}
             <Choices label="Gender" options={['Male', 'Female']} selected={[values.gender]} choose={v => change('gender', v)}/>
-            {field('Address', 'address', { placeholder: 'Enter your address' })}
+            {field('Address', 'address', { placeholder: 'Enter your address', multiline: true })}
           </>}
           {position === 1 && <>
-            <h2>Primary Contact</h2>
-            {field('Full Name', 'contact', { required: true })}{field('Phone number', 'phone', { type: 'tel', required: true })}
-            {field('Relationship', 'relationship', { options: relationships, required: true })}
-            <button type="button" onClick={() => values.secondary ? removeSecondary() : change('secondary', true)}>{values.secondary ? 'Remove secondary contact' : 'Add secondary contact'}</button>
-            {values.secondary && <><h2>Secondary Contact</h2>{field('Full Name', 'secondName', { required: true })}
-              {field('Phone number', 'secondPhone', { type: 'tel', required: true })}{field('Relationship', 'secondRelationship', { options: relationships, required: true })}</>}
+            <section className="workflow-card contact-card">
+              <h2>Primary Contact <span>Required</span></h2>
+              <div className="contact-fields">
+                {field('Full Name', 'contact', { required: true, placeholder: 'Enter full name' })}
+                {field('Phone number', 'phone', { type: 'tel', required: true, placeholder: 'Egypt +20 · 100 000 0000' })}
+                {field('Relationship', 'relationship', { options: relationships, required: true, placeholder: 'Select relationship' })}
+              </div>
+            </section>
+            <section className="workflow-card contact-card contact-secondary">
+              <h2>Secondary Contact <span>Optional</span></h2>
+              {values.secondary && <div className="contact-fields">
+                {field('Full Name', 'secondName', { required: true, placeholder: 'Enter full name' })}
+                {field('Phone number', 'secondPhone', { type: 'tel', required: true, placeholder: 'Egypt +20 · 100 000 0000' })}
+                {field('Relationship', 'secondRelationship', { options: relationships, required: true })}
+              </div>}
+              <button type="button" onClick={() => values.secondary ? removeSecondary() : change('secondary', true)}>
+                {values.secondary ? 'Remove secondary contact' : 'Add secondary contact'}
+              </button>
+            </section>
           </>}
           {position === 2 && <>
-            {field('Blood Type', 'blood', { options: ['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−'], placeholder: 'Select blood type' })}
+            <h2>Blood Type</h2>
+            <p>Select your blood type if known.</p>
+            <button type="button" aria-expanded={bloodPicker} aria-controls="blood-type-options" onClick={() => setBloodPicker(!bloodPicker)}>
+              {values.blood || 'Select blood type'}
+            </button>
+            <div id="blood-type-options" hidden={!bloodPicker}><Choices label="Blood type options"
+              options={['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−', 'Unknown']} selected={[values.blood]}
+              choose={value => { change('blood', value); setBloodPicker(false); }}/></div>
             <Choices label="Do you have any medical conditions?" options={conditions} selected={values.conditions ?? []} choose={v => {
               const current = values.conditions ?? [];
               change('conditions', current.includes(v) ? current.filter(c => c !== v) : [...current, v]);
             }}/>
           </>}
           {(step === 3 || step === 4) && <Entries step={step} values={values} change={change}/>}
-          {position === 5 && <MedicalReports uid={user.uid}/>}
+          {position === 5 && (pagesPreview
+            ? <><h2>Upload a medical report</h2><p>Private report uploads are unavailable in this preview.</p></>
+            : <MedicalReports uid={user.uid}/>)}
           {position === 6 && <>
             <Choices label="Have you had surgery?" options={['No', 'Yes']} selected={[values.surgery]} choose={v => setValues(previous => v === 'Yes' ? { ...previous, surgery: v } :
               { ...previous, surgery: v, procedure: '', date: '', surgeryNotes: '' })}/>
@@ -212,44 +264,25 @@ function Setup({ user, saved }) {
             <label className="workflow-field">Your note<textarea value={values.note ?? ''} onChange={e => change('note', e.target.value)} placeholder="Optional note"/></label>
             <p>Emergency visibility · Keep private</p>
           </>}
-          {position === 8 && <><h2>Your profile is ready</h2><strong>{values.name}</strong><p>Review your medical information.</p><button className="workflow-primary" type="submit" disabled={busy}>Open Dashboard</button></>}
-          {position === 9 && <>
-            <label className="workflow-field">Search
-              <input type="search" placeholder="Search for anything..." value={query} onChange={e => setQuery(e.target.value)}/>
-            </label>
-            <h2>Latest assessment</h2>
-            <p>{latest ? (latest.disease_pattern ? 'Research result: disease-present pattern' : 'Research result: disease-absent pattern') : 'Information needed'}</p>
+          {position === 8 && <>
+            <h2>Your profile is ready</h2><strong>{values.name}</strong>
+            <p>Review your medical information and choose what to share.</p>
             <div className="workflow-actions">
-              <a href={appPath('/assessment')}>Continue assessment</a>
-              {latest && <button type="button" disabled={busy} onClick={async () => {
-                setBusy(true);
-                try { await saveProfile(user.uid, { assessment: null }); setLatest(null); }
-                catch { setMessage('Could not remove the assessment. Try again.'); }
-                finally { setBusy(false); }
-              }}>Remove saved assessment</button>}
-            </div>
-            <h2>Quick Access</h2>
-            {matches.map(([label, value, destination]) => <button type="button" key={label} onClick={() => move(destination)}>{label}{value !== '' && ' · ' + value}</button>)}
-            {!matches.length && <p>No matching sections.</p>}
-          </>}
-          {position === 10 && <><button type="button" onClick={() => move(9)}>Back</button><MedicalReports uid={user.uid}/></>}
-          {position === 11 && <>
-            <button type="button" disabled={busy} onClick={() => move(9)}>← Back</button>
-            <h2>Patient account</h2>
-            {field('Full name', 'name', { required: true })}
-            <label className="workflow-field">Email address<input type="email" value={user.email ?? ''} readOnly/></label>
-            <div className="workflow-actions">
-              <button type="button" disabled={busy} onClick={() => move(0)}>Medical Profile</button>
-              <a href={appPath('/forgot-password')}>Reset password</a>
-              <button type="submit" className="workflow-primary" disabled={busy}>Save changes</button>
+              <button type="submit" value="profile" disabled={busy}>Open Medical Profile</button>
+              <button type="submit" className="workflow-primary" disabled={busy}>Open Dashboard</button>
             </div>
           </>}
-
+          {position === 10 && <><button type="button" onClick={() => move(9)}>Back</button>{pagesPreview
+            ? <p>Private report uploads are unavailable in this preview.</p>
+            : <MedicalReports uid={user.uid}/>}</>}
         </div>
-        {position < 9 && <div className="workflow-actions">
-          {(position > 0 || completed) && <button type="button" disabled={busy} onClick={() => move(completed ? 9 : position - 1)}>← Back</button>}
-          {position !== 8 && <button className="workflow-primary" type="submit" disabled={busy}>{completed ? 'Save changes' : position === 5 ? 'Continue' : 'Save & Continue'}</button>}
+        {position === 2 && <p className="workflow-privacy">You can manage which recorded fields appear in your emergency profile.</p>}
+        {position < 9 && <div className="workflow-actions workflow-controls">
+          <button type="button" disabled={busy} onClick={back}>← Back</button>
+          <button className="workflow-primary" type="submit" disabled={busy}>{position === 8 ? 'Get Started' : submitLabel}</button>
         </div>}
+        {settingUp && position === 0 && pagesPreview &&
+          <p className="workflow-demo-note">Use sample details. This demo saves them in this tab until you log out.</p>}
         <div role="status">{message}</div>
       </form>
     </div>
@@ -258,8 +291,8 @@ function Setup({ user, saved }) {
 
 export function AccountWorkflow({ user }) {
   const [verified, setVerified] = useState(user.emailVerified);
-  if (verified && !authOnlyPreview) return <PatientSetup user={user}/>;
-  return <VerifyEmail user={user} verified={verified} onVerified={() => setVerified(true)}/>;
+  if (verified) return <PatientSetup user={user}/>;
+  return <VerifyEmail user={user} onVerified={() => setVerified(true)}/>;
 }
 
 function PatientSetup({ user }) {

@@ -1,10 +1,11 @@
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
 import { connectStorageEmulator, deleteObject, getBlob, getStorage, listAll, ref, uploadBytes } from 'firebase/storage';
-import { authOnlyPreview, firebaseApp, useEmulators } from './auth';
+import { pagesPreview, firebaseApp, useEmulators } from './auth';
+import { readPreviewProfile, savePreviewProfile } from './preview-profile';
 
-const db = !authOnlyPreview && firebaseApp ? getFirestore(firebaseApp) : null;
-const storage = !authOnlyPreview && firebaseApp ? getStorage(firebaseApp) : null;
-if (useEmulators) {
+const db = !pagesPreview && firebaseApp ? getFirestore(firebaseApp) : null;
+const storage = !pagesPreview && firebaseApp ? getStorage(firebaseApp) : null;
+if (useEmulators && !pagesPreview) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
   connectStorageEmulator(storage, '127.0.0.1', 9199);
 }
@@ -13,11 +14,13 @@ const patient = uid => doc(db, 'patients', uid);
 const reports = uid => ref(storage, 'patients/' + uid + '/reports');
 
 export async function readProfile(uid) {
+  if (pagesPreview) return readPreviewProfile(uid);
   const snapshot = await getDoc(patient(uid));
   return snapshot.data() ?? null;
 }
 
-export function saveProfile(uid, data) {
+export async function saveProfile(uid, data) {
+  if (pagesPreview) return savePreviewProfile(uid, data);
   return setDoc(patient(uid), data, { mergeFields: Object.keys(data) });
 }
 
