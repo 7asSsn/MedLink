@@ -67,6 +67,7 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Emergency Contacts' })).toBeVisible();
   await page.getByLabel('Full Name').fill('Synthetic Contact');
+  await page.getByLabel('Country', { exact: true }).selectOption('US');
   await page.getByLabel('Phone number').fill('2025550100');
   await page.getByLabel('Relationship').selectOption('Friend');
   await page.getByRole('button', { name: 'Add secondary contact' }).click();

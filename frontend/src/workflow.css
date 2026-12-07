@@ -125,7 +125,56 @@
   .contact-secondary h2 span { border-color: #559aff; }
   .contact-fields { grid-template-columns: 1fr; padding: 16px; border: 2px solid #accaff; border-radius: 30px; background: #eaf1ff; }
   .contact-fields .workflow-field { font-size: 12px; gap: 7px; }
-  .contact-secondary { margin-top: 50px; }
   .contact-secondary button { min-height: 48px; width: 100%; border: 2px dashed #accaff; color: #001b35; background: white; }
   .workflow-account .workflow-body { padding-bottom: 120px; }
+}
+
+.contact-phone, .contact-relationship { display: grid; gap: 16px; min-width: 0; }
+.contact-phone .workflow-field > label { font: inherit; }
+.contact-phone select { text-overflow: ellipsis; }
+.contact-phone-input {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 43px;
+  border: 1px solid #d9e6f8;
+  border-radius: 9px;
+  background: #f2f7fe;
+}
+.contact-phone-input span { flex: none; padding: 0 11px; border-right: 1px solid #d9e6f8; color: #172e50; }
+.contact-phone-input input {
+  min-width: 0;
+  min-height: 41px;
+  height: 41px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+.contact-phone-input:focus-within { outline: 3px solid #2979c1; outline-offset: 2px; }
+.contact-phone-input input:focus-visible { outline: none; }
+.contact-phone-input[data-invalid] { border-color: #bd3434; }
+.contact-fields .contact-phone-error { margin: 0; color: #a02626; font-size: 13px; }
+@media (min-width: 721px) {
+  .contact-phone { grid-row: span 2; align-self: start; }
+}
+@media (max-width: 720px) {
+  .contact-phone-input { min-height: 48px; border-color: #accaff; border-radius: 30px; background: white; }
+  .contact-fields .contact-phone-input input { min-height: 46px; height: 46px; padding-inline: 10px 16px; }
+  .contact-phone-input span { padding: 0 12px 0 18px; }
+}
+
+.workflow-field select {
+  appearance: none;
+  padding-inline: 12px 38px;
+  background-image: url('/design/home-ChevronDown.svg');
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+}
+@media (max-width: 720px) {
+  .workflow-field select {
+    padding-inline: 22px 46px;
+    background-position: right 22px center;
+  }
 }

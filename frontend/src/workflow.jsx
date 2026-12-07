@@ -7,6 +7,7 @@ import { MedicalReports } from './medical-reports';
 import { clearPreviewProfile } from './preview-profile';
 import { Dashboard, DashboardNav } from './dashboard';
 import { AccountSettings, ProfileOverview } from './patient-pages';
+import { ContactPhone, contactPhoneDisplay, normalizeContactPhone } from './contact-phone';
 
 const steps = ['Personal Information', 'Emergency Contacts', 'Blood Type & Conditions', 'Allergies', 'Medications', 'Additional Information', 'Finish Setup'];
 const relationships = ['Parent', 'Spouse', 'Sibling', 'Child', 'Friend', 'Other'];
@@ -51,12 +52,12 @@ function VerifyEmail({ user, onVerified }) {
   </section></main>;
 }
 
-function Field({ label, value = '', change, options, type = 'text', required = false, placeholder, multiline = false }) {
+function Field({ label, value = '', change, options, type = 'text', required = false, placeholder, multiline = false, pattern }) {
   return <label className="workflow-field">{label}
     {options ? <select required={required} value={value} onChange={e => change(e.target.value)}>
       <option value="">{placeholder ?? 'Select an option'}</option>
       {options.map(option => <option key={option}>{option}</option>)}
-    </select> : multiline ? <textarea required={required} value={value} onChange={e => change(e.target.value)} placeholder={placeholder}/> : <input required={required} type={type} value={value} placeholder={placeholder} onChange={e => change(e.target.value)}/>}
+    </select> : multiline ? <textarea required={required} value={value} onChange={e => change(e.target.value)} placeholder={placeholder}/> : <input required={required} type={type} pattern={pattern} value={value} placeholder={placeholder} onChange={e => change(e.target.value)}/>}
   </label>;
 }
 
@@ -111,9 +112,10 @@ function Setup({ user, saved }) {
   const view = new URLSearchParams(location.search).get('view');
   const destinations = { profile: 12, reports: 10, settings: 11 };
   const [position, setPosition] = useState(initial === 9 ? destinations[view] ?? 9 : initial);
-  const [values, setValues] = useState(saved?.values ?? { name: pagesPreview ? '' : user.displayName ?? '' });
+  const [values, setValues] = useState(() => saved?.values ?? { name: pagesPreview ? '' : user.displayName ?? '' });
   const [latest, setLatest] = useState(saved?.assessment ?? null);
   const [bloodPicker, setBloodPicker] = useState(false);
+  const [invalidPhone, setInvalidPhone] = useState(null);
   const [busy, setBusy] = useState(false);
   const [completed, setCompleted] = useState(saved?.position === 9);
   const [message, setMessage] = useState('');
@@ -125,7 +127,8 @@ function Setup({ user, saved }) {
   const title = position === 11 ? 'My Account' : position === 10 ? 'Medical Reports' : position === 5 ? 'Medical Reports, Labs & Scans' : position === 9 ? 'Home' : position === 8 ? 'Profile Setup Complete' : extra[position - 5] ?? steps[step];
   const change = (key, value) => setValues(previous => ({ ...previous, [key]: value }));
   function removeSecondary() {
-    setValues(({ secondName, secondPhone, secondRelationship, ...remaining }) => ({ ...remaining, secondary: false }));
+    setInvalidPhone(previous => previous === 'secondPhone' ? null : previous);
+    setValues(({ secondName, secondPhone, secondPhoneCountry, secondRelationship, secondRelationshipOther, ...remaining }) => ({ ...remaining, secondary: false }));
   }
   const shortcuts = [
     ['Blood Type', values.blood || 'Unknown', 2],
@@ -149,7 +152,33 @@ function Setup({ user, saved }) {
     document.title = title + ' | MedLink';
   }, [title]);
   const field = (label, key, props = {}) => <Field label={label} value={values[key]} change={v => change(key, v)} {...props}/>;
+  function phoneField(name, countryKey) {
+    const contact = contactPhoneDisplay(values[name], values[countryKey]);
+    function update(country, number) {
+      setInvalidPhone(previous => previous === name ? null : previous);
+      setValues(previous => ({ ...previous, [countryKey]: country, [name]: number }));
+    }
+    return <ContactPhone name={name} value={contact.value} country={contact.country} error={invalidPhone === name}
+      onCountryChange={country => update(country, contact.value)}
+      onNumberChange={number => update(contact.country, number)}/>;
+  }
+  function relationshipField(key) {
+    const detailsKey = key + 'Other';
+    const other = values[key] === 'Other';
+    return <div className="contact-relationship">
+      <Field label="Relationship" value={values[key]} options={relationships} required placeholder="Select relationship"
+        change={relationship => setValues(previous => {
+          const next = { ...previous, [key]: relationship };
+          if (relationship !== 'Other') delete next[detailsKey];
+          return next;
+        })}/>
+      {other && field('Specify relationship', detailsKey, {
+        required: true, pattern: '.*\\S.*', placeholder: 'Enter relationship',
+      })}
+    </div>;
+  }
   function move(next) {
+    setInvalidPhone(null);
     setMessage('');
     setPosition(next);
     window.scrollTo(0, 0);
@@ -161,12 +190,33 @@ function Setup({ user, saved }) {
       return;
     }
     if (busy || [9, 10].includes(position)) return;
+    let draft = values;
+    if (position === 1) {
+      draft = { ...values };
+      const contacts = [['phone', 'phoneCountry', 'relationship']];
+      if (values.secondary) contacts.push(['secondPhone', 'secondPhoneCountry', 'secondRelationship']);
+      for (const [numberKey, countryKey, relationshipKey] of contacts) {
+        const { country } = contactPhoneDisplay(values[numberKey], values[countryKey]);
+        const number = normalizeContactPhone(values[numberKey], country);
+        if (!number) {
+          setInvalidPhone(numberKey);
+          event.currentTarget.elements.namedItem(numberKey)?.focus();
+          return;
+        }
+        draft[numberKey] = number;
+        draft[countryKey] = country;
+        const detailsKey = relationshipKey + 'Other';
+        if (draft[relationshipKey] === 'Other') draft[detailsKey] = draft[detailsKey].trim();
+        else delete draft[detailsKey];
+      }
+    }
     setBusy(true);
     setMessage('');
     const nextPosition = completed ? 9 : position + 1;
     const destination = event.nativeEvent.submitter?.value;
     try {
-      await saveProfile(user.uid, { position: nextPosition, values });
+      await saveProfile(user.uid, { position: nextPosition, values: draft });
+      if (draft !== values) setValues(draft);
       if (nextPosition === 9) setCompleted(true);
       move(nextPosition === 9 && destination === 'profile' ? 12 : nextPosition);
     } catch {
@@ -217,20 +267,20 @@ function Setup({ user, saved }) {
             {field('Address', 'address', { placeholder: 'Enter your address', multiline: true })}
           </>}
           {position === 1 && <>
-            <section className="workflow-card contact-card">
-              <h2>Primary Contact <span>Required</span></h2>
+            <section className="workflow-card contact-card" aria-labelledby="primary-contact-heading">
+              <h2 id="primary-contact-heading">Primary Contact <span>Required</span></h2>
               <div className="contact-fields">
                 {field('Full Name', 'contact', { required: true, placeholder: 'Enter full name' })}
-                {field('Phone number', 'phone', { type: 'tel', required: true, placeholder: 'Egypt +20 · 100 000 0000' })}
-                {field('Relationship', 'relationship', { options: relationships, required: true, placeholder: 'Select relationship' })}
+                {phoneField('phone', 'phoneCountry')}
+                {relationshipField('relationship')}
               </div>
             </section>
-            <section className="workflow-card contact-card contact-secondary">
-              <h2>Secondary Contact <span>Optional</span></h2>
+            <section className="workflow-card contact-card contact-secondary" aria-labelledby="secondary-contact-heading">
+              <h2 id="secondary-contact-heading">Secondary Contact <span>Optional</span></h2>
               {values.secondary && <div className="contact-fields">
                 {field('Full Name', 'secondName', { required: true, placeholder: 'Enter full name' })}
-                {field('Phone number', 'secondPhone', { type: 'tel', required: true, placeholder: 'Egypt +20 · 100 000 0000' })}
-                {field('Relationship', 'secondRelationship', { options: relationships, required: true })}
+                {phoneField('secondPhone', 'secondPhoneCountry')}
+                {relationshipField('secondRelationship')}
               </div>}
               <button type="button" onClick={() => values.secondary ? removeSecondary() : change('secondary', true)}>
                 {values.secondary ? 'Remove secondary contact' : 'Add secondary contact'}
