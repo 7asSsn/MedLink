@@ -2,7 +2,7 @@ import { appPath } from './paths';
 import React, { useEffect, useRef, useState } from 'react';
 import { readReport } from './report';
 import './assessment.css';
-import { watchAccount } from './auth';
+import { authOnlyPreview, watchAccount } from './auth';
 import { loadReport, saveProfile } from './patient-data';
 
 const fields = [
@@ -62,7 +62,7 @@ export function Assessment() {
   useEffect(() => watchAccount(setUser), []);
   useEffect(() => {
     const reportId = new URLSearchParams(location.search).get('report');
-    if (!user?.emailVerified || !reportId || !/^[^/]{38,157}$/.test(reportId)) return;
+    if (authOnlyPreview || !user?.emailVerified || !reportId || !/^[^/]{38,157}$/.test(reportId)) return;
     let active = true;
     loadReport(user.uid, reportId).then(blob => {
       if (active) importReport(new File([blob], reportId.slice(37), { type: blob.type }));
@@ -90,7 +90,7 @@ export function Assessment() {
   }
 
   async function predict() {
-    if (import.meta.env.MODE === 'pages') {
+    if (authOnlyPreview) {
       setMessage('Model predictions are unavailable in this public preview.');
       return;
     }

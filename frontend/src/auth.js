@@ -5,6 +5,7 @@ import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, createUserWit
   GoogleAuthProvider, FacebookAuthProvider, OAuthProvider } from 'firebase/auth';
 
 const env = import.meta.env;
+export const authOnlyPreview = env.MODE === 'pages';
 export const useEmulators = env.DEV && env.VITE_FIREBASE_EMULATORS === 'true';
 const config = useEmulators ? { apiKey: 'demo-key', projectId: 'demo-medlink',
   authDomain: 'demo-medlink.firebaseapp.com', storageBucket: 'demo-medlink.appspot.com', appId: 'demo-app' } : { apiKey: env.VITE_FIREBASE_API_KEY, authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -16,9 +17,10 @@ if (useEmulators) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWa
 export const initialVerificationFailed = user => sessionStorage.getItem('medlink-verification-send-failed') === user.uid;
 
 export async function authenticate(mode, fields, provider) {
-  if (!auth) return env.MODE === 'pages'
+  if (!auth) return authOnlyPreview
     ? 'Sign-in is unavailable in this public preview.'
     : 'Connect the development Firebase project to enable authentication.';
+  if (authOnlyPreview && provider) return 'Use email and password in this preview.';
   if (provider) {
     const providers = { Google: GoogleAuthProvider, Facebook: FacebookAuthProvider };
     const login = provider === 'Apple' ? new OAuthProvider('apple.com') : new providers[provider]();

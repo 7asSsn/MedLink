@@ -1,6 +1,6 @@
 import { appPath } from './paths';
 import React, { useEffect, useState } from 'react';
-import { initialVerificationFailed, leaveAccount, refreshAccount, resendVerification } from './auth';
+import { authOnlyPreview, initialVerificationFailed, leaveAccount, refreshAccount, resendVerification } from './auth';
 import './workflow.css';
 import { readProfile, saveProfile } from './patient-data';
 import { MedicalReports } from './medical-reports';
@@ -15,7 +15,7 @@ async function signOut() {
   location.replace(appPath('/login'));
 }
 
-function VerifyEmail({ user, onVerified }) {
+function VerifyEmail({ user, onVerified, verified }) {
   const [status, setStatus] = useState(() => initialVerificationFailed(user) ? 'The verification email could not be sent. Use Resend email to try again.' : '');
   const [busy, setBusy] = useState(false);
   async function verify(action) {
@@ -38,11 +38,16 @@ function VerifyEmail({ user, onVerified }) {
     <img className="mobile verify-logo" src={appPath('/design/verify-2.svg')} alt="MedLink"/>
     <div className="card">
       <div className="verification-icon"><img src={appPath('/design/verify-1.svg')} alt=""/></div>
+      {verified ? <>
+        <header><h1>Email verified</h1><p>You're signed in. Medical profile setup is unavailable in this preview.</p></header>
+        <button className="primary" onClick={signOut}>Log out</button>
+      </> : <>
       <header><h1>Verify your email</h1><p>Open the verification link sent to <strong>{user.email}</strong> to activate your account.</p></header>
       <button className="primary" disabled={busy} onClick={() => verify('check')}>I've verified my email</button>
       <button className="resend" disabled={busy} onClick={() => verify('resend')}>Resend email</button>
       <button className="different-email" onClick={signOut}>Use a different email</button>
       <div role="status">{status}</div>
+      </>}
     </div>
   </section></main>;
 }
@@ -253,7 +258,8 @@ function Setup({ user, saved }) {
 
 export function AccountWorkflow({ user }) {
   const [verified, setVerified] = useState(user.emailVerified);
-  return verified ? <PatientSetup user={user}/> : <VerifyEmail user={user} onVerified={() => setVerified(true)}/>;
+  if (verified && !authOnlyPreview) return <PatientSetup user={user}/>;
+  return <VerifyEmail user={user} verified={verified} onVerified={() => setVerified(true)}/>;
 }
 
 function PatientSetup({ user }) {

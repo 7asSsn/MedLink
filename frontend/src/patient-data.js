@@ -1,9 +1,9 @@
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
 import { connectStorageEmulator, deleteObject, getBlob, getStorage, listAll, ref, uploadBytes } from 'firebase/storage';
-import { firebaseApp, useEmulators } from './auth';
+import { authOnlyPreview, firebaseApp, useEmulators } from './auth';
 
-const db = firebaseApp && getFirestore(firebaseApp);
-const storage = firebaseApp && getStorage(firebaseApp);
+const db = !authOnlyPreview && firebaseApp ? getFirestore(firebaseApp) : null;
+const storage = !authOnlyPreview && firebaseApp ? getStorage(firebaseApp) : null;
 if (useEmulators) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
   connectStorageEmulator(storage, '127.0.0.1', 9199);
