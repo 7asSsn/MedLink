@@ -1,7 +1,6 @@
 import { appPath, currentPath } from './paths';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/inter';
 import { authenticate, watchAccount } from './auth';
 import { AccountWorkflow } from './workflow';
 import { Assessment } from './assessment';
@@ -12,6 +11,7 @@ const icon = name => <img alt="" src={asset(name)} />;
 const mode = ({ '/register': 'register', '/forgot-password': 'reset' })[currentPath] || 'login';
 const register = mode === 'register';
 const reset = mode === 'reset';
+const emailDomains = ['gmail.com', 'outlook.com', 'icloud.com', 'yahoo.com'];
 
 function Brand() {
   return <div className="brand">{icon('imgIcon')} MedLink</div>;
@@ -31,8 +31,40 @@ function Field({ label, name, type = 'text', placeholder, autoComplete }) {
     <input id={name} name={name} required type={shown ? 'text' : type} placeholder={placeholder}
       autoComplete={autoComplete} minLength={register && type === 'password' ? 8 : undefined}/>
     {type === 'password' && <button type="button" className="eye" aria-label={(shown ? 'Hide ' : 'Show ') + label.toLowerCase()}
-      aria-pressed={shown} onClick={() => setShown(!shown)}>{icon('imgIcon5')}</button>}
+      aria-pressed={shown} onClick={() => setShown(!shown)}/>}
   </div>{register && name === 'password' && <small>At least 8 characters, a number and a symbol</small>}</div>;
+}
+
+function EmailField() {
+  const input = useRef(null);
+  const [address, setAddress] = useState('');
+  const match = /^([^@\s]+)@([^@\s]*)$/.exec(address);
+  const typedDomain = match?.[2].toLowerCase();
+  const suggestions = match
+    ? emailDomains.filter(domain => domain.startsWith(typedDomain) && domain !== typedDomain)
+    : [];
+
+  function choose(domain) {
+    input.current.value = `${match[1]}@${domain}`;
+    input.current.focus();
+    setAddress('');
+  }
+
+  return <div className="field" onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setAddress('');
+  }}>
+    <label htmlFor="email">Email</label>
+    <input ref={input} id="email" name="email" type="email" inputMode="email" autoComplete="email"
+      autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="you@example.com" required
+      onFocus={event => setAddress(event.currentTarget.value)}
+      onChange={event => setAddress(event.currentTarget.value)}/>
+    {suggestions.length > 0 && <div className="email-suggestions" role="group" aria-label="Email domain suggestions">
+      {suggestions.map(domain => <button key={domain} type="button"
+        onMouseDown={event => event.preventDefault()} onClick={() => choose(domain)}>
+        @{domain}
+      </button>)}
+    </div>}
+  </div>;
 }
 
 const authErrors = {
@@ -52,14 +84,14 @@ const authErrors = {
 function AuthScreen() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  async function run(fields, provider) {
+  async function run(fields) {
     if (busy) return;
-    if (register && !provider && (fields.password !== fields.confirm || !/\d/.test(fields.password) || !/[^\w\s]/.test(fields.password))) {
+    if (register && (fields.password !== fields.confirm || !/\d/.test(fields.password) || !/[^\w\s]/.test(fields.password))) {
       setMessage('Check the password requirements and confirm both passwords match.'); return;
     }
     setBusy(true); setMessage('');
     try {
-      const result = await authenticate(mode, fields, provider);
+      const result = await authenticate(mode, fields);
       if (result) setMessage(result);
       else location.replace(appPath('/account'));
     }
@@ -76,14 +108,13 @@ function AuthScreen() {
     <p>{reset ? 'Enter your email and we will send you a reset link.' : register ? 'Start your emergency medical profile.' : 'Log in to manage your medical profile.'}</p></header>
     <form onSubmit={e=>{e.preventDefault();run(Object.fromEntries(new FormData(e.currentTarget)));}}>
     {register && <Field label="Full name" name="name" placeholder="Your full name" autoComplete="name"/>}
-    <Field label="Email" name="email" type="email" placeholder="you@example.com" autoComplete="email"/>
+    <EmailField/>
     {!reset && <Field label="Password" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'}/>}
     {register && <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password"/>}
     {mode==='login' && <a className="forgot desktop" href={appPath('/forgot-password')}>Forgot password?</a>}
     <button className="primary" disabled={busy}><span className="desktop">{reset ? 'Send reset link' : register ? 'Create account' : 'Log in'}</span><span className="mobile">{reset ? 'Send reset link' : register ? 'Sign Up' : 'Sign In'}</span></button>
     </form>
     <div className="switch">{reset ? <a href={appPath('/login')}>Back to log in</a> : register ? <>Already have an account? <a href={appPath('/login')}>Log in</a></> : <><span className="desktop">New to MedLink? <a href={appPath('/register')}>Create an account</a></span><span className="mobile">Dont have any account? <a href={appPath('/register')}>Sign up</a></span></>}</div>
-    {!reset && <div className="mobile social">{['Facebook','Google','Apple'].map((provider,i)=><button key={provider} disabled={busy} onClick={()=>run({},provider)} aria-label={'Sign in with '+provider}>{icon(['imgLogosFacebook','imgGroup','imgFrame164'][i])}</button>)}</div>}
     <div role="status">{message}</div></div></section></main>;
 }
 

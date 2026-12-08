@@ -8,6 +8,7 @@ import { clearPreviewProfile } from './preview-profile';
 import { Dashboard, DashboardNav } from './dashboard';
 import { AccountSettings, ProfileOverview } from './patient-pages';
 import { ContactPhone, contactPhoneDisplay, normalizeContactPhone } from './contact-phone';
+import { SelectionMenu } from './selection-menu';
 
 const steps = ['Personal Information', 'Emergency Contacts', 'Blood Type & Conditions', 'Allergies', 'Medications', 'Additional Information', 'Finish Setup'];
 const relationships = ['Parent', 'Spouse', 'Sibling', 'Child', 'Friend', 'Other'];
@@ -67,6 +68,11 @@ function Choices({ label, options, selected, choose }) {
   </div></fieldset>;
 }
 
+const allergyTypes = [
+  { value: 'Medication', label: 'Drug' },
+  ...['Food', 'Insect', 'Environmental', 'Other'].map(value => ({ value, label: value })),
+];
+
 function Entries({ step, values, change }) {
   const allergy = step === 3;
   const label = allergy ? 'Allergy' : 'Medication';
@@ -85,7 +91,8 @@ function Entries({ step, values, change }) {
       options={['No', 'Yes']} selected={[values[key + 'Answer']]} choose={answer => changeEntriesAnswer(answer)}/>
     {values[key + 'Answer'] === 'Yes' && <>
       {items.map((item, i) => <fieldset className="workflow-entry" key={i}><legend>{label} {i + 1}</legend>
-        {allergy && <Field label="Allergy Type" value={item.type} change={v => edit(i, 'type', v)} options={['Food', 'Medication', 'Environmental', 'Other']} required/>}
+        {allergy && <SelectionMenu label="Allergy Type" placeholder="Select type" value={item.type}
+          options={allergyTypes} onChange={value => edit(i, 'type', value)}/>}
         <Field label={label + ' Name'} value={item.name} change={v => edit(i, 'name', v)} required/>
         {allergy ? <Field label="Severity" value={item.severity} change={v => edit(i, 'severity', v)} options={['Mild', 'Moderate', 'Severe']} required/> : <>
           <Field label="Dosage" value={item.dose} change={v => edit(i, 'dose', v)} required/>

@@ -20,9 +20,21 @@ async function checkLayout(page, screen) {
           return rect.width > 0 && rect.height > 0 && (rect.left < -1 || rect.right > width + 1);
         })
         .map(element => element.getAttribute('aria-label') || element.textContent.trim() || element.getAttribute('type'));
-      return { overflow: document.documentElement.scrollWidth - width, clipped };
+      const fields = document.querySelectorAll(
+        'main input:not([type=file], [aria-hidden]), main textarea, main select, .selection-trigger, [aria-controls="blood-type-options"]',
+      );
+      const inconsistentFields = [...fields].filter(field => {
+        if (!field.getClientRects().length) return false;
+        const frame = field.closest('.contact-phone-input, .dashboard-search, .profile-toolbar label') ?? field;
+        const frameStyle = getComputedStyle(frame);
+        const borderColor = frame.hasAttribute('data-invalid') ? 'rgb(189, 52, 52)' : 'rgb(88, 165, 255)';
+        return frameStyle.borderTopColor !== borderColor || frameStyle.borderTopWidth === '0px'
+          || frameStyle.borderTopLeftRadius !== '999999px' || getComputedStyle(field).color !== 'rgb(1, 58, 103)'
+          || (field.hasAttribute('placeholder') && getComputedStyle(field, '::placeholder').color !== 'rgb(1, 58, 103)');
+      }).map(field => field.id || field.getAttribute('aria-label') || field.className || field.tagName);
+      return { overflow: document.documentElement.scrollWidth - width, clipped, inconsistentFields };
     });
-    expect(layout, screen + ' at ' + width + 'px').toEqual({ overflow: 0, clipped: [] });
+    expect(layout, screen + ' at ' + width + 'px').toEqual({ overflow: 0, clipped: [], inconsistentFields: [] });
   }
   await page.setViewportSize(viewport);
 }
@@ -55,9 +67,32 @@ test('verified accounts open the responsive setup and retain the draft in the ta
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(new URL('login', preview).href);
   await expect(heading('Welcome back')).toBeVisible();
+  await expect(heading('Welcome back')).toHaveCSS('text-transform', 'capitalize');
+  await expect(heading('Welcome back')).toHaveCSS('color', 'rgb(0, 27, 53)');
+  await expect(page.getByText('Log in to manage your medical profile.')).toHaveCSS('color', 'rgb(1, 58, 103)');
+  await expect(page.locator('.brand-content h2')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(page.locator('.brand-content h2')).toHaveCSS('text-transform', 'capitalize');
+  const loginEmail = page.getByLabel('Email', { exact: true });
+  await page.keyboard.press('Tab');
+  await expect(loginEmail).toBeFocused();
+  await expect(loginEmail).toHaveCSS('outline-style', 'solid');
+  const showPassword = button('Show password');
+  expect(await showPassword.evaluate(element => {
+    const icon = getComputedStyle(element, '::before');
+    return { color: icon.backgroundColor, mask: icon.maskImage };
+  })).toEqual({ color: 'rgb(1, 58, 103)', mask: expect.stringContaining('imgIcon5.svg') });
+  await showPassword.click();
+  await expect(page.locator('#password')).toHaveAttribute('type', 'text');
+  await button('Hide password').click();
+  await expect(page.locator('#password')).toHaveAttribute('type', 'password');
+  for (const width of [320, 402, 721, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole('button', { name: /^Sign in with/i })).toHaveCount(0);
+  }
   await checkLayout(page, 'Login');
   await page.getByRole('link', { name: 'Create an account' }).click();
   await expect(heading('Create your account')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Sign in with/i })).toHaveCount(0);
   await checkLayout(page, 'Register');
   await page.getByRole('link', { name: 'Log in', exact: true }).click();
   await page.getByRole('link', { name: 'Forgot password?' }).click();
@@ -157,6 +192,26 @@ test('verified accounts open the responsive setup and retain the draft in the ta
   await save.click();
   await expect(heading('Allergies')).toBeVisible();
   await checkLayout(page, 'Allergies');
+  await button('Yes').click();
+  const allergyType = page.getByRole('combobox', { name: 'Allergy Type' });
+  await page.getByLabel('Allergy Name').fill('Sample allergy');
+  await page.getByLabel('Severity').selectOption('Mild');
+  await save.click();
+  await expect(page.getByRole('alert')).toHaveText('Select an allergy type.');
+  await expect(allergyType).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  const allergyOptions = page.getByRole('listbox', { name: 'Allergy Type' });
+  await expect(allergyOptions.getByRole('option', { name: 'Insect' })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(allergyType).toContainText('Drug');
+  await allergyType.click();
+  await expect(allergyOptions.getByRole('option', { name: 'Drug', selected: true })).toBeVisible();
+  await checkLayout(page, 'Expanded allergy type menu');
+  await allergyOptions.scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('allergy-type-mobile.png') });
+  await page.keyboard.press('Escape');
+  await expect(allergyOptions).toBeHidden();
   await button('No').click();
   await save.click();
   await expect(heading('Medications')).toBeVisible();
@@ -223,4 +278,36 @@ test('verified accounts open the responsive setup and retain the draft in the ta
   expect(await page.evaluate(() => sessionStorage.getItem('medlink-preview-draft'))).toBeNull();
   expect(jsErrors).toEqual([]);
   expect(failedImages).toEqual([]);
+});
+
+test('email entry suggests domains and accepts a custom address', async ({ page }) => {
+  await page.goto(new URL('login', preview).href);
+  const email = page.getByLabel('Email', { exact: true });
+  const suggestions = page.getByRole('group', { name: 'Email domain suggestions' });
+  await expect(email).toHaveAttribute('type', 'email');
+  await expect(email).toHaveAttribute('inputmode', 'email');
+  await expect(email).toHaveAttribute('autocomplete', 'email');
+  await email.fill('sample@');
+  await expect(suggestions.getByRole('button')).toHaveCount(4);
+  await email.fill('sample@out');
+  await expect(suggestions.getByRole('button')).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await expect(suggestions.getByRole('button', { name: '@outlook.com' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(email).toHaveValue('sample@outlook.com');
+  await expect(email).toBeFocused();
+  await expect(suggestions).toHaveCount(0);
+
+  await page.setViewportSize({ width: 320, height: 874 });
+  await page.goto(new URL('register', preview).href);
+  await email.fill('sample@');
+  await expect(suggestions.getByRole('button')).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await suggestions.getByRole('button', { name: '@icloud.com' }).click();
+  await expect(email).toHaveValue('sample@icloud.com');
+
+  await page.goto(new URL('forgot-password', preview).href);
+  await email.fill('sample@school.example');
+  await expect(suggestions).toHaveCount(0);
+  expect(await email.evaluate(input => input.validity.valid)).toBe(true);
 });

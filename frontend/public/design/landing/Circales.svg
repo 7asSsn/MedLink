@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="393" height="323" viewBox="0 0 393 323" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="circales">
+<mask id="stroke0_0_120" fill="white">
+<path d="M392.829 161.5C392.829 250.694 308.211 323 203.829 323C99.4473 323 14.8291 250.694 14.8291 161.5C14.8291 72.306 99.4473 0 203.829 0C308.211 0 392.829 72.306 392.829 161.5Z"/>
+</mask>
+<ellipse id="Ellipse 2" cx="203.829" cy="161.5" rx="189" ry="161.5" stroke-width="2" stroke="#001B35" mask="url(#stroke0_0_120)"/>
+<mask id="stroke1_0_120" fill="white">
+<path d="M379.829 161.5C379.829 243.514 294.987 310 190.329 310C85.6711 310 0.829102 243.514 0.829102 161.5C0.829102 79.4857 85.6711 13 190.329 13C294.987 13 379.829 79.4857 379.829 161.5Z"/>
+</mask>
+<ellipse id="Ellipse 3" cx="190.329" cy="161.5" rx="189.5" ry="148.5" stroke-width="2" stroke="#A7E2FF" mask="url(#stroke1_0_120)"/>
+<mask id="stroke2_0_120" fill="white">
+<path d="M359.829 157.5C359.829 237.305 279.464 302 180.329 302C81.194 302 0.829102 237.305 0.829102 157.5C0.829102 77.6949 81.194 13 180.329 13C279.464 13 359.829 77.6949 359.829 157.5Z"/>
+</mask>
+<ellipse id="Ellipse 4" cx="180.329" cy="157.5" rx="179.5" ry="144.5" stroke-width="2" stroke="#A7E2FF" mask="url(#stroke2_0_120)"/>
+</g>
+</svg>

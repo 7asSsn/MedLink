@@ -1,8 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  updateProfile, sendPasswordResetEmail, sendEmailVerification, signInWithPopup,
-  onAuthStateChanged, reload, signOut,
-  GoogleAuthProvider, FacebookAuthProvider, OAuthProvider } from 'firebase/auth';
+  updateProfile, sendPasswordResetEmail, sendEmailVerification,
+  onAuthStateChanged, reload, signOut } from 'firebase/auth';
 
 const env = import.meta.env;
 export const pagesPreview = env.MODE === 'pages';
@@ -16,16 +15,11 @@ const auth = firebaseApp ? getAuth(firebaseApp) : null;
 if (useEmulators) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 export const initialVerificationFailed = user => sessionStorage.getItem('medlink-verification-send-failed') === user.uid;
 
-export async function authenticate(mode, fields, provider) {
+export async function authenticate(mode, fields) {
   if (!auth) return pagesPreview
     ? 'Sign-in is unavailable in this public preview.'
     : 'Connect the development Firebase project to enable authentication.';
-  if (pagesPreview && provider) return 'Use email and password in this preview.';
-  if (provider) {
-    const providers = { Google: GoogleAuthProvider, Facebook: FacebookAuthProvider };
-    const login = provider === 'Apple' ? new OAuthProvider('apple.com') : new providers[provider]();
-    await signInWithPopup(auth, login);
-  } else if (mode === 'reset') {
+  if (mode === 'reset') {
     await sendPasswordResetEmail(auth, fields.email);
     return 'If this address has an account, check your inbox for a reset link.';
   } else if (mode === 'register') {

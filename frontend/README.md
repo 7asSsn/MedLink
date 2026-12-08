@@ -1,14 +1,13 @@
 # Run the MedLink frontend
 
-Use Node.js 22.12+ or a compatible newer version and npm. In this directory run npm ci followed by npm run dev. Open the printed local address at /login. Use /register and /forgot-password for the linked account actions. Run npm run build to create dist for hosting.
+Use Node.js 22.12+ or a compatible newer version and npm. In this directory run npm ci followed by npm run dev. Open the printed local address for the landing page, or go directly to /login. Use /register and /forgot-password for the linked account actions. Run npm run build to create dist for hosting.
 
 ## Connect a development Firebase project
 
 1. Create or select a development project in the [Firebase console](https://console.firebase.google.com/). Register a Web app under Project settings → General → Your apps.
 2. Copy .env.example to .env.local in this directory. Map the web app’s apiKey, authDomain, projectId and appId to the corresponding VITE_FIREBASE variables. Restart Vite after changes. Only web client configuration belongs here. Admin credentials belong on a trusted server.
-3. In Authentication → Sign-in method enable Email/Password. In Settings → Authorized domains add localhost for local testing if absent. Use localhost when testing OAuth. Create a synthetic user under Authentication → Users or use /register.
-4. To activate the mobile sign-in buttons enable Google, Facebook and Apple separately in Firebase. Google requires a support email. Configure Facebook and Apple developer credentials and register the Firebase callback URL with each provider. Keep provider secrets in the provider/Firebase consoles.
-5. Test successful and invalid sign-in, account creation and password-reset delivery with a synthetic address. With no configuration the UI previews locally and requests report that setup is needed.
+3. In Authentication → Sign-in method enable Email/Password. Create a synthetic user under Authentication → Users or use /register.
+4. Test successful and invalid sign-in, account creation and password-reset delivery with a synthetic address. With no configuration the UI previews locally and requests report that setup is needed.
 
 ## Later project services
 
@@ -35,4 +34,4 @@ The local QA app is at http://127.0.0.1:5188/login. The test suite uses Chrome a
 
 ## GitHub Pages preview
 
-[Open the public preview](https://7asssn.github.io/MedLink/). GitHub Actions builds the existing React screens and publishes static route entry points. The preview uses Firebase Authentication for email/password accounts, verification and password reset. Configure the four Firebase web values from `.env.example` as GitHub Actions repository variables. Verified accounts open the setup flow and dashboard. Use sample details. The Pages build keeps the preview profile in the current tab and clears it on sign-out. Use the Firebase emulator environment described above for cloud-style medical-profile persistence, private reports and Flask inference.
+[Open the public preview](https://7asssn.github.io/MedLink/). GitHub Actions builds the existing React screens and publishes static route entry points. The preview uses Firebase Authentication for email/password accounts, email verification and password reset. Configure the four Firebase web values from `.env.example` as GitHub Actions repository variables. Verified accounts open the setup flow and dashboard. Use sample details. The Pages build keeps the preview profile in the current tab and clears it on sign-out. Use the Firebase emulator environment described above for cloud-style medical-profile persistence, private reports and Flask inference.

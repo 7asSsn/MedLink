@@ -80,7 +80,8 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await save.click();
   await expect(page.getByText('Choose Yes or No to continue.')).toBeVisible();
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
-  await page.getByLabel('Allergy Type').selectOption('Food');
+  await page.getByRole('combobox', { name: 'Allergy Type' }).click();
+  await page.getByRole('option', { name: 'Food', exact: true }).click();
   await page.getByLabel('Allergy Name').fill('Synthetic allergy');
   await page.getByLabel('Severity').selectOption('Mild');
   await page.getByRole('button', { name: 'Add another allergy' }).click();

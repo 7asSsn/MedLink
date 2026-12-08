@@ -1,0 +1,6 @@
+:root {
+  --medlink-font: "Cairo Variable", sans-serif;
+  --medlink-heading: #001b35;
+  --medlink-text: #013a67;
+  font-family: var(--medlink-font);
+}
