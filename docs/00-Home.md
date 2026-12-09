@@ -1,0 +1,15 @@
+# MedLink documentation vault
+
+- [01-Product](01-Product/README.md)
+- [02-Requirements](02-Requirements/README.md)
+- [03-Architecture](03-Architecture/README.md)
+- [04-Design-System](04-Design-System/README.md)
+- [05-Frontend](05-Frontend/README.md)
+- [06-Firebase](06-Firebase/README.md)
+- [07-AI-and-OCR](07-AI-and-OCR/README.md)
+- [08-NFC](08-NFC/README.md)
+- [09-Testing](09-Testing/README.md)
+- [10-Decisions](10-Decisions/README.md)
+- [11-Session-Logs](11-Session-Logs/README.md)
+- [Current status](STATUS.md)
+- [Next session](HANDOFF.md)

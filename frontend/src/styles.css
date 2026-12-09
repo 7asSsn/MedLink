@@ -2,7 +2,7 @@
 :root{font-family:var(--medlink-font);color:var(--medlink-heading);--brand:#00589e;--field-border:#58a5ff;--field-text:var(--medlink-text);--field-radius:999999px}
 *{box-sizing:border-box}
 :is(h1,h2,h3):lang(en){text-transform:capitalize}
-body{margin:0}main{display:grid;grid-template-columns:1fr 1fr;min-height:100dvh}
+html,body,#root{min-height:100%}body{margin:0;padding:0}#root{min-height:100dvh}main{display:grid;grid-template-columns:1fr 1fr;min-height:100dvh}
 aside{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(129deg,#001b35,#00589e);color:white;padding:clamp(32px,4.45vw,64px);display:flex;flex-direction:column;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;letter-spacing:-.55px}
 .brand img{width:44px}.shield{position:absolute;z-index:-1;left:43.33%;top:18.1%;width:520px;max-width:none}.register .shield{top:37%}
@@ -33,9 +33,12 @@ input{width:100%;height:48px;border:1px solid var(--field-border);border-radius:
 .eye::before{content:"";width:20px;height:20px;background:currentColor;mask:url("/design/imgIcon5.svg") center / contain no-repeat}
 @media (forced-colors:active){.eye::before{background:ButtonText;forced-color-adjust:none}}
 .primary{width:100%;height:48px;border-radius:999px;background:var(--brand);color:white;font-weight:600;box-shadow:0 1px 3px #0002}button,a{cursor:pointer}button:disabled{opacity:.65}
-a{color:var(--brand);font-weight:600}a:hover{text-decoration:underline}.forgot,.switch a{color:var(--medlink-text)}.forgot{align-self:center;text-align:right;font-size:14px;line-height:44px;margin-top:-16px}.switch{text-align:center;color:var(--medlink-text);margin-top:24px;line-height:44px}small{color:var(--medlink-text)}
+a{color:var(--brand);font-weight:600}a:hover{text-decoration:none;color:#0055b8}.forgot,.switch a{color:var(--medlink-text)}.forgot{align-self:center;text-align:right;font-size:14px;line-height:44px;margin-top:-16px}.switch{text-align:center;color:var(--medlink-text);margin-top:24px;line-height:44px}small{color:var(--medlink-text)}
 :focus-visible{outline:3px solid #2979c1;outline-offset:2px}[role=status]:not(:empty){margin-top:16px;font-size:14px}.mobile{display:none}
-.reset{display:block}.reset section{background:#f0f0f2;min-height:100dvh;flex-direction:column;gap:24px}.reset .brand img{width:36px}.reset .card{background:white;padding:40px}.reset header{text-align:center}
+.reset{display:block}.reset section{position:relative;isolation:isolate;overflow:hidden;background:#f2f7ff;min-height:100dvh;flex-direction:column;gap:24px}.reset section::before,.reset section::after{position:absolute;z-index:-1;content:"";pointer-events:none;border-radius:50%;filter:blur(44px);will-change:transform,opacity}.reset section::before{width:min(70vw,900px);height:min(70vw,900px);top:-32%;left:-12%;background:radial-gradient(circle at 38% 44%,rgb(88 165 255 / 30%),rgb(0 88 158 / 13%) 38%,transparent 70%);animation:medlink-auth-blue-drift 18s ease-in-out infinite alternate}.reset section::after{width:min(64vw,820px);height:min(64vw,820px);right:-15%;bottom:-38%;background:radial-gradient(circle at 52% 48%,rgb(74 196 230 / 24%),rgb(88 165 255 / 12%) 40%,transparent 72%);animation:medlink-auth-cyan-drift 22s ease-in-out infinite alternate}.reset .brand img{width:36px}.reset .card{position:relative;z-index:1;background:rgb(255 255 255 / 95%);padding:40px;border:1px solid rgb(88 165 255 / 20%);box-shadow:0 24px 72px rgb(0 88 158 / 12%),0 8px 26px rgb(88 165 255 / 10%),0 0 0 1px rgb(255 255 255 / 70%)}.reset header{text-align:center}
+@keyframes medlink-auth-blue-drift{from{transform:translate3d(-2%,0,0) scale(.96);opacity:.78}to{transform:translate3d(9%,10%,0) scale(1.08);opacity:1}}
+@keyframes medlink-auth-cyan-drift{from{transform:translate3d(3%,2%,0) scale(1);opacity:.7}to{transform:translate3d(-8%,-7%,0) scale(1.1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.reset section::before,.reset section::after{animation:none;transform:none}}
 @media(max-width:720px){
 main{display:block;background:#accaff}aside,.desktop,.eye,.forgot,.login header p,.register header p{display:none}.mobile{display:inline}
 section{position:relative;min-height:100dvh;border-radius:30px;display:block;padding:0 24px;color:var(--medlink-heading)}.system-bar{position:absolute;top:13px;left:11.4%;right:7%;display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:#242424}.system-bar span{display:flex;align-items:center;gap:4px}

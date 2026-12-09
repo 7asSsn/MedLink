@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" role="img" aria-label="MedLink">
+  <defs>
+    <linearGradient id="base" x1="8" y1="76" x2="78" y2="20" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0059CB"/>
+      <stop offset="1" stop-color="#109CF0"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="99" y1="45" x2="47" y2="105" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5ACBFF"/>
+      <stop offset=".53" stop-color="#26ACF4"/>
+      <stop offset="1" stop-color="#138BEB"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#base)" d="M53 3h6c9 0 16 7 16 16v17h17c9 0 17 7 17 16v7c0 9-8 17-17 17H75v17c0 9-7 16-16 16h-6c-9 0-16-7-16-16V76H20c-9 0-17-8-17-17v-7c0-9 8-16 17-16h17V19c0-9 7-16 16-16Z"/>
+  <path fill="url(#wave)" d="M75 37h17c9 0 17 7 17 15v7c0 9-8 17-17 17H75v17c0 9-7 16-16 16h-6c-9 0-16-7-16-16V76c6-17 19-33 38-39Z"/>
+</svg>

@@ -1,15 +1,15 @@
-"""Loopback-only serving for the MedLink research demo."""
+"""Loopback-only serving for the MedLink Random Forest research demo."""
 import json
 from pathlib import Path
 
+import joblib
 import pandas as pd
-from autogluon.tabular import TabularPredictor
 from flask import Flask, jsonify, request
 
 from train import FEATURES
 
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
-model = TabularPredictor.load(str(ARTIFACTS / "model"))
+model = joblib.load(ARTIFACTS / "random-forest.joblib")
 metrics = json.loads((ARTIFACTS / "metrics.json").read_text())
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 4096
@@ -23,7 +23,7 @@ def prevent_caching(response):
 
 @app.get("/api/assessment/health")
 def health():
-    return jsonify(ready=True, model=metrics["selected_model"])
+    return jsonify(ready=True, model=metrics["model_version"])
 
 
 @app.post("/api/assessment")
@@ -36,11 +36,30 @@ def assess():
         return jsonify(error="Measurements must be positive numbers in the displayed units."), 400
     if int(data["age"]) != data["age"]:
         return jsonify(error="Enter age in whole years."), 400
-    if not 29 <= data["age"] <= 77:
-        return jsonify(error="The Cleveland demo covers ages 29–77."), 400
-    predicted = int(model.predict(pd.DataFrame([data], columns=FEATURES)).iloc[0])
-    return jsonify(disease_pattern=bool(predicted), holdout=metrics["holdout"],
-                   model=metrics["selected_model"])
+    outside_training_range = {
+        feature: {
+            "value": data[feature],
+            **metrics["input_ranges"][feature],
+        }
+        for feature in FEATURES
+        if not metrics["input_ranges"][feature]["min"] <= data[feature] <= metrics["input_ranges"][feature]["max"]
+    }
+    if outside_training_range:
+        return jsonify(
+            error="One or more values are outside the range in the Cleveland records used for this demo.",
+            fields=outside_training_range,
+        ), 422
+
+    values = pd.DataFrame([data], columns=FEATURES)
+    prediction = model.predict(values)[0]
+    prediction_index = list(model.classes_).index(prediction)
+    model_score = float(model.predict_proba(values)[0][prediction_index])
+    return jsonify(
+        disease_pattern=bool(prediction),
+        model_score=model_score,
+        holdout=metrics["holdout"],
+        model=metrics["model_version"],
+    )
 
 
 if __name__ == "__main__":

@@ -1,65 +1,175 @@
 {
-  "selected_model": "WeightedEnsemble_L2",
-  "validation_accuracy": 0.7148760330578512,
-  "train_rows": 242,
-  "cleveland_duplicate_rows_excluded": 0,
-  "holdout": {
-    "rows": 61,
-    "correct": 47,
-    "accuracy": 0.7704918032786885,
-    "balanced_accuracy": 0.7743506493506493,
-    "roc_auc": 0.8181818181818182,
-    "confusion": {
-      "tn": 24,
-      "fp": 9,
-      "fn": 5,
-      "tp": 23
-    }
+  "cross_validation": {
+    "logistic_regression_baseline": {
+      "accuracy": {
+        "mean": 0.6901360544217687,
+        "std": 0.04826326412434538
+      },
+      "balanced_accuracy": {
+        "mean": 0.688582592930419,
+        "std": 0.049085772292406446
+      },
+      "roc_auc": {
+        "mean": 0.7231214035561861,
+        "std": 0.07613372799787371
+      }
+    },
+    "random_forest": {
+      "accuracy": {
+        "mean": 0.6238095238095238,
+        "std": 0.043511332270007114
+      },
+      "balanced_accuracy": {
+        "mean": 0.6220386698647569,
+        "std": 0.04421289655277323
+      },
+      "roc_auc": {
+        "mean": 0.6851401416618808,
+        "std": 0.07897645267773991
+      }
+    },
+    "split": "5-fold stratified cross-validation on training records only"
   },
   "data_audit": {
     "cleveland": {
-      "total": 303,
-      "complete": 303
+      "eligible_four_feature_records": 303,
+      "total_rows": 303
     },
     "hungarian": {
-      "total": 294,
-      "complete": 270
+      "eligible_four_feature_records": 270,
+      "total_rows": 294
     },
     "switzerland": {
-      "total": 123,
-      "complete": 0
+      "eligible_four_feature_records": 0,
+      "total_rows": 123
     },
     "va": {
-      "total": 200,
-      "complete": 102
+      "eligible_four_feature_records": 102,
+      "total_rows": 200
     }
+  },
+  "dataset": {
+    "citation": "Janosi, A., Steinbrunn, W., Pfisterer, M., & Detrano, R. (1989). Heart Disease. UCI Machine Learning Repository. DOI: 10.24432/C52P4X.",
+    "doi": "10.24432/C52P4X",
+    "license": "CC BY 4.0",
+    "name": "UCI Heart Disease, processed Cleveland cohort"
   },
   "external": {
     "hungarian": {
-      "rows": 270,
-      "correct": 162,
-      "accuracy": 0.6,
-      "balanced_accuracy": 0.6326674087527095,
-      "roc_auc": 0.6910773917628449,
-      "confusion": {
-        "tn": 85,
-        "fp": 84,
-        "fn": 24,
-        "tp": 77
-      }
+      "eligible_records": 270,
+      "metrics": {
+        "accuracy": 0.5814814814814815,
+        "accuracy_95_wilson": [
+          0.5219,
+          0.6388
+        ],
+        "balanced_accuracy": 0.6238502548479701,
+        "brier_score": 0.2642929996130928,
+        "confusion": {
+          "fn": 21,
+          "fp": 92,
+          "tn": 77,
+          "tp": 80
+        },
+        "correct": 157,
+        "f1_disease_present": 0.5860805860805861,
+        "precision_disease_present": 0.46511627906976744,
+        "recall_disease_present": 0.7920792079207921,
+        "roc_auc": 0.6678188528912063,
+        "rows": 270,
+        "specificity_disease_absent": 0.4556213017751479
+      },
+      "novel_records_after_overlap_exclusion": 270
+    },
+    "switzerland": {
+      "eligible_records": 0,
+      "metrics": null,
+      "novel_records_after_overlap_exclusion": 0
     },
     "va": {
-      "rows": 102,
-      "correct": 81,
-      "accuracy": 0.7941176470588235,
-      "balanced_accuracy": 0.6359383599339571,
-      "roc_auc": 0.6697853604843148,
-      "confusion": {
-        "tn": 8,
-        "fp": 15,
-        "fn": 6,
-        "tp": 73
-      }
+      "eligible_records": 102,
+      "metrics": {
+        "accuracy": 0.7745098039215687,
+        "accuracy_95_wilson": [
+          0.6843,
+          0.8448
+        ],
+        "balanced_accuracy": 0.5924600990643919,
+        "brier_score": 0.16793152548582357,
+        "confusion": {
+          "fn": 6,
+          "fp": 17,
+          "tn": 6,
+          "tp": 73
+        },
+        "correct": 79,
+        "f1_disease_present": 0.863905325443787,
+        "precision_disease_present": 0.8111111111111111,
+        "recall_disease_present": 0.9240506329113924,
+        "roc_auc": 0.6725371491469455,
+        "rows": 102,
+        "specificity_disease_absent": 0.2608695652173913
+      },
+      "novel_records_after_overlap_exclusion": 102
     }
-  }
+  },
+  "feature_names": [
+    "age",
+    "trestbps",
+    "chol",
+    "thalach"
+  ],
+  "forest_parameters": {
+    "class_weight": "balanced",
+    "criterion": "gini",
+    "max_features": "sqrt",
+    "min_samples_leaf": 3,
+    "n_estimators": 500
+  },
+  "holdout": {
+    "accuracy": 0.7377049180327869,
+    "accuracy_95_wilson": [
+      0.6156,
+      0.8316
+    ],
+    "balanced_accuracy": 0.7494588744588745,
+    "brier_score": 0.18415275504626077,
+    "confusion": {
+      "fn": 3,
+      "fp": 13,
+      "tn": 20,
+      "tp": 25
+    },
+    "correct": 45,
+    "f1_disease_present": 0.7575757575757576,
+    "precision_disease_present": 0.6578947368421053,
+    "recall_disease_present": 0.8928571428571429,
+    "roc_auc": 0.7943722943722944,
+    "rows": 61,
+    "specificity_disease_absent": 0.6060606060606061
+  },
+  "input_ranges": {
+    "age": {
+      "max": 77.0,
+      "min": 29.0
+    },
+    "chol": {
+      "max": 564.0,
+      "min": 126.0
+    },
+    "thalach": {
+      "max": 202.0,
+      "min": 71.0
+    },
+    "trestbps": {
+      "max": 200.0,
+      "min": 94.0
+    }
+  },
+  "interpretation": "Metrics describe prediction of the historical dataset label. The per-entry Random Forest score is an uncalibrated model output, not prospective clinical validation, a diagnosis, or an individual disease probability.",
+  "model_name": "RandomForestClassifier",
+  "model_version": "medlink-random-forest-4f-v1",
+  "random_state": 42,
+  "target_definition": "num > 0: positive historical angiographic disease label; num = 0: absent label",
+  "training_rows": 242
 }

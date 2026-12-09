@@ -1,0 +1,172 @@
+@property --star-border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root {
+  --medlink-motion-fast: 180ms;
+  --medlink-motion-medium: 220ms;
+  --medlink-motion-ease: cubic-bezier(.2, .8, .2, 1);
+  --medlink-motion-emphasis: cubic-bezier(.22, 1, .36, 1);
+  --medlink-motion-orbit: 1.8s;
+}
+
+:where(button:not(.hold-button):not(.measurement-scrubber):not(.eye)) {
+  position: relative;
+  isolation: isolate;
+  transition: transform var(--medlink-motion-fast) var(--medlink-motion-ease),
+    box-shadow var(--medlink-motion-fast) var(--medlink-motion-ease),
+    background-color var(--medlink-motion-fast) var(--medlink-motion-ease),
+    border-color var(--medlink-motion-fast) var(--medlink-motion-ease);
+}
+:where(button:not(:disabled):not(.hold-button):not(.measurement-scrubber):not(.eye):hover) { transform: translateY(-1px); }
+:where(button:not(:disabled):not(.hold-button):not(.measurement-scrubber):not(.eye):active) { transform: translateY(0) scale(.985); }
+
+:where(.card, .workflow-card, .assessment-card, .dashboard-hero > section, .landing-feature-grid article, .landing-privacy-grid article) {
+  transition: transform var(--medlink-motion-medium) var(--medlink-motion-ease),
+    box-shadow var(--medlink-motion-medium) var(--medlink-motion-ease),
+    border-color var(--medlink-motion-medium) var(--medlink-motion-ease);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(.card, .workflow-card, .assessment-card, .dashboard-hero > section, .landing-feature-grid article, .landing-privacy-grid article):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgb(16 73 128 / 12%), 0 0 0 1px rgb(88 165 255 / 12%);
+  }
+}
+
+.masked-heading-visual { display: block; }
+.masked-heading-line { display: flex; flex-wrap: wrap; column-gap: .22em; }
+.masked-heading-mask { display: inline-block; overflow: hidden; padding-block: .06em .14em; margin-block-end: -.14em; }
+.masked-heading-word {
+  display: inline-block;
+  color: transparent;
+  background-image: linear-gradient(105deg, #001b35 0%, #013a67 38%, #0055b8 51%, #013a67 62%, #001b35 100%);
+  background-position: 0% 50%;
+  background-size: 230% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: masked-heading-sweep 3.2s .35s var(--medlink-motion-emphasis) 1 both;
+}
+
+@keyframes masked-heading-sweep {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+
+.animated-link {
+  position: relative;
+  text-decoration: none !important;
+  transition: color var(--medlink-motion-fast) var(--medlink-motion-ease), text-shadow var(--medlink-motion-fast) var(--medlink-motion-ease);
+}
+.animated-link:hover,
+.animated-link:focus-visible {
+  color: #0055b8 !important;
+  text-shadow: 0 0 14px rgb(88 165 255 / 28%);
+}
+.animated-link::after {
+  position: absolute;
+  top: .25em;
+  inset-inline-end: -.5em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #58a5ff;
+  box-shadow: 0 0 0 3px rgb(88 165 255 / 12%), 0 0 10px rgb(88 165 255 / 55%);
+  content: "";
+  opacity: 0;
+  transform: scale(.35);
+  transition: opacity var(--medlink-motion-fast) var(--medlink-motion-ease), transform var(--medlink-motion-fast) var(--medlink-motion-ease);
+  pointer-events: none;
+}
+.animated-link:hover::after,
+.animated-link:focus-visible::after {
+  opacity: 1;
+  transform: scale(1);
+  animation: link-sparkle 1.2s ease-in-out infinite;
+}
+
+.star-border,
+:where(button:not(.hold-button):not(.measurement-scrubber):not(.eye)),
+.assessment button,
+.primary,
+.dashboard-cta,
+.landing-cta,
+.landing-secondary {
+  position: relative;
+  isolation: isolate;
+}
+
+.star-border::after,
+:where(button:not(.hold-button):not(.measurement-scrubber):not(.eye))::after,
+.assessment button::after,
+.primary::after,
+.dashboard-cta::after,
+.landing-cta::after,
+.landing-secondary::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--star-border-angle),
+    transparent 0deg 306deg,
+    rgb(88 165 255 / 0%) 318deg,
+    #58a5ff 337deg,
+    #fff 347deg,
+    #58a5ff 355deg,
+    transparent 360deg
+  );
+  content: "";
+  opacity: 0;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 5px rgb(88 165 255 / 60%));
+  pointer-events: none;
+  transition: opacity var(--medlink-motion-fast) var(--medlink-motion-ease);
+}
+
+.star-border:hover::after,
+.star-border:focus-visible::after,
+:where(button:not(:disabled):not(.hold-button):not(.measurement-scrubber):not(.eye):hover)::after,
+:where(button:not(.hold-button):not(.measurement-scrubber):not(.eye):focus-visible)::after,
+.assessment button:not(:disabled):hover::after,
+.assessment button:focus-visible::after,
+.primary:not(:disabled):hover::after,
+.primary:focus-visible::after,
+.dashboard-cta:hover::after,
+.dashboard-cta:focus-visible::after,
+.landing-cta:hover::after,
+.landing-cta:focus-visible::after,
+.landing-secondary:hover::after,
+.landing-secondary:focus-visible::after {
+  opacity: 1;
+  animation: star-border-orbit var(--medlink-motion-orbit) linear infinite;
+}
+
+@keyframes star-border-orbit { to { --star-border-angle: 360deg; } }
+@keyframes link-sparkle {
+  0%, 100% { opacity: .65; transform: scale(.75); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .masked-heading-word { animation: none !important; }
+  :where(button:not(.hold-button):not(.measurement-scrubber):not(.eye)) { transition: none !important; transform: none !important; }
+  :where(.card, .workflow-card, .assessment-card, .dashboard-hero > section, .landing-feature-grid article, .landing-privacy-grid article) { transition: none !important; transform: none !important; }
+  .animated-link,
+  .animated-link::after,
+  .star-border::after,
+  .assessment button::after,
+  .primary::after,
+  .dashboard-cta::after,
+  .landing-cta::after,
+  .landing-secondary::after,
+  :where(button:not(.hold-button):not(.measurement-scrubber):not(.eye))::after { transition: none !important; animation: none !important; }
+  .animated-link:hover::after,
+  .animated-link:focus-visible::after { opacity: 1; }
+}

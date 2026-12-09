@@ -1,5 +1,6 @@
 import { appPath } from './paths';
 import React, { useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { pagesPreview, initialVerificationFailed, leaveAccount, refreshAccount, resendVerification } from './auth';
 import './workflow.css';
 import { readProfile, saveProfile } from './patient-data';
@@ -118,7 +119,7 @@ function Setup({ user, saved }) {
   const initial = saved?.position ?? 0;
   const view = new URLSearchParams(location.search).get('view');
   const destinations = { profile: 12, reports: 10, settings: 11 };
-  const [position, setPosition] = useState(initial === 9 ? destinations[view] ?? 9 : initial);
+  const [position, setPosition] = useState(view === 'reports' ? 10 : initial === 9 ? destinations[view] ?? 9 : initial);
   const [values, setValues] = useState(() => saved?.values ?? { name: pagesPreview ? '' : user.displayName ?? '' });
   const [latest, setLatest] = useState(saved?.assessment ?? null);
   const [bloodPicker, setBloodPicker] = useState(false);
@@ -127,7 +128,7 @@ function Setup({ user, saved }) {
   const [completed, setCompleted] = useState(saved?.position === 9);
   const [message, setMessage] = useState('');
   useEffect(() => {
-    if (new URLSearchParams(location.search).has('view')) history.replaceState(null, '', appPath('/account'));
+    if (view && view !== 'reports') history.replaceState(null, '', appPath('/account'));
   }, []);
   const stepsByPosition = [0, 1, 2, 3, 4, 5, 5, 5, 6];
   const step = stepsByPosition[position];
@@ -227,7 +228,7 @@ function Setup({ user, saved }) {
       if (nextPosition === 9) setCompleted(true);
       move(nextPosition === 9 && destination === 'profile' ? 12 : nextPosition);
     } catch {
-      setMessage('Could not save your changes. Check the connection and try again.');
+      setMessage('Could not confirm your changes were saved. Check the connection and try again.');
     } finally { setBusy(false); }
   }
   if (position === 12) return <ProfileOverview values={values} completeness={completeness} move={move}/>;
@@ -242,6 +243,15 @@ function Setup({ user, saved }) {
       await saveProfile(user.uid, { assessment: null });
       setLatest(null);
     }}/>;
+
+  if (position === 10) return <main className="workflow reports-library">
+    <button type="button" onClick={() => {
+      if (view === 'reports') history.replaceState(null, '', appPath('/account'));
+      move(initial);
+    }}>Back</button>
+    <header><h1>Medical Reports</h1><p>My Reports is your private library for medical files.</p></header>
+    {pagesPreview ? <p>Saving reports is unavailable in this preview.</p> : <MedicalReports uid={user.uid}/>}
+  </main>;
 
   return <main className={`workflow ${settingUp ? 'workflow-setup' : 'workflow-account'}`} data-position={position}>
     {settingUp ? <aside className="workflow-sidebar">
@@ -311,7 +321,7 @@ function Setup({ user, saved }) {
           {(step === 3 || step === 4) && <Entries step={step} values={values} change={change}/>}
           {position === 5 && (pagesPreview
             ? <><h2>Upload a medical report</h2><p>Private report uploads are unavailable in this preview.</p></>
-            : <MedicalReports uid={user.uid}/>)}
+            : <MedicalReports uid={user.uid} duringSetup/>)}
           {position === 6 && <>
             <Choices label="Have you had surgery?" options={['No', 'Yes']} selected={[values.surgery]} choose={v => setValues(previous => v === 'Yes' ? { ...previous, surgery: v } :
               { ...previous, surgery: v, procedure: '', date: '', surgeryNotes: '' })}/>
@@ -329,9 +339,7 @@ function Setup({ user, saved }) {
               <button type="submit" className="workflow-primary" disabled={busy}>Open Dashboard</button>
             </div>
           </>}
-          {position === 10 && <><button type="button" onClick={() => move(9)}>Back</button>{pagesPreview
-            ? <p>Private report uploads are unavailable in this preview.</p>
-            : <MedicalReports uid={user.uid}/>}</>}
+
         </div>
         {position === 2 && <p className="workflow-privacy">You can manage which recorded fields appear in your emergency profile.</p>}
         {position < 9 && <div className="workflow-actions workflow-controls">
@@ -352,19 +360,107 @@ export function AccountWorkflow({ user }) {
   return <VerifyEmail user={user} onVerified={() => setVerified(true)}/>;
 }
 
+function ProfileLoading() {
+  const reduceMotion = useReducedMotion();
+  const still = reduceMotion ? { opacity: 1 } : undefined;
+  return <main className="profile-loading" role="status" aria-live="polite" aria-label="Loading your medical profile">
+    <motion.span className="profile-loading__glow profile-loading__glow--blue" aria-hidden="true"
+      animate={reduceMotion ? still : { x: [0, 24, 0], y: [0, -14, 0], scale: [1, 1.08, 1] }}
+      transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}/>
+    <motion.span className="profile-loading__glow profile-loading__glow--cyan" aria-hidden="true"
+      animate={reduceMotion ? still : { x: [0, -22, 0], y: [0, 18, 0], scale: [1, 1.12, 1] }}
+      transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}/>
+    <motion.section className="profile-loading__card"
+      initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}>
+      <div className="profile-loading__signal" aria-hidden="true">
+        <motion.span className="profile-loading__orbit profile-loading__orbit--outer"
+          animate={reduceMotion ? still : { rotate: 360 }}
+          transition={{ duration: 24, repeat: Infinity, ease: 'linear' }}/>
+        <motion.span className="profile-loading__orbit profile-loading__orbit--inner"
+          animate={reduceMotion ? still : { rotate: -360 }}
+          transition={{ duration: 17, repeat: Infinity, ease: 'linear' }}/>
+        <svg viewBox="0 0 88 88" focusable="false">
+          <circle className="profile-loading__core" cx="44" cy="44" r="31"/>
+          <motion.path className="profile-loading__pulse" d="M19 45h13l6-12 9 24 7-14h15"
+            initial={reduceMotion ? false : { pathLength: 0.15, opacity: 0.35 }}
+            animate={reduceMotion ? { opacity: 1 } : { pathLength: [0.15, 1, 0.15], opacity: [0.35, 1, 0.35] }}
+            transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}/>
+        </svg>
+      </div>
+      <div className="profile-loading__brand"><img src={appPath('/design/verify-0.svg')} alt=""/><span>MedLink</span></div>
+      <p className="profile-loading__eyebrow">YOUR PRIVATE HEALTH SPACE</p>
+      <h1>Loading your profile</h1>
+      <p className="profile-loading__copy">Getting your dashboard ready…</p>
+      <div className="profile-loading__skeleton" aria-hidden="true">
+        <span/><span/><span/>
+      </div>
+      <div className="profile-loading__dots" aria-hidden="true">
+        {[0, 1, 2].map(index => <motion.span key={index}
+          animate={reduceMotion ? still : { opacity: [0.35, 1, 0.35], y: [0, -3, 0] }}
+          transition={{ duration: 1.1, repeat: Infinity, delay: index * 0.16, ease: 'easeInOut' }}/>) }
+      </div>
+    </motion.section>
+  </main>;
+}
+
+function ProfileLoadError({ errorCode, onRetry, onLogout }) {
+  const reduceMotion = useReducedMotion();
+  const message = errorCode === 'permission-denied'
+    ? 'Firebase denied access to this profile. Check the account and Firestore rules, then try again.'
+    : errorCode === 'failed-precondition'
+      ? 'Firestore is not ready for this project. Create the database, then try again.'
+      : errorCode === 'unavailable'
+        ? 'Firestore is temporarily unavailable. Check your connection, then try again.'
+    : errorCode === 'profile/read-timeout'
+      ? 'Firebase did not answer in time. Check your connection, then try again.'
+      : errorCode === 'firebase/not-configured'
+        ? 'Profile storage is not configured for this build.'
+        : 'Check your connection, then try again.';
+  return <main className="profile-loading profile-load-error">
+    <motion.span className="profile-loading__glow profile-loading__glow--blue" aria-hidden="true"
+      animate={reduceMotion ? { opacity: 1 } : { x: [0, 24, 0], y: [0, -14, 0], scale: [1, 1.08, 1] }}
+      transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}/>
+    <motion.span className="profile-loading__glow profile-loading__glow--cyan" aria-hidden="true"
+      animate={reduceMotion ? { opacity: 1 } : { x: [0, -22, 0], y: [0, 18, 0], scale: [1, 1.12, 1] }}
+      transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}/>
+    <motion.section className="profile-loading__card profile-load-error__card"
+      initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: reduceMotion ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}>
+      <motion.div className="profile-load-error__symbol" aria-hidden="true"
+        animate={reduceMotion ? { scale: 1 } : { scale: [1, 1.045, 1] }}
+        transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>
+        <span>!</span>
+      </motion.div>
+      <div className="profile-loading__brand"><img src={appPath('/design/verify-0.svg')} alt=""/><span>MedLink</span></div>
+      <p className="profile-loading__eyebrow">PROFILE CONNECTION</p>
+      <h1>We couldn’t load your profile</h1>
+      <p className="profile-load-error__message" role="alert">{message}</p>
+      <div className="profile-load-error__actions">
+        <button className="profile-load-error__retry" type="button" onClick={onRetry}>Try again</button>
+        <button className="profile-load-error__logout" type="button" onClick={onLogout}>Log out</button>
+      </div>
+    </motion.section>
+  </main>;
+}
+
 function PatientSetup({ user }) {
   const [saved, setSaved] = useState(undefined);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    setSaved(undefined);
+    setFailure(null);
     readProfile(user.uid).then(data => { if (active) setSaved(data); })
-      .catch(() => { if (active) setFailed(true); });
+      .catch(error => { if (active) setFailure(error?.code || 'profile/read-failed'); });
     return () => { active = false; };
   }, [user.uid, attempt]);
-  if (failed) return <main className="workflow"><div className="workflow-body"><p role="alert">Could not load your medical profile.</p>
-    <button onClick={() => { setFailed(false); setAttempt(count => count + 1); }}>Retry</button>
-    <button onClick={signOut}>Log out</button></div></main>;
-  if (saved === undefined) return <p role="status">Loading profile…</p>;
+  if (failure) return <ProfileLoadError errorCode={failure}
+    onRetry={() => { setFailure(null); setAttempt(count => count + 1); }}
+    onLogout={signOut}/>;
+  if (saved === undefined) return <ProfileLoading/>;
   return <Setup user={user} saved={saved}/>;
 }

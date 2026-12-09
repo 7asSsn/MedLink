@@ -1,0 +1,70 @@
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html.medlink-custom-cursor,
+  html.medlink-custom-cursor * {
+    cursor: none !important;
+  }
+
+  .medlink-cursor {
+    position: fixed;
+    z-index: 2147483000;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .medlink-cursor[data-visible="true"] {
+    visibility: visible;
+  }
+
+  .medlink-cursor-ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border: 1.5px solid rgb(0 85 184 / 74%);
+    border-radius: 50%;
+    background: rgb(88 165 255 / 6%);
+    box-shadow: 0 0 0 5px rgb(88 165 255 / 8%), 0 0 18px rgb(88 165 255 / 22%);
+    transform: translate(-50%, -50%);
+    transition: width var(--medlink-motion-fast) var(--medlink-motion-ease), height var(--medlink-motion-fast) var(--medlink-motion-ease), border-color var(--medlink-motion-fast) var(--medlink-motion-ease), background-color var(--medlink-motion-fast) var(--medlink-motion-ease), box-shadow var(--medlink-motion-fast) var(--medlink-motion-ease);
+    animation: medlink-cursor-breathe 2.8s var(--medlink-motion-ease) infinite;
+  }
+
+  .medlink-cursor-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #0055b8;
+    transition: transform var(--medlink-motion-fast) var(--medlink-motion-ease), opacity var(--medlink-motion-fast) var(--medlink-motion-ease);
+  }
+
+  .medlink-cursor[data-hovering="true"] .medlink-cursor-ring {
+    width: 42px;
+    height: 42px;
+    border-color: #58a5ff;
+    background: rgb(88 165 255 / 15%);
+    box-shadow: 0 0 0 7px rgb(88 165 255 / 10%), 0 0 24px rgb(88 165 255 / 32%);
+    animation-play-state: paused;
+  }
+
+  .medlink-cursor[data-hovering="true"] .medlink-cursor-dot {
+    transform: scale(0.45);
+  }
+
+  .medlink-cursor[data-pressed="true"] .medlink-cursor-ring {
+    width: 24px;
+    height: 24px;
+    background: rgb(88 165 255 / 30%);
+  }
+}
+
+@keyframes medlink-cursor-breathe {
+  0%, 100% { box-shadow: 0 0 0 4px rgb(88 165 255 / 7%), 0 0 16px rgb(88 165 255 / 18%); }
+  50% { box-shadow: 0 0 0 7px rgb(88 165 255 / 10%), 0 0 22px rgb(88 165 255 / 26%); }
+}

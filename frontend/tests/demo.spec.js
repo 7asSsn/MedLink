@@ -5,25 +5,41 @@ const authBase = 'http://127.0.0.1:9099';
 const project = 'demo-medlink';
 const actionApi = authBase + '/identitytoolkit.googleapis.com/v1/accounts';
 const password = 'SyntheticDemo8!';
-function syntheticReport() {
-  const stream = 'BT /F1 12 Tf 50 740 Td (Resting systolic blood pressure: 132 mmHg) Tj 0 -22 Td (Total cholesterol: 210 mg/dL) Tj 0 -22 Td (Maximum heart rate achieved: 154 bpm) Tj ET';
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream',
-  ];
+const measurements = [
+  'Resting systolic blood pressure: 132 mmHg',
+  'Total cholesterol: 210 mg/dL',
+  'Maximum heart rate achieved: 154 bpm',
+];
+
+function pdfDocument(objects) {
   let pdf = '%PDF-1.4\n';
-  const offsets = objects.map((object, i) => {
+  const offsets = objects.map((object, index) => {
     const offset = pdf.length;
-    pdf += (i + 1) + ' 0 obj\n' + object + '\nendobj\n';
+    pdf += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
     return offset;
   });
   const xref = pdf.length;
-  pdf += 'xref\n0 6\n0000000000 65535 f \n' + offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('');
-  pdf += 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+  pdf += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n'
+    + offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('');
+  pdf += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
   return Buffer.from(pdf);
+}
+
+function syntheticReport(pages = [measurements]) {
+  const pagesList = pages.map((_lines, index) => `${4 + index * 2} 0 R`).join(' ');
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    `<< /Type /Pages /Kids [${pagesList}] /Count ${pages.length} >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ...pages.flatMap((lines, index) => {
+      const stream = 'BT /F1 14 Tf 50 740 Td ' + lines.map(line => '(' + line + ') Tj').join(' 0 -22 Td ') + ' ET';
+      return [
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + index * 2} 0 R >>`,
+        `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+      ];
+    }),
+  ];
+  return pdfDocument(objects);
 }
 
 async function signInToken(request, email) {
@@ -77,7 +93,7 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await page.getByRole('button', { name: 'A+', exact: true }).click();
   await save.click();
   await expect(page.getByRole('heading', { name: 'Allergies', exact: true })).toBeVisible();
-  await save.click();
+  await page.getByRole('button', { name: 'Choose an answer' }).click();
   await expect(page.getByText('Choose Yes or No to continue.')).toBeVisible();
   await page.getByRole('button', { name: 'Yes', exact: true }).click();
   await page.getByRole('combobox', { name: 'Allergy Type' }).click();
@@ -92,21 +108,28 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await save.click();
   const reportInput = page.locator('input[type=file]').first();
   await reportInput.setInputFiles({ name: 'bad.pdf', mimeType: 'application/pdf', buffer: Buffer.from('invalid') });
+  const saveReport = page.getByRole('button', { name: 'Save to My Reports' });
+  await saveReport.click();
   await expect(page.getByText(/Choose a valid PDF/)).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel upload' }).click();
+  await expect(saveReport).toHaveCount(0);
   await reportInput.setInputFiles({ name: 'synthetic.pdf', mimeType: 'application/pdf', buffer: syntheticReport() });
-  await expect(page.getByText('Report uploaded.')).toBeVisible();
+  await expect(page.getByText('Saved to My Reports.')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'No reports yet' })).toBeVisible();
+  await saveReport.click();
+  await expect(page.getByText('Saved to My Reports.')).toBeVisible();
   await page.reload();
   await expect(page.getByText('synthetic.pdf', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Review with OCR' }).click();
   await expect(page.getByText(/Page 1 · Maximum heart rate achieved/)).toBeVisible();
   await page.getByRole('link', { name: '← Back', exact: true }).click();
   await expect(page.getByText('synthetic.pdf', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete report', exact: true }).click();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText('synthetic.pdf', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Remove', exact: true }).click();
-  await page.getByRole('button', { name: 'Confirm removal' }).click();
-  await expect(page.getByText('Report removed.')).toBeVisible();
+  await page.getByRole('button', { name: 'Delete report', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm deletion' }).click();
+  await expect(page.getByText('Report deleted.')).toBeVisible();
   await expect(page.getByText('synthetic.pdf', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Surgical History' })).toBeVisible();
@@ -130,10 +153,12 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await page.getByRole('button', { name: 'Review values' }).click();
   await page.getByRole('button', { name: 'Run demo assessment' }).click();
   await expect(page.getByText(/Cleveland holdout accuracy/)).toBeVisible();
+  await expect(page.getByText('Informational assessment only. This is not a diagnosis.')).toBeVisible();
   await page.getByRole('button', { name: 'Save assessment' }).click();
   await expect(page.getByText('Assessment saved.')).toBeVisible();
   await page.goto('/account');
   await expect(page.getByText(/Research result:/)).toBeVisible();
+  await expect(page.getByText('Informational assessment only. This is not a diagnosis.')).toBeVisible();
   await page.getByRole('button', { name: 'Remove saved assessment' }).click();
   await expect(page.getByText('Not assessed yet', { exact: true })).toBeVisible();
   await page.reload();
@@ -188,7 +213,7 @@ test('assessment input, file review, failed request and responsive layout', asyn
     name: 'sample.csv', mimeType: 'text/csv', buffer: Buffer.from('age,trestbps,chol,thalach\n54,132,210,154'),
   });
   await expect(page.getByText('Imported CSV · thalach')).toBeVisible();
-  await page.getByRole('button', { name: 'Review values' }).click();
+  await page.getByRole('button', { name: 'Confirm values and continue' }).click();
   await page.route('**/api/assessment', route => route.fulfill({ status: 503, json: { error: 'The assessment service is unavailable.' } }));
   await page.getByRole('button', { name: 'Run demo assessment' }).click();
   await expect(page.getByText('The assessment service is unavailable.')).toBeVisible();
@@ -223,4 +248,253 @@ test('password reset with a synthetic emulator mailbox', async ({ page, request 
   await page.locator('button.primary').click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByRole('heading', { name: /Verify your email|Personal Information/ })).toBeVisible();
+});
+
+test('optional report save preserves OCR review and supports reopening before setup completes', async ({ page, request }, testInfo) => {
+  const email = 'reports-' + randomUUID() + '@example.test';
+  const created = await (await request.post(actionApi + ':signUp?key=demo-key', {
+    data: { email, password, returnSecureToken: true },
+  })).json();
+  expect((await request.post(actionApi + ':sendOobCode?key=demo-key', {
+    data: { requestType: 'VERIFY_EMAIL', idToken: created.idToken },
+  })).ok()).toBeTruthy();
+  const code = await useActionCode(request, email, 'VERIFY_EMAIL');
+  expect((await request.post(actionApi + ':update?key=demo-key', { data: { oobCode: code } })).ok()).toBeTruthy();
+  const session = await signInToken(request, email);
+
+  await page.goto('/login');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.locator('#password').fill(password);
+  await page.locator('button.primary').click();
+  await expect(page.getByRole('heading', { name: 'Personal Information' })).toBeVisible();
+  await page.goto('/assessment');
+  await page.getByRole('button', { name: 'Load sample values' }).click();
+  const reportInput = page.locator('input[type=file]');
+  const report = { name: 'review.pdf', mimeType: 'application/pdf',
+    buffer: syntheticReport([measurements, ['Total cholesterol: 220 mg/dL']]) };
+  await reportInput.setInputFiles(report);
+
+  await expect(page.getByRole('heading', { name: 'Review Extracted Data' })).toBeVisible();
+  await expect(page.getByText(/Conflicting values/)).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Report page 1 of 2' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page.getByRole('img', { name: 'Report page 2 of 2' })).toBeVisible();
+  const zoom = page.getByRole('button', { name: 'Zoom report' });
+  await zoom.click();
+  await expect(zoom).toHaveAttribute('aria-pressed', 'true');
+  await zoom.click();
+  for (const width of [320, 402, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width !== 320) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: testInfo.outputPath(`ocr-review-${width}.png`) });
+    }
+  }
+  const assessmentRequests = [];
+  page.on('request', request => { if (request.url().endsWith('/api/assessment')) assessmentRequests.push(request); });
+  const storageUrl = 'http://127.0.0.1:9199/v0/b/demo-medlink.appspot.com/o';
+  const prefix = 'patients/' + session.localId + '/reports/';
+  const listing = storageUrl + '?prefix=' + encodeURIComponent(prefix) + '&delimiter=%2F';
+  const headers = { Authorization: 'Bearer ' + session.idToken };
+  expect((await (await request.get(listing, { headers })).json()).items ?? []).toHaveLength(0);
+  await page.getByRole('button', {name:'Edit manually'}).click();
+  await expect(page.getByRole('textbox', { name: /Total cholesterol/ })).toHaveValue('210');
+  await reportInput.setInputFiles(report);
+  const cholesterol = page.getByRole('textbox', { name: /Total cholesterol/ });
+  await expect(cholesterol).toHaveValue('');
+  await cholesterol.fill('215');
+  const uploadRoute = '**/v0/b/demo-medlink.appspot.com/o?**';
+  await page.route(uploadRoute, async route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    const written = await route.fetch();
+    expect(written.ok()).toBeTruthy();
+    await route.fulfill({ status: 403, json: { error: { message: 'Synthetic lost acknowledgment' } } });
+  });
+  await page.getByRole('button', { name: 'Save to My Reports' }).click();
+  await expect(page.getByText('Could not save the report. Try again.')).toBeVisible();
+  await page.unroute(uploadRoute);
+  await page.getByRole('button', { name: 'Save to My Reports' }).click();
+  await expect(page.getByText('Saved to My Reports.', { exact: true })).toBeVisible();
+  await expect(cholesterol).toHaveValue('215');
+  await expect(page.getByRole('button', { name: 'Save to My Reports' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Confirm values and continue' }).click();
+  await expect(page.getByText('215 mg/dL')).toBeVisible();
+  expect(assessmentRequests).toHaveLength(0);
+
+  const stored = (await (await request.get(listing, { headers })).json()).items;
+  expect(stored).toHaveLength(1);
+  const attachment = storageUrl + '/' + encodeURIComponent(stored[0].name) + '?alt=media';
+  expect((await request.get(attachment)).status()).toBe(403);
+  const otherEmail = 'other-report-owner-' + randomUUID() + '@example.test';
+  const other = await (await request.post(actionApi + ':signUp?key=demo-key', {
+    data: { email: otherEmail, password, returnSecureToken: true },
+  })).json();
+  expect((await request.post(actionApi + ':sendOobCode?key=demo-key', {
+    data: { requestType: 'VERIFY_EMAIL', idToken: other.idToken },
+  })).ok()).toBeTruthy();
+  const otherCode = await useActionCode(request, otherEmail, 'VERIFY_EMAIL');
+  expect((await request.post(actionApi + ':update?key=demo-key', { data: { oobCode: otherCode } })).ok()).toBeTruthy();
+  const otherSession = await signInToken(request, otherEmail);
+  expect((await request.get(attachment, { headers: { Authorization: 'Bearer ' + otherSession.idToken } })).status()).toBe(403);
+  await page.goto('/account?view=reports');
+  await expect(page.getByText('review.pdf', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('review.pdf', { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.screenshot({ path: testInfo.outputPath('my-reports-mobile.png') });
+  await page.getByRole('link', { name: 'Review with OCR' }).click();
+  await expect(page.getByText(/This report is in your private library/)).toBeVisible();
+  await page.getByRole('link', { name: 'Open My Reports' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Personal Information' })).toBeVisible();
+});
+
+test('review displays an image report and a scanned PDF with OCR candidates', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.goto('/assessment');
+  const raster = await page.evaluate(lines => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1000;
+    canvas.height = 320;
+    const context = canvas.getContext('2d');
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = 'black';
+    context.font = '32px Arial';
+    lines.forEach((line, index) => context.fillText(line, 44, 75 + index * 70));
+    return {
+      jpeg: canvas.toDataURL('image/jpeg', 0.95).split(',')[1],
+      png: canvas.toDataURL('image/png').split(',')[1],
+    };
+  }, measurements);
+
+  const fileInput = page.locator('input[type=file]');
+  await fileInput.setInputFiles({ name: 'scan.png', mimeType: 'image/png', buffer: Buffer.from(raster.png, 'base64') });
+  await expect(page.getByRole('img', { name: 'Uploaded report' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /Total cholesterol/ })).toHaveValue('210', { timeout: 35000 });
+  await expect(page.getByRole('textbox', { name: /Age/ })).toHaveValue('');
+
+  const bytes = Buffer.from(raster.jpeg, 'base64').toString('hex') + '>';
+  const content = 'q 1000 0 0 320 0 0 cm /Scan Do Q';
+  const pdf = pdfDocument([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1000 320] /Resources << /XObject << /Scan 4 0 R >> >> /Contents 5 0 R >>',
+    `<< /Type /XObject /Subtype /Image /Width 1000 /Height 320 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${bytes.length} >>\nstream\n${bytes}\nendstream`,
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+  ]);
+  await fileInput.setInputFiles({ name: 'scanned.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await expect(page.getByRole('img', { name: 'Report page 1 of 1' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /Resting systolic blood pressure/ })).toHaveValue('132', { timeout: 35000 });
+  await expect(page.getByText(/Page 1 · Resting systolic blood pressure/)).toBeVisible();
+});
+
+test('report import fills labeled age and lab results without using reference ranges', async ({ page }) => {
+  await page.goto('/assessment');
+  const age = page.getByRole('textbox', { name: /^Age/ });
+  const cholesterol = page.getByRole('textbox', { name: /Total cholesterol/ });
+  const pressure = page.getByRole('textbox', { name: /Resting systolic blood pressure/ });
+  const exerciseRate = page.getByRole('textbox', { name: /Maximum heart rate achieved/ });
+  const file = page.locator('input[type=file]');
+  await age.fill('30');
+  await file.setInputFiles({
+    name: 'synthetic-lipid-panel.pdf', mimeType: 'application/pdf',
+    buffer: syntheticReport([[
+      'Age / Sex: 41 Years / Male',
+      'CHOLESTEROL, TOTAL 164 <200 mg/dL',
+      'Non-HDL cholesterol 190 mg/dL',
+      'Resting heart rate: 65 bpm',
+    ]]),
+  });
+  await expect(age).toHaveValue('41');
+  await expect(page.getByText(/Page 1 · Age \/ Sex: 41/)).toBeVisible();
+  await expect(cholesterol).toHaveValue('164');
+  await expect(pressure).toHaveValue('');
+  await expect(exerciseRate).toHaveValue('');
+  await page.getByRole('button', { name: 'Edit manually' }).click();
+  await expect(age).toHaveValue('30');
+
+  await file.setInputFiles({
+    name: 'synthetic-reference-only.pdf', mimeType: 'application/pdf',
+    buffer: syntheticReport([[
+      'Total Cholesterol <200 mg/dL',
+      'LDL Cholesterol 115 mg/dL',
+      'Total Cholesterol',
+      'Triglycerides 218 mg/dL',
+    ]]),
+  });
+  await expect(page.getByText('No matching measurements found. Enter measured values manually.')).toBeVisible();
+  await expect(cholesterol).toHaveValue('');
+});
+
+test('assessment accepts keyboard edits and preserves partial measurements outside model eligibility', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.goto('/assessment');
+  const age = page.getByRole('textbox', { name: 'Age', exact: true });
+  const pressure = page.getByRole('textbox', { name: 'Resting systolic blood pressure' });
+  const exerciseRate = page.getByRole('textbox', { name: 'Maximum heart rate achieved' });
+  await expect(age).toHaveAttribute('inputmode', 'numeric');
+  await expect(age).toHaveCSS('padding-left', '24px');
+  await expect(age).toHaveCSS('padding-right', '24px');
+  await expect(pressure).toHaveAttribute('inputmode', 'decimal');
+  await age.pressSequentially('23');
+  await age.pressSequentially('abc');
+  await expect(age).toHaveValue('23');
+
+  let resumePdf;
+  const pdfReady = new Promise(resolve => { resumePdf = resolve; });
+  await page.route(/pdf\.worker\.min\.mjs/, async route => {
+    await pdfReady;
+    await route.continue();
+  });
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'synthetic-clinical-report.pdf', mimeType: 'application/pdf',
+    buffer: syntheticReport([['Age: 41 Years', 'Resting systolic blood pressure: 132 mmHg', 'Total Cholesterol 218 mg/dL', 'Resting heart rate: 65 bpm']]),
+  });
+  await expect(page.getByText('Reading report…')).toBeVisible();
+  await expect(pressure).toHaveCSS('padding-left', '24px');
+  await expect(pressure).toHaveCSS('padding-right', '24px');
+  await pressure.click();
+  await page.keyboard.insertText('120 mmHg');
+  await expect(pressure).toHaveValue('');
+  await page.keyboard.insertText('١٢٠٫٥');
+  await expect(pressure).toHaveValue('١٢٠٫٥');
+  resumePdf();
+  await expect(age).toHaveValue('41');
+  await expect(pressure).toHaveValue('١٢٠٫٥');
+  await age.clear();
+  await age.pressSequentially('23.5');
+  await expect(exerciseRate).toHaveValue('');
+  const confirm = page.getByRole('button', { name: 'Confirm values and continue' });
+  await confirm.click();
+  await expect(age).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('alert')).toHaveText('Enter age in whole years.');
+  await age.clear();
+  await age.pressSequentially('23');
+  await confirm.click();
+
+  const review = page.locator('.assessment-result');
+  await expect(review.getByText('23 years')).toBeVisible();
+  await expect(review.getByText('120.5 mmHg')).toBeVisible();
+  await expect(review.getByText('218 mg/dL')).toBeVisible();
+  await expect(review.getByText('Not entered')).toBeVisible();
+  await expect(review.getByText('The Cleveland demo supports ages 29–77.')).toBeVisible();
+  const run = review.getByRole('button', { name: 'Run demo assessment' });
+  await expect(run).toBeDisabled();
+
+  await age.fill('41');
+  await page.getByRole('button', { name: 'Review values' }).click();
+  await expect(review.getByText('The current demo needs all four measured values to run.')).toBeVisible();
+  await expect(run).toBeDisabled();
+  await exerciseRate.pressSequentially('154');
+  await page.getByRole('button', { name: 'Review values' }).click();
+  await expect(run).toBeEnabled();
+  await page.getByText('How to measure blood pressure').click();
+  await expect(page.getByText(/Take two readings one minute apart/)).toBeVisible();
+  await page.getByRole('button', { name: 'I don’t have a blood pressure reading' }).click();
+  await expect(pressure).toHaveValue('');
+  await page.getByRole('button', { name: 'Review values' }).click();
+  await expect(review.getByText('Still needed: Resting systolic blood pressure.')).toBeVisible();
+  await expect(run).toBeDisabled();
 });

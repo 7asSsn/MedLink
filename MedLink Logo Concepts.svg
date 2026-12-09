@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="375" viewBox="0 0 1120 375">
+<rect width="1120" height="375" rx="26" fill="#EDF4FD"/>
+<g fill="#fff" stroke="#D6E5F8"><rect x="24" y="24" width="344" height="327" rx="24"/><rect x="388" y="24" width="344" height="327" rx="24"/><rect x="752" y="24" width="344" height="327" rx="24"/></g>
+<g transform="translate(141 74)" fill="none" stroke-linecap="round" stroke-width="10">
+<rect x="18" y="24" width="61" height="40" rx="20" transform="rotate(-35 48 44)" stroke="#0755BD"/>
+<rect x="47" y="43" width="61" height="40" rx="20" transform="rotate(-35 77 63)" stroke="#279EEC"/>
+</g>
+<g transform="translate(515 76)" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="9">
+<path d="M45 3Q63 14 81 17v24q0 27-36 50Q9 68 9 41V17Q27 14 45 3Z" stroke="#0755BD"/>
+<path d="M26 42q19-16 38 0m-30 10q11-9 22 0" stroke="#279EEC"/><circle cx="45" cy="62" r="3" fill="#279EEC" stroke="none"/>
+</g>
+<g transform="translate(872 76)" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="10">
+<path d="M11 73V22L37 48l26-26v51" stroke="#0755BD"/><path d="M63 73h37" stroke="#279EEC"/><circle cx="100" cy="73" r="5" fill="#279EEC" stroke="none"/>
+</g>
+<g text-anchor="middle" font-family="Inter,Arial,sans-serif">
+<g fill="#102444" font-size="34" font-weight="700"><text x="196" y="223">MedLink</text><text x="560" y="223">MedLink</text><text x="924" y="223">MedLink</text></g>
+<g fill="#475D7D" font-size="17" font-weight="600"><text x="196" y="282">01  Connected care</text><text x="560" y="282">02  Emergency access</text><text x="924" y="282">03  ML monogram</text></g>
+</g></svg>
