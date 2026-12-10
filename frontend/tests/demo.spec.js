@@ -151,7 +151,6 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await page.getByRole('link', { name: 'Continue assessment' }).click();
   await page.getByRole('button', { name: 'Load sample values' }).click();
   await page.getByRole('button', { name: 'Review values' }).click();
-  // await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: 'Run demo assessment' }).click();
   await expect(page.getByRole('img', { name: /Separate Cleveland validation accuracy/ })).toBeVisible();
   await expect(page.getByText('Informational assessment only. This is not a diagnosis.')).toBeVisible();
@@ -206,6 +205,13 @@ test('patient journey, profile and assessment saves, search, report removal and 
 
 test('assessment input, file review, failed request and responsive layout', async ({ page, request }) => {
   await page.goto('/assessment');
+  // Measurement fields are announced by their visible clinical labels, not their unit placeholders.
+  for (const name of ['Age', 'Resting systolic blood pressure', 'Total cholesterol', 'Maximum heart rate achieved']) {
+    await expect(page.getByRole('textbox', { name, exact: true })).toBeVisible();
+  }
+  for (const unit of ['years', 'mmHg', 'mg/dL', 'bpm']) {
+    await expect(page.getByRole('textbox', { name: unit, exact: true })).toHaveCount(0);
+  }
   for (const [width, height] of [[1440, 900], [874, 402], [402, 874], [320, 720]]) {
     await page.setViewportSize({ width, height });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -220,11 +226,7 @@ test('assessment input, file review, failed request and responsive layout', asyn
   await expect(page.getByText('The assessment service is unavailable.')).toBeVisible();
   await page.unroute('**/api/assessment');
   await page.getByRole('button', { name: 'Run demo assessment' }).click();
- await expect(
-  page.getByRole('img', {
-    name: /Separate Cleveland validation accuracy/
-  })
-).toBeVisible();
+  await expect(page.getByRole('img', { name: /Separate Cleveland validation accuracy/ })).toBeVisible();
   const response = await request.post('/api/assessment', { data: { age: 23, trestbps: 132, chol: 210, thalach: 154 } });
   expect(response.status()).toBe(422);
 });
@@ -480,7 +482,7 @@ test('assessment accepts keyboard edits and preserves partial measurements outsi
   await confirm.click();
 
   const review = page.locator('.assessment-result');
-await expect(review.getByText('23 years', { exact: true })).toBeVisible();
+  await expect(review.getByText('23 years', { exact: true })).toBeVisible();
   await expect(review.getByText('120.5 mmHg')).toBeVisible();
   await expect(review.getByText('218 mg/dL')).toBeVisible();
   await expect(review.getByText('Not entered')).toBeVisible();

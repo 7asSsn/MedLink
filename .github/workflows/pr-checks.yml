@@ -1,0 +1,113 @@
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Audit production dependencies
+        working-directory: frontend
+        run: npm audit --omit=dev
+
+      - name: Build (default and Pages mode)
+        working-directory: frontend
+        run: |
+          npm run build
+          npm run build -- --mode pages --base /MedLink/
+
+      # The UCI Heart Disease files are public (CC BY 4.0) but kept out of Git.
+      # Fetch them from UCI and fail unless they match the files the model was built from.
+      - name: Fetch and verify UCI Heart Disease data
+        run: |
+          mkdir -p ai-service/data "$RUNNER_TEMP/uci"
+          curl -fsSL -o "$RUNNER_TEMP/uci/hd.zip" 'https://archive.ics.uci.edu/static/public/45/heart+disease.zip'
+          unzip -q -o "$RUNNER_TEMP/uci/hd.zip" -d "$RUNNER_TEMP/uci"
+          cp "$RUNNER_TEMP"/uci/processed.*.data ai-service/data/
+          cd ai-service/data
+          sha256sum -c - <<'EOF'
+          a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8  processed.cleveland.data
+          d1ad108f785768cd3d7e82dc522e6f5a61eea93cccfb3a46ee8076f73fc3d796  processed.hungarian.data
+          834a405ccf5b66ab4056bb77794adc8df0b7125186454c0a1d002d33c6c3b314  processed.switzerland.data
+          e7c93d8d0d2acdadfa4c5e8de768e2191e7f618b952e29623f1f0d5949ff6b8f  processed.va.data
+          EOF
+
+      - name: Train model and confirm the recorded holdout result reproduces
+        working-directory: ai-service
+        run: |
+          pip install -r requirements.txt
+          cp evaluation.json "$RUNNER_TEMP/evaluation.committed.json"
+          python train.py > /dev/null
+          python - "$RUNNER_TEMP/evaluation.committed.json" <<'EOF'
+          import json, sys
+          committed = json.load(open(sys.argv[1]))["holdout"]
+          rebuilt = json.load(open("evaluation.json"))["holdout"]
+          keys = ("rows", "correct", "confusion")
+          diff = {k: (committed[k], rebuilt[k]) for k in keys if committed[k] != rebuilt[k]}
+          if diff:
+              sys.exit(f"Retrained holdout differs from committed evaluation.json: {diff}")
+          print("Holdout reproduced:", {k: rebuilt[k] for k in keys})
+          EOF
+
+      - name: Install Playwright browser dependencies
+        working-directory: frontend
+        run: npx playwright install-deps chromium
+
+      - name: Run E2E suite against Firebase emulators, Flask and Vite
+        env:
+          VITE_FIREBASE_EMULATORS: 'true'
+        run: |
+          npx --yes firebase-tools@15.38.1 emulators:exec \
+            --project demo-medlink --only auth,firestore,storage '
+            set -e
+            python ai-service/app.py > "$RUNNER_TEMP/flask.log" 2>&1 &
+            (cd frontend && npx vite --port 5188 --strictPort) > "$RUNNER_TEMP/vite.log" 2>&1 &
+            (cd frontend && npx vite --mode pages --port 5190 --strictPort) > "$RUNNER_TEMP/vite-pages.log" 2>&1 &
+            for url in http://127.0.0.1:5187/api/assessment/health http://127.0.0.1:5188/login http://127.0.0.1:5190/login; do
+              timeout 90 bash -c "until curl -fs $url > /dev/null; do sleep 1; done"
+            done
+            cd frontend
+            npx playwright test --reporter=line
+            MEDLINK_PAGES_QA_URL=http://127.0.0.1:5190/ npx playwright test tests/pages-preview.spec.js tests/landing.spec.js --reporter=line
+          '
+
+      - name: Upload test results on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results
+          path: |
+            frontend/test-results
+            ${{ runner.temp }}/*.log
+          retention-days: 7

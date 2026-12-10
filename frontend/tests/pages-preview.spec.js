@@ -322,6 +322,6 @@ test('Pages report review keeps the document in the browser', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Save to My Reports' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Confirm values and continue' }).click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-await page.getByRole('button', { name: 'Run demo assessment' }).click();
+  await page.getByRole('button', { name: 'Run demo assessment' }).click();
   await expect(page.getByText('Model predictions are unavailable in this public preview.')).toBeVisible();
 });

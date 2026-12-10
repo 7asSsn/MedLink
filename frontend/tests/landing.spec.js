@@ -5,20 +5,12 @@ test('landing page uses the public root and connects the page sections and accou
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(url);
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Emergency info. One NFC tap away.');
- const heading = page.getByRole('heading', { level: 1 });
+  const heading = page.getByRole('heading', { level: 1 });
   await expect(heading).toHaveCSS('color', 'rgb(0, 27, 53)');
   await expect(page.locator('.landing-hero-copy > p')).toHaveCSS('color', 'rgb(1, 58, 103)');
- await expect(heading).toHaveCSS(
-  'font-family',
-  '"IBM Plex Sans", "IBM Plex Sans Arabic", sans-serif'
-);
-
-expect(await heading.evaluate(async element =>
-  (await document.fonts.load(
-    '700 32px "IBM Plex Sans"',
-    element.textContent
-  )).length
-)).toBeGreaterThan(0);
+  await expect(heading).toHaveCSS('font-family', '"IBM Plex Sans", "IBM Plex Sans Arabic", sans-serif');
+  expect(await heading.evaluate(async element =>
+    (await document.fonts.load('700 32px "IBM Plex Sans"', element.textContent)).length)).toBeGreaterThan(0);
   await page.screenshot({ fullPage: true, path: testInfo.outputPath('landing-desktop.png') });
   for (const width of [320, 402, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });

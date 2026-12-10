@@ -63,20 +63,11 @@ test('PROF-01 verified new owner opens Personal Information, saves, resumes and 
   await expect(page.getByLabel('Full Name', { exact: true })).toHaveValue('Synthetic Patient');
   await expect(page.getByLabel('Address')).toHaveValue('Synthetic address');
   await save.click();
-  await expect(page.getByRole('heading', {
-  name: 'Emergency Contacts',
-  exact: true
-})).toBeVisible();
-
-const contactName = page.getByRole('region', {
-  name: 'Primary Contact Required'
-}).getByRole('textbox', {
-  name: 'Full Name',
-  exact: true
-});
-
-await contactName.fill('Synthetic Contact');
-await expect(contactName).toHaveValue('Synthetic Contact');
+  await expect(page.getByRole('heading', { name: 'Emergency Contacts', exact: true })).toBeVisible();
+  const contactName = page.getByRole('region', { name: 'Primary Contact Required' })
+    .getByRole('textbox', { name: 'Full Name', exact: true });
+  await contactName.fill('Synthetic Contact');
+  await expect(contactName).toHaveValue('Synthetic Contact');
   await page.getByLabel('Country', { exact: true }).selectOption('US');
   await page.getByLabel('Phone number').fill('2025550100');
   await page.getByLabel('Relationship').selectOption('Friend');
