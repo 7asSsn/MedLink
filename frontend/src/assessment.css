@@ -111,7 +111,10 @@ main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280
 .measurement-input-shell { position: relative; display: block; min-width: 0; width: 100%; }
 .assessment-field input { width: 100%; min-width: 0; height: 48px; background: #fff; padding-inline: 24px; font: inherit; font-variant-numeric: lining-nums tabular-nums; transition: border-color var(--medlink-motion-fast) var(--medlink-motion-ease), box-shadow var(--medlink-motion-fast) var(--medlink-motion-ease), background var(--medlink-motion-fast) var(--medlink-motion-ease); }
 .assessment-field input:focus-visible { border-color: #58a5ff; box-shadow: 0 0 0 3px rgb(88 165 255 / 20%); outline: none; }
-.assessment-field input::placeholder { color: #64809a; opacity: 1; }
+.assessment-field input::placeholder {
+  color: var(--medlink-text);
+  opacity: 1;
+}
 .assessment-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
 .assessment .measurement-scrubber {
   position: absolute;
@@ -593,4 +596,9 @@ main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280
 }
 @media (prefers-reduced-motion: reduce) {
   .assessment-running-pulse, .assessment-running-track > span { animation: none; }
+}
+/* Keep assessment controls stable during interaction */
+.assessment .assessment-card:hover,
+.assessment button:hover {
+  transform: none !important;
 }
