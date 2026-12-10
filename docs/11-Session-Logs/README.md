@@ -210,3 +210,13 @@ Branch `feat/p1-emergency-contract`, cut from the verified PR #1 tip `4a21485`.
   - Mutation checks: weakening the read re-check, the hardcoded allowlist, token retirement or the consent rule each made the suite fail. Rules were restored afterwards.
 - **Independent review:** a separate code-reviewer agent first returned CHANGES REQUIRED (2 Medium, 3 Low). After fixes and a re-review it returned APPROVED with 2 Low items, and both were fixed. The final fixes were verified by tests, not re-reviewed.
 - **Not done:** no UI, no deployment, no commit, no PR, no merge.
+
+**Phase 1 publication · verified 2026-12-10:**
+- Committed `e9fccca` (code) and `cbef940` (docs) on `feat/p1-emergency-contract`.
+- Opened stacked [PR #2](https://github.com/7asSsn/MedLink/pull/2) into `chore/medlink-stabilization`. It is open and not merged.
+- `pr-checks.yml` previously ran only for PRs into `main`. It now also runs for the stabilization branch.
+- GitHub Actions run `48640529467` on `cbef940` succeeded:
+  - E2E against the Firebase emulators: 27 passed and 3 skipped, including all 14 `emergency.spec.js` tests.
+  - Pages-mode suite: 5 passed.
+  - Audit found 0 vulnerabilities, and the UCI hash check and the model holdout reproduction (45/61) passed.
+- Nothing deployed to Firebase. Phase 2 not started.

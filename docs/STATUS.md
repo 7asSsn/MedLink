@@ -112,3 +112,5 @@ On `chore/medlink-stabilization` the full local emulator suite passed (13 passed
 ## Phase 1 emergency data contract · 2026-12-10
 
 Firestore rules and a data-access module now define the public emergency profile: separate public projection, hardcoded allowlist, default-off consent, 256-bit revocable tokens, immutable ownership tombstones and read-time re-validation. These are verified only against the local emulators: 14 dedicated tests plus the existing suites. There is no UI yet. The rules are not deployed to any Firebase project, and the work is uncommitted on `feat/p1-emergency-contract`.
+
+Phase 1 is published for review as [PR #2](https://github.com/7asSsn/MedLink/pull/2), stacked on PR #1 and not merged. GitHub CI run `48640529467` passed: 27 E2E passed, 3 skipped, and 5 Pages-mode tests passed.
