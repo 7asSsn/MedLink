@@ -1,9 +1,293 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------------
+    // Identity
+    // ---------------------------------------------------------------------
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isOwner(uid) {
+      return verified() && request.auth.uid == uid;
+    }
+
+    // ---------------------------------------------------------------------
+    // Emergency data contract, schema version 1.
+    //
+    // patients/{uid}            private owner record: sharing state + canonical emergency values
+    // emergencyOwners/{token}   private, immutable ownership record; never readable, never deletable,
+    //                           so a revoked token can never be reused or reassigned
+    // emergencyProfiles/{token} public projection, readable by token only while the owner's private
+    //                           record still publishes exactly this token with consent
+    //
+    // The NFC tag carries a bearer URL containing the token. Possession of the URL, not of the
+    // physical card, is what grants read access.
+    // ---------------------------------------------------------------------
+    function fields() {
+      // Hardcoded allowlist. Never derived from user-controlled data.
+      return ['fullName', 'bloodType', 'allergies', 'conditions', 'medications', 'contacts', 'responderNote'];
+    }
+    function metaFields() {
+      return ['updatedAt', 'schemaVersion'];
+    }
+    function patientPath(uid) {
+      return /databases/$(database)/documents/patients/$(uid);
+    }
+    function ownerPath(token) {
+      return /databases/$(database)/documents/emergencyOwners/$(token);
+    }
+    function publicPath(token) {
+      return /databases/$(database)/documents/emergencyProfiles/$(token);
+    }
+    function validToken(token) {
+      // 32 random bytes, base64url without padding.
+      return token is string && token.matches('[A-Za-z0-9_-]{43}');
+    }
+    // Validation is written to fit Firestore's 1,000-expression budget per request. A missing
+    // required key or a wrong type raises an evaluation error, and an error always denies the
+    // request, so explicit hasAll()/is-type checks are not repeated; key allowlists, lengths,
+    // non-blank text and permitted values are always checked.
+    function text(value, max) {
+      return value.matches('(?s).*\\S.*') && value.size() <= max;
+    }
+    function validAllergy(a) {
+      return a.keys().hasOnly(['type', 'name', 'severity'])
+        && text(a.name, 60)
+        && a.severity in ['Mild', 'Moderate', 'Severe']
+        && (!('type' in a) || a.type in ['Medication', 'Food', 'Insect', 'Environmental', 'Other']);
+    }
+    function validCondition(c) {
+      return c.keys().hasOnly(['name', 'detail'])
+        && c.name in ['Diabetes', 'High Blood Pressure', 'Heart Disease', 'Asthma', 'Epilepsy', 'Kidney Problem', 'Other']
+        && (c.name == 'Other' ? text(c.detail, 60) : !('detail' in c));
+    }
+    function validMedication(m) {
+      return m.keys().hasOnly(['name', 'dose', 'schedule'])
+        && text(m.name, 60) && text(m.dose, 40) && text(m.schedule, 60);
+    }
+    function validContact(k) {
+      return k.keys().hasOnly(['name', 'relationship', 'relationshipOther', 'phone'])
+        && text(k.name, 60)
+        && k.phone.matches('\\+[1-9][0-9]{6,14}')
+        && k.relationship in ['Parent', 'Spouse', 'Sibling', 'Child', 'Friend', 'Other']
+        && (k.relationship == 'Other' ? text(k.relationshipOther, 40) : !('relationshipOther' in k));
+    }
+    function validAllergies(g) {
+      return g.size() >= 1 && g.keys().hasOnly(['a1', 'a2', 'a3', 'a4', 'a5'])
+        && (!('a1' in g) || validAllergy(g.a1)) && (!('a2' in g) || validAllergy(g.a2))
+        && (!('a3' in g) || validAllergy(g.a3)) && (!('a4' in g) || validAllergy(g.a4))
+        && (!('a5' in g) || validAllergy(g.a5));
+    }
+    function validConditions(g) {
+      return g.size() >= 1 && g.keys().hasOnly(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'])
+        && (!('c1' in g) || validCondition(g.c1)) && (!('c2' in g) || validCondition(g.c2))
+        && (!('c3' in g) || validCondition(g.c3)) && (!('c4' in g) || validCondition(g.c4))
+        && (!('c5' in g) || validCondition(g.c5)) && (!('c6' in g) || validCondition(g.c6))
+        && (!('c7' in g) || validCondition(g.c7));
+    }
+    function validMedications(g) {
+      return g.size() >= 1 && g.keys().hasOnly(['m1', 'm2', 'm3', 'm4', 'm5'])
+        && (!('m1' in g) || validMedication(g.m1)) && (!('m2' in g) || validMedication(g.m2))
+        && (!('m3' in g) || validMedication(g.m3)) && (!('m4' in g) || validMedication(g.m4))
+        && (!('m5' in g) || validMedication(g.m5));
+    }
+    function validContacts(g) {
+      return g.size() >= 1 && g.keys().hasOnly(['k1', 'k2', 'k3'])
+        && (!('k1' in g) || validContact(g.k1)) && (!('k2' in g) || validContact(g.k2))
+        && (!('k3' in g) || validContact(g.k3));
+    }
+    // Validate each group that is present and differs from the previously stored (already
+    // validated) value. 'old' is {} for a new record.
+    function unchanged(e, old, f) {
+      return f in old && e[f] == old[f];
+    }
+    function validEmergency(e, old) {
+      return e.keys().hasOnly(fields())
+        && (!('fullName' in e) || unchanged(e, old, 'fullName') || text(e.fullName, 100))
+        && (!('bloodType' in e) || e.bloodType in ['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−', 'Unknown'])
+        && (!('allergies' in e) || unchanged(e, old, 'allergies') || validAllergies(e.allergies))
+        && (!('conditions' in e) || unchanged(e, old, 'conditions') || validConditions(e.conditions))
+        && (!('medications' in e) || unchanged(e, old, 'medications') || validMedications(e.medications))
+        && (!('contacts' in e) || unchanged(e, old, 'contacts') || validContacts(e.contacts))
+        && (!('responderNote' in e) || unchanged(e, old, 'responderNote') || text(e.responderNote, 500));
+    }
+
+    function defaultSharing() {
+      return { 'consent': false, 'enabledFields': [], 'token': null };
+    }
+    function sharingOf(data) {
+      return data.get('sharing', defaultSharing());
+    }
+    function emergencyOf(data) {
+      return data.get('emergency', {});
+    }
+    function validSharing(s) {
+      return s is map
+        && s.keys().hasAll(['consent', 'enabledFields', 'token'])
+        && s.keys().hasOnly(['consent', 'consentVersion', 'consentedAt', 'enabledFields', 'token'])
+        && s.consent is bool
+        && s.enabledFields is list
+        && s.enabledFields.hasOnly(fields())
+        && s.enabledFields.size() <= 7
+        && s.enabledFields.toSet().size() == s.enabledFields.size()
+        && (s.token == null || validToken(s.token))
+        && (s.consent == true
+          // Version of the approved consent text; raise together with the client's CONSENT_VERSION.
+          ? (s.consentVersion == 1 && s.consentedAt is timestamp)
+          : (s.token == null && s.enabledFields.size() == 0
+            && !('consentedAt' in s) && !('consentVersion' in s)))
+        && (s.token == null || s.enabledFields.size() >= 1);
+    }
+
+    // A field is published exactly when it is enabled and has a canonical value; then the public
+    // value must equal the private one. Otherwise the field must be absent from the projection.
+    function fieldMatches(pub, em, enabled, f) {
+      return (f in enabled && f in em) ? (f in pub && pub[f] == em[f]) : !(f in pub);
+    }
+    function projectionMatches(pub, em, enabled) {
+      return pub.keys().hasOnly(fields().concat(metaFields()))
+        && pub.keys().hasAll(metaFields())
+        && pub.size() > 2
+        && pub.schemaVersion == 1
+        && pub.updatedAt is timestamp
+        && fieldMatches(pub, em, enabled, 'fullName')
+        && fieldMatches(pub, em, enabled, 'bloodType')
+        && fieldMatches(pub, em, enabled, 'allergies')
+        && fieldMatches(pub, em, enabled, 'conditions')
+        && fieldMatches(pub, em, enabled, 'medications')
+        && fieldMatches(pub, em, enabled, 'contacts')
+        && fieldMatches(pub, em, enabled, 'responderNote');
+    }
+
+    // After this request, token is fully retired: no public projection and a revoked tombstone.
+    function retiredAfter(token) {
+      return token == null
+        || (!existsAfter(publicPath(token))
+          && existsAfter(ownerPath(token))
+          && getAfter(ownerPath(token)).data.revoked == true);
+    }
+    // After this request, token is live for uid and its projection was rewritten in this same atomic
+    // batch. The emergencyProfiles rule independently requires that rewrite to equal the enabled,
+    // validated private values (getAfter), so a change to consent, fields, values or token can
+    // never leave a stale or mismatched projection. Splitting the checks this way keeps each
+    // document's evaluation within the rules expression budget.
+    function rewrittenAfter(uid, token) {
+      return existsAfter(ownerPath(token))
+        && getAfter(ownerPath(token)).data.uid == uid
+        && getAfter(ownerPath(token)).data.revoked == false
+        && existsAfter(publicPath(token))
+        && getAfter(publicPath(token)).data.updatedAt == request.time;
+    }
+    function patientStateValid(data) {
+      return (!('sharing' in data) || validSharing(data.sharing))
+        && (!('emergency' in data) || validEmergency(data.emergency, {}));
+    }
+    // Re-validate emergency values only when they change, to stay within the rules expression budget.
+    function patientUpdateValid() {
+      return (!('sharing' in request.resource.data) || validSharing(request.resource.data.sharing))
+        && (!('emergency' in request.resource.data)
+          || validEmergency(request.resource.data.emergency, emergencyOf(resource.data)));
+    }
+    function sharingTransitionValid(uid) {
+      let before = sharingOf(resource.data);
+      let after = sharingOf(request.resource.data);
+      let published = after.token != null;
+      let changed = before.token != after.token
+        || before.consent != after.consent
+        || before.enabledFields != after.enabledFields
+        || emergencyOf(resource.data) != emergencyOf(request.resource.data);
+      return (before.token == after.token || retiredAfter(before.token))
+        && (!published || !changed || rewrittenAfter(uid, after.token))
+        // Consent records cannot be back-dated or re-versioned: a new or renewed consent is
+        // stamped with the request time; otherwise an active consent record stays unchanged.
+        && (after.consent == false
+          || after.consentedAt == request.time
+          || (before.consent == true
+            && after.consentedAt == before.consentedAt
+            && after.consentVersion == before.consentVersion));
+    }
+
+    // ---------------------------------------------------------------------
+    // Private patient record. Owner-only access is unchanged; sharing and emergency
+    // values are additionally validated and kept consistent with the public projection.
+    // ---------------------------------------------------------------------
     match /patients/{uid} {
-      allow get, create, update, delete: if request.auth != null
-        && request.auth.uid == uid && request.auth.token.email_verified == true;
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && patientStateValid(request.resource.data)
+        && sharingOf(request.resource.data).consent == false;
+      allow update: if isOwner(uid)
+        && patientUpdateValid()
+        && sharingTransitionValid(uid);
+      allow delete: if isOwner(uid)
+        && retiredAfter(sharingOf(resource.data).token);
+    }
+
+    // ---------------------------------------------------------------------
+    // Immutable token ownership. Created once with the publishing batch; the only permitted
+    // change is revoked false -> true by its owner when the token is retired. Never deleted.
+    // ---------------------------------------------------------------------
+    match /emergencyOwners/{token} {
+      allow get, list: if false;
+      allow create: if verified()
+        && validToken(token)
+        && request.resource.data.keys().hasOnly(['uid', 'revoked'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.revoked == false
+        && existsAfter(patientPath(request.auth.uid))
+        && sharingOf(getAfter(patientPath(request.auth.uid)).data).token == token;
+      allow update: if verified()
+        && resource.data.uid == request.auth.uid
+        && resource.data.revoked == false
+        && request.resource.data.keys().hasOnly(['uid', 'revoked'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.revoked == true
+        && !existsAfter(publicPath(token))
+        && (!existsAfter(patientPath(request.auth.uid))
+          || sharingOf(getAfter(patientPath(request.auth.uid)).data).token != token);
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------------
+    // Public emergency projection. Single-document reads by token only; no listing or queries.
+    // A read succeeds only while the owner still publishes this token with consent and the
+    // stored values match the enabled private values, so stale or withdrawn data is never served.
+    // ---------------------------------------------------------------------
+    function publiclyReadable(token) {
+      let owner = get(ownerPath(token)).data;
+      let patient = get(patientPath(owner.uid)).data;
+      let sharing = sharingOf(patient);
+      return owner.revoked == false
+        && sharing.consent == true
+        && sharing.token == token
+        && projectionMatches(resource.data, emergencyOf(patient), sharing.enabledFields);
+    }
+
+    match /emergencyProfiles/{token} {
+      allow get: if validToken(token)
+        && exists(ownerPath(token))
+        && publiclyReadable(token);
+      allow list: if false;
+      allow create, update: if verified()
+        && validToken(token)
+        && existsAfter(ownerPath(token))
+        && getAfter(ownerPath(token)).data.uid == request.auth.uid
+        && getAfter(ownerPath(token)).data.revoked == false
+        && existsAfter(patientPath(request.auth.uid))
+        && sharingOf(getAfter(patientPath(request.auth.uid)).data).consent == true
+        && sharingOf(getAfter(patientPath(request.auth.uid)).data).token == token
+        && request.resource.data.updatedAt == request.time
+        // Nested values are validated on the private record (patients rule, same batch); here every
+        // published value must equal that validated value, and keys must be in the hardcoded allowlist.
+        && projectionMatches(request.resource.data,
+          emergencyOf(getAfter(patientPath(request.auth.uid)).data),
+          sharingOf(getAfter(patientPath(request.auth.uid)).data).enabledFields);
+      allow delete: if verified()
+        && exists(ownerPath(token))
+        && get(ownerPath(token)).data.uid == request.auth.uid
+        && (!existsAfter(patientPath(request.auth.uid))
+          || sharingOf(getAfter(patientPath(request.auth.uid)).data).token != token);
     }
   }
 }
