@@ -14,3 +14,12 @@ The owner directed use of a Random Forest and the UCI Heart Disease data. The lo
 | Hosting | Select Railway or Render during deployment planning | Measured latency and operational requirements |
 
 EGM bootstrap, brainstorm, draft, review, resolve, lite and drift-report are available. Figma connector and hallmark are available. No taste-skill appeared in the catalog. Use the approved design and responsive visual checks for that role. Independent EGM design review remains a later activity.
+
+## Phase 0 decisions approved by the owner · 2026-12-10
+
+- Public emergency profiles are separate from private patient records, with the proposed field allowlist. The full name is shared only with explicit consent.
+- Named, strictly validated slots for allergies, conditions, medications and emergency contacts.
+- NFC is the only distribution channel, with no QR code. The tag holds a revocable URL with a cryptographically secure 256-bit token and no medical data.
+- Sharing and every optional field are disabled by default.
+- Phase 1 branches from the verified PR #1 tip (`feat/p1-emergency-contract`).
+- Firestore rules alone enforce the contract; no billing plan is assumed. The AI assessment is never part of the public projection.

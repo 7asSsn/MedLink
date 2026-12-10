@@ -108,3 +108,7 @@ Route smoke checks on ports 5188 (Auth/Firestore emulator) and 5189 (configured 
 ## PR #1 verification · 2026-12-10
 
 On `chore/medlink-stabilization` the full local emulator suite passed (13 passed, 3 Pages tests skipped by design). The Pages-mode suite passed (5/5), and the build and dependency audit passed. Assessment fields expose their clinical labels as accessible names, and a regression test now guards this. A pull-request CI workflow (`.github/workflows/pr-checks.yml`) is added locally but has not run on GitHub. Changes are uncommitted.
+
+## Phase 1 emergency data contract · 2026-12-10
+
+Firestore rules and a data-access module now define the public emergency profile: separate public projection, hardcoded allowlist, default-off consent, 256-bit revocable tokens, immutable ownership tombstones and read-time re-validation. These are verified only against the local emulators: 14 dedicated tests plus the existing suites. There is no UI yet. The rules are not deployed to any Firebase project, and the work is uncommitted on `feat/p1-emergency-contract`.
