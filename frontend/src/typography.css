@@ -1,6 +1,26 @@
 :root {
-  --medlink-font: "Cairo Variable", sans-serif;
+  --medlink-font: "IBM Plex Sans", "IBM Plex Sans Arabic", sans-serif;
+  --medlink-font-arabic: "IBM Plex Sans Arabic", "IBM Plex Sans", sans-serif;
   --medlink-heading: #001b35;
   --medlink-text: #013a67;
+  --medlink-heading-gradient: linear-gradient(108deg, #001b35 0%, #013a67 54%, #0055b8 100%);
   font-family: var(--medlink-font);
+}
+:lang(ar) { font-family: var(--medlink-font-arabic); }
+
+h1:not(.masked-heading),
+h1:not(.masked-heading) :where(span, strong, em, a, b, i) {
+  color: var(--medlink-heading);
+  background-image: var(--medlink-heading-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (forced-colors: active) {
+  h1, h1 :where(span, strong, em, a, b, i), .masked-heading-word {
+    color: CanvasText !important;
+    background: none !important;
+    -webkit-text-fill-color: CanvasText !important;
+  }
 }

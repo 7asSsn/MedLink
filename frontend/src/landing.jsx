@@ -2,6 +2,9 @@ import React, { useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { landingArabic } from './landing-ar';
 import { appPath } from './paths';
+import { BackgroundBox } from './ui/background-box';
+import { GlobalCursor } from './ui/global-cursor';
+import { MaskedHeading } from './ui/masked-heading';
 import './landing.css';
 
 const language = new URLSearchParams(window.location.search).get('lang') === 'ar' ? 'ar' : 'en';
@@ -107,22 +110,22 @@ function Landing() {
           <a href="#how-it-works">{translate('How it works')}</a><a href="#privacy">{translate('Privacy')}</a>
         </nav>
         <div className="landing-nav-actions">
-          <a className="landing-language" href={isArabic ? appPath('/') : appPath('/') + '?lang=ar'}
+          <a className="landing-language animated-link" href={isArabic ? appPath('/') : appPath('/') + '?lang=ar'}
             lang={isArabic ? 'en' : 'ar'} hrefLang={isArabic ? 'en' : 'ar'}>
             {isArabic ? 'English' : 'العربية'}
           </a>
-          <a className="landing-cta landing-cta-nav" href={paths.register}><Art name="Ellipse1"/>{translate('Create account')}</a>
+          <a className="landing-cta landing-cta-nav star-border" href={paths.register}><Art name="Ellipse1"/>{translate('Create account')}</a>
         </div>
       </div>
     </header>
     <main id="landing-content">
       <section className="landing-hero landing-wrap" aria-labelledby="landing-title">
         <div className="landing-hero-copy">
-          <h1 id="landing-title">{translate('Emergency info.')}<br/>{translate('One NFC tap away.')}</h1>
+          <MaskedHeading id="landing-title" lines={[translate('Emergency info.'), translate('One NFC tap away.')]}/>
           <p>{translate('Share selected medical information via NFC. Responders need a compatible phone and internet access.')}</p>
           <div className="landing-actions">
-            <a className="landing-cta landing-cta-hero" href={paths.register}>{translate('Create account')} <Art name="Intersect"/></a>
-            <a className="landing-secondary" href="#how-it-works">{translate('See how it works')}</a>
+            <a className="landing-cta landing-cta-hero star-border" href={paths.register}>{translate('Create account')} <Art name="Intersect"/></a>
+            <a className="landing-secondary star-border" href="#how-it-works">{translate('See how it works')}</a>
           </div>
         </div>
         <NfcCard/>
@@ -134,9 +137,9 @@ function Landing() {
             <p>{translate('Prepare essential medical information and make it accessible through a dedicated NFC-linked emergency profile.')}</p>
           </header>
           <div className="landing-feature-grid">
-            {features.map(([icon, label, description]) => <article key={label} id={label === 'AI Risk Indicator' ? 'ai-risk' : undefined}>
+            {features.map(([icon, label, description]) => <BackgroundBox as="article" key={label} id={label === 'AI Risk Indicator' ? 'ai-risk' : undefined} className="landing-feature-box">
               <Art name={icon}/><h3>{translate(label)}</h3><p>{translate(description)}</p>
-            </article>)}
+            </BackgroundBox>)}
           </div>
         </div>
       </section>
@@ -189,10 +192,10 @@ function Landing() {
             <p>{translate('MedLink separates private clinical information from the essential information displayed on the public emergency profile.')}</p>
           </header>
           <div className="landing-privacy-grid">
-            {privacyCards.map(([icon, label, description, tags]) => <article key={label}>
+            {privacyCards.map(([icon, label, description, tags]) => <BackgroundBox as="article" key={label} className="landing-privacy-box">
               <span className="landing-privacy-icon"><Art name={icon}/></span><h3>{translate(label)}</h3><p>{translate(description)}</p>
               <ul>{tags.map(tag => <li key={tag}><bdi>{translate(tag)}</bdi></li>)}</ul>
-            </article>)}
+            </BackgroundBox>)}
           </div>
         </div>
       </section>
@@ -204,8 +207,8 @@ function Landing() {
           <p className="landing-eyebrow"><Art name="Svg1"/>{translate('Emergency Readiness')}</p>
           <h2 id="ready-title">{translate('Be Ready Before It Matters.')}</h2>
           <p>{translate('Create your MedLink account and set up your medical profile for emergency access.')}</p>
-          <a className="landing-cta landing-cta-white" href={paths.register}>{translate('Create account')}</a>
-          <p>{translate('Already have an account?')} <a href={paths.login}>{translate('Log In')}</a></p>
+          <a className="landing-cta landing-cta-white star-border" href={paths.register}>{translate('Create account')}</a>
+          <p>{translate('Already have an account?')} <a className="animated-link" href={paths.login}>{translate('Log In')}</a></p>
         </div>
       </section>
     </main>
@@ -219,7 +222,7 @@ function Landing() {
           </div>
           {footerLinks.map(([title, links]) => <nav key={title} aria-label={translate(title)}>
             <h2>{translate(title)}</h2>
-            {links.map(([label, href]) => <a key={label} href={href}>{translate(label)}</a>)}
+            {links.map(([label, href]) => <a className="animated-link" key={label} href={href}>{translate(label)}</a>)}
           </nav>)}
         </div>
         <Art name="Line1" className="landing-footer-divider"/>
@@ -241,4 +244,7 @@ function Landing() {
 document.documentElement.lang = language;
 document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
 document.title = translate('MedLink | Emergency medical profile');
-createRoot(document.getElementById('root')).render(<Landing/>);
+createRoot(document.getElementById('root')).render(<>
+  <Landing/>
+  <GlobalCursor/>
+</>);

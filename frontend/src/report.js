@@ -1,14 +1,44 @@
+const cholesterolLabel = '(?:total cholesterol|cholesterol *, *total)';
+const cholesterolValue = cholesterolLabel + ' *[:=]? *(\\d{2,3}(?:\\.\\d+)?)';
+const milligramsPerDeciliter = 'mg */ *dL\\b';
+
 const patterns = {
-  trestbps: /(?:resting\s+(?:systolic\s+)?(?:blood pressure|bp)|restingbp)\s*[:=]?\s*(\d{2,3})(?:\s*\/\s*\d{2,3})?\s*mm\s*hg/gi,
-  chol: /(?:total\s+cholesterol|cholesterol\s*,\s*total)\s*[:=]?\s*(\d{2,3}(?:\.\d+)?)\s*mg\s*\/\s*d[lL]/gi,
-  thalach: /(?:maximum heart rate achieved|peak exercise heart rate|achieved peak heart rate|peak heart rate achieved)\s*[:=]?\s*(\d{2,3})\s*bpm/gi,
+  age: /(?:^|\bpatient +)age(?: *\/ *(?:sex|gender))? *[:=]? *(\d{1,3})\b(?= *(?:years?\b|yrs?\b|\/ *(?:female|male|f|m)\b|$))/i,
+  trestbps: /^resting *(?:systolic *)?(?:blood pressure|bp) *[:=]? *(\d{2,3})(?: *\/ *\d{2,3})? *mm *hg\b/i,
+  chol: new RegExp('^' + cholesterolValue + ' *(?:[HL] +)?(?:[<≤] *=? *\\d+(?:\\.\\d+)? *)?' + milligramsPerDeciliter, 'i'),
+  thalach: /^(?:maximum heart rate achieved|peak exercise heart rate|achieved peak heart rate|peak heart rate achieved) *[:=]? *(\d{2,3}) *bpm\b/i,
 };
 
+export const reportSizeLimit = 10 * 1024 * 1024;
+export const reportPageLimit = 5;
+
+export async function openReportPdf(file) {
+  const pdfjs = await import('pdfjs-dist');
+  const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+  return pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false });
+}
+
+function pdfTextRows(items) {
+  const rows = [];
+  const ordered = items.filter(item => item.str?.trim() && item.dir === 'ltr')
+    .sort((first, second) => second.transform[5] - first.transform[5]);
+  for (const item of ordered) {
+    const y = item.transform[5];
+    const row = rows.at(-1);
+    if (row && Math.abs(row.y - y) <= 2) row.items.push(item);
+    else rows.push({ y, items: [item] });
+  }
+  return rows.map(row => row.items.sort((first, second) => first.transform[4] - second.transform[4])
+    .map(item => item.str).join(' ')).join('\n');
+}
+
 export function reportCandidates(pages) {
-  return Object.fromEntries(Object.entries(patterns).flatMap(([field, regex]) => {
-    const matches = pages.flatMap((text, index) => [...text.matchAll(regex)].map(match => ({
-      value: +match[1], source: `Page ${index + 1} · ${match[0]}`,
-    })));
+  return Object.fromEntries(Object.entries(patterns).flatMap(([field, pattern]) => {
+    const matches = pages.flatMap((text, index) => text.split(/\r?\n/).flatMap(row => {
+      const match = row.trim().replace(/[^\S\r\n]+/g, ' ').match(pattern);
+      return match ? [{ value: Number(match[1]), source: `Page ${index + 1} · ${match[0]}` }] : [];
+    }));
     if (!matches.length) return [];
     const unique = new Set(matches.map(match => match.value));
     return [[field, unique.size === 1 ? matches[0] : { value: '', source: 'Conflicting values. Review the report and enter the correct value.' }]];
@@ -16,7 +46,7 @@ export function reportCandidates(pages) {
 }
 
 export async function readReport(file) {
-  if (file.size > 10 * 1024 * 1024) throw new Error('Choose a file under 10 MB.');
+  if (file.size > reportSizeLimit) throw new Error('Choose a file under 10 MB.');
   if (/\.csv$/i.test(file.name)) {
     const [header, row, ...extra] = (await file.text()).replace(/^\uFEFF/, '').trim().split(/\r?\n/);
     const columns = header.toLowerCase().split(',').map(value => value.trim());
@@ -43,18 +73,15 @@ export async function readReport(file) {
   try {
     if (/\.(jpg|jpeg|png)$/i.test(file.name)) return reportCandidates([await recognize(file)]);
     if (!/\.pdf$/i.test(file.name)) throw new Error('Choose a PDF, JPG, PNG, or CSV file.');
-    const pdfjs = await import('pdfjs-dist');
-    const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
-    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-    const loading = pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false });
+    const loading = await openReportPdf(file);
     try {
       const pdf = await loading.promise;
-      if (pdf.numPages > 5) throw new Error('Choose a report with five pages or fewer.');
+      if (pdf.numPages > reportPageLimit) throw new Error('Choose a report with five pages or fewer.');
       const pages = [];
       for (let index = 1; index <= pdf.numPages; index++) {
         const page = await pdf.getPage(index);
         const content = await page.getTextContent();
-        const text = content.items.map(item => item.str ?? '').join(' ');
+        const text = pdfTextRows(content.items);
         if (text.trim()) {
           pages.push(text);
         } else {

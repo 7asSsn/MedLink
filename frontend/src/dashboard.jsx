@@ -109,11 +109,12 @@ export function Dashboard({ name, shortcuts, latest, completeness, move, signOut
           <Art name="AnatomyIllustration" extension="png" className="assessment-figure"/>
           <div className="assessment-hero-copy">
             <h2><Art name="Heart" mobileName="LucideHeartPulse"/>Latest assessment</h2>
-            <div className="assessment-badge"><span>AI risk estimate</span>
+            <div className="assessment-badge"><span>AI assessment</span>
               <strong><Art name="StatusDot"/>{latest ? 'Research result saved' : 'Not assessed yet'}</strong>
             </div>
             <p className="assessment-mobile-state">{latest ? 'Research result saved' : 'Information needed'}</p>
             <p>{latest ? (latest.disease_pattern ? 'Research result: disease-present pattern' : 'Research result: disease-absent pattern') : 'Add the clinical values needed for assessment.'}</p>
+            {latest && <p>Informational assessment only. This is not a diagnosis.</p>}
             <a className="dashboard-cta" href={appPath('/assessment')}>Continue assessment <Art name="ArrowRight"/></a>
             {latest && <button className="dashboard-cta" disabled={removing} type="button" onClick={removeAssessment}>Remove saved assessment</button>}
           </div>

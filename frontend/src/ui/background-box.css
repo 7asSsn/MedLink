@@ -1,0 +1,46 @@
+.background-box {
+  --box-pointer-x: 50%;
+  --box-pointer-y: 50%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.background-box::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    260px circle at var(--box-pointer-x) var(--box-pointer-y),
+    rgb(88 165 255 / 17%),
+    rgb(88 165 255 / 6%) 42%,
+    transparent 76%
+  );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--medlink-motion-medium) var(--medlink-motion-ease);
+}
+
+.background-box:hover::before,
+.background-box:focus-within::before {
+  opacity: 1;
+}
+
+.background-box[data-background-box="true"] {
+  transition: border-color var(--medlink-motion-medium) var(--medlink-motion-ease), box-shadow var(--medlink-motion-medium) var(--medlink-motion-ease), transform var(--medlink-motion-medium) var(--medlink-motion-ease);
+}
+
+.background-box[data-background-box="true"]:hover,
+.background-box[data-background-box="true"]:focus-within {
+  border-color: #9bc9ff;
+  box-shadow: 0 12px 28px rgb(1 58 103 / 9%), 0 0 0 1px rgb(88 165 255 / 14%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .background-box,
+  .background-box::before {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,110 @@
+# Status
+
+MedLink runs from `frontend/`. The React app is connected to the development Firebase project. It implements registration, login, password-reset requests, email-verification requests and a guarded account route with a seven-step profile setup preview.
+
+Browser testing with a synthetic Firebase account confirmed login, redirection, the unverified-account gate and sign-out. The source records that a production build passed. Verification-link delivery to a real mailbox and the full verified-account journey remain untested. Setup data is held in memory and disappears on reload.
+
+See the [Elephant-Goldfish drift report](2026-12-07_DRIFT_REPORT.md) for implementation gaps and [handoff](HANDOFF.md) for the next milestone.
+
+## Random Forest assessment demo
+
+The local assessment route accepts four confirmed numeric values and calls a loopback Flask service running a scikit-learn Random Forest trained on the four matching UCI measurements. On the fixed Cleveland holdout, it classified 45 of 61 historical records correctly (73.8%; ROC AUC 0.794). Five-fold training-only CV accuracy was 62.4%, below the Logistic Regression baseline at 69.0%. External accuracy was 58.1% on eligible Hungarian records and 77.5% on VA records; no Swiss records had all four inputs. This misses the 85% project target and is research-demo evidence only, not clinical validation or an individual accuracy estimate. Dataset source, feature mapping and reproduction steps are in the [AI service README](../ai-service/README.md); full metrics are in [evaluation.json](../ai-service/evaluation.json).
+
+The result card now animates the Random Forest's per-entry class score in a circular gauge, while showing the fixed Cleveland holdout accuracy separately as 73.8% (45/61). The per-entry score is an uncalibrated model output, not a personal disease probability or diagnosis. The input remains editable through age 130, but inference is allowed only inside the observed training ranges for all four fields. The reset-password page now has an animated blue/cyan glow and a soft blue card shadow. The Pages-mode build and inference smoke checks passed; the visual browser review remains pending. Details are in the latest [session log](11-Session-Logs/README.md).
+
+## Local QA demo
+
+The emulator-backed app supports saved setup, dashboard section search, direct profile edits, private report upload and removal, report OCR, and the latest saved research assessment. [QA evidence and remaining gaps](09-Testing/DEMO-QA.md)
+
+## Public GitHub Pages preview
+
+The existing React screens are available at [MedLink preview](https://7asssn.github.io/MedLink/) from the public [MedLink repository](https://github.com/7asSsn/MedLink). The hosted preview has no Firebase configuration or Flask inference endpoint. Verified the live login, registration and password-reset navigation. The assessment regression test passed locally against Flask.
+
+On 7 December 2026, linked the Pages preview to Firebase Email/Password Authentication. The latest deployed bundle reached Firebase from the browser. A synthetic account completed registration, received a verification email, redeemed the link and signed in through Firebase. The Pages build keeps medical profile storage, report storage and Flask inference disconnected.
+
+## Frontend after email verification
+
+The published Pages-mode frontend opens profile setup after Firebase verifies the account. The setup flow leads to the Dashboard, Medical Profile overview and My Account. The preview draft belongs to the signed-in user in the current tab, survives reload and is cleared on sign-out. Pages preview uploads and cloud writes are disabled. The GitHub Pages deployment serves commit `f7c8744`. A signed-in browser opened Personal Information on the live site.
+
+## Emergency contacts UI
+
+The contact form supports selectable countries, country-specific validation, E.164 storage and required custom descriptions for Other relationships. The Pages QA test checks the implemented account and assessment screens at four viewport widths for horizontal overflow and form-control clipping.
+
+The contact and dropdown changes are live on GitHub Pages from commit `9141ccb`. The deployed form showed the UK prefix after country selection and required the additional relationship field after choosing Other.
+
+## Landing page and allergy picker local preview
+
+The public root now has a React Landing Page locally, using the NFC-first desktop Figma frame, original assets and a responsive adaptation for mobile. Navigation reaches the page sections and account routes. The responder example uses synthetic data. The Allergy Type menu uses the supplied SVG as its visual reference and supports pointer and keyboard selection. Both changes are local only, by owner choice. The published GitHub Pages build is still `9141ccb`.
+
+The local landing hero now uses a 16px primary button label with both hero buttons at 46px tall. Browser measurements and the Playwright landing navigation test passed.
+
+The local landing page has an Arabic RTL version at `?lang=ar` and a language link in the header. It uses Cairo in both languages. Both Playwright landing tests and the Pages-base build passed. Authentication and signed-in screens are still in English.
+
+The local preview now uses shared field colors and a 999999px radius across auth, onboarding, search, account and assessment fields. English headings capitalize every word. Three Playwright tests passed, including computed style checks across the signed-in flow, and the Pages-base build passed.
+
+Cairo is the shared typeface across the local app. The password visibility icon uses the field text color, and the Arabic landing fits at 320px after constraining the header button decoration. Both landing tests, the auth-emulator walkthrough and the Pages-base build passed.
+
+The local desktop login and registration forms now show the existing Facebook, Google and Apple controls below the account link. The auth walkthrough checked their visibility on desktop and mobile, and the Pages-base build passed. Live provider sign-in was outside this check.
+
+The local preview uses #001B35 for primary text and headings and #013A67 for descriptions and fields on light backgrounds. The login and landing checks verified the exact colors. The auth walkthrough also confirmed that Pages preview returns the email/password-only message for Google sign-in. Three Playwright tests and the production build passed.
+
+The local Pages-mode build now calls Firebase OAuth for Google, Facebook and Apple. All three provider popups created synthetic accounts and reached setup in the Auth emulator. The six-test suite and Pages-mode build passed. The live Firebase project currently lists Email/Password as its only enabled provider. Its Google support-email picker does not list the owner-selected address. Facebook and Apple developer credentials are pending.
+
+On 8 December 2026, removed Google, Facebook and Apple sign-in from the local desktop and mobile frontend at the owner's request. Email/password, email verification and password reset remain the supported authentication flow.
+
+The local login, registration and password-reset forms share an email field with an email keyboard hint, browser autofill and optional domain suggestions after typing @. Four Playwright tests and the Pages-mode build passed.
+
+## Bilingual frontend release
+
+Published commit `8678109` to GitHub Pages through Actions run `48168188242`. The release includes the bilingual Cairo landing, email/password-only authentication, email-domain suggestions and onboarding UI changes. The Pages build and four scoped browser tests passed before deployment. Firebase Auth serves the public preview. Clinical profile persistence, private reports and Flask inference remain local demo workflows.
+
+## Private report library and OCR review
+
+The local demo shows the source document and editable candidates before confirming measurements. Direct assessment import reads the file in the browser. A verified patient can explicitly save a PDF, JPG or PNG to My Reports. Library uploads save directly to owner-scoped Storage and can be reopened for OCR. The Pages-mode preview reads reports in the browser and explains that saving and inference are unavailable. The changes have not been deployed.
+
+The local report importer fills explicit age and supported measurements from the source. It reads PDF text by row and separates lipid results from adjacent upper reference limits. Verified the owner's synthetic sample at age 41 and cholesterol 218 mg/dL, plus the public Quest sample at 164 mg/dL. The public Labcorp dashboard-style sample still needs manual entry. The full 11-test suite and Pages build passed.
+
+## Assessment keyboard entry and missing measurements
+
+Manual entry and OCR review use native inputs and Zod validation. Typing is available during report reading, and autofill preserves manual edits. Validation accepts Western and Arabic-script digits. Whole ages from 0 to 130 can be reviewed. The form preserves missing values as missing and enables Cleveland inference only for ages 29–77 with all four measured inputs. Updated the assessment component and styles, frontend dependencies and browser tests. Twelve Playwright tests and the Pages build passed locally.
+
+## Assessment wording and report consent
+
+The result and dashboard identify the research assessment as informational. The form explains how to identify a measured peak exercise heart rate. Missing measurements stay blank and block inference. Both report entry points require an explicit save, and My Reports offers confirmed deletion. Twelve browser tests and the Pages build passed locally.
+
+Assessment measurement inputs have 24 px of horizontal padding in manual entry and OCR review. Three scoped browser tests passed.
+
+Assessment fields reject letters, units and other nonnumeric text during entry. Two scoped browser tests passed.
+
+Manual entry and OCR review now offer a missing blood-pressure option, measurement guidance and an emergency notice. The review identifies missing values and the current model requires all four measured inputs. The 12-test browser suite and Pages build passed locally.
+
+The assessment links to the CDC blood pressure guide. Verified the destination by opening it from the local app.
+
+The assessment summary uses responsive measurement cards, a pending state and an animated results panel. Motion respects reduced-motion preferences. Twelve browser tests, a Pages build and result checks at 320, 402 and 1440 px passed.
+
+The assessment sidebar uses a bounded desktop column with continuously animated canvas waves adapted from Aceternity UI and a GSAP entrance fade adapted from React Bits. Its pointer response adds a softened local glow and bends nearby wave layers; the three-layer gradient fade blends the effect into the sidebar. The new shared Background Boxes highlight follows the pointer across assessment cards and the landing feature/privacy tiles. A shared animated cursor ring follows the pointer across the landing, authentication, account and assessment screens, expands over interactive elements, and yields to the native text cursor in editable fields. Cursor animation is disabled for coarse pointers and reduced-motion preferences. Assessment measurement inputs and reviewed CSV values use 16 px text with tabular lining numerals. The bilingual landing uses locally hosted IBM Plex Sans and IBM Plex Sans Arabic. The Pages-mode production build and `git diff --check` passed. Manual browser checks confirmed hover highlights and the cursor at desktop widths, native text cursor behavior, no cursor on touch or reduced motion, no horizontal overflow at 402 px, and no page errors. Changes remain local and have not been published.
+
+## Numeric scrubbing and animated sidebar polish
+
+The local assessment fields now have a small drag handle inside the number input. Patients can still type numeric values directly; dragging or arrow keys only adjust an existing value and never create a guessed measurement. Measurement and sidebar icons now use a consistent blue line style and size. The assessment sidebar adds an animated glow, layered rings, staggered navigation entrance, active-item shimmer and responsive hover motion; reduced-motion preferences disable these animations. The Pages-mode production build and `git diff --check` passed. No browser tests were run for this update. It remains local and unpublished.
+
+All application `h1` headings now use the MedLink navy-to-blue gradient, including an updated palette for the animated Masked Heading. Forced-colors mode restores a solid system text color. The Pages-mode build and diff check passed; no browser tests were run. This change is local and unpublished.
+
+Assessment action rows now have consistent spacing, 48 px minimum-height buttons, balanced horizontal padding and centered labels. On narrow screens, primary actions stack at full width. The Pages-mode build and diff check passed; no browser tests were run. This remains local and unpublished.
+
+## Assessment review and result motion · 2026-12-09
+
+Reviewing values now focuses and scrolls the animated review card into view, then reveals the measurement cards in sequence. Running the demo shows a compact animated status/progress treatment; the outcome scrolls into view and layers a cursor-reactive React Bits Ferrofluid adapted to MedLink blues. The sample-values action uses the React Bits Hold Button fill interaction while preserving a normal quick tap. Existing Aceternity UI inspired Background Boxes and the animated sidebar background remain in use. Reduced-motion preferences skip the result fluid and use immediate scrolling/transitions. Age input and scrub range remain capped at 130; the separate Cleveland demo range remains 29–77 and is communicated before inference. Updated `frontend/src/assessment.jsx` and `frontend/src/assessment.css`; added `frontend/src/ui/ferrofluid.jsx`, `frontend/src/ui/ferrofluid.css`, `frontend/src/ui/hold-button.jsx`, and `frontend/src/ui/hold-button.css`. The Pages-mode build and `git diff --check` passed. Browser interaction and visual review were not run. Next: review hold/tap behavior, result legibility, pointer response and reduced-motion behavior in the local preview on port 5188. This update remains local; no commit, push or deployment was performed.
+## Animated account loading state
+
+The local account profile loader and failed-profile state now share a centered MedLink surface with animated blue/cyan glows; the loader adds orbiting pulse rings and a content shimmer, while the error view animates its entrance and keeps Retry and Log out available. Both use the existing `motion/react` dependency and respect reduced-motion preferences. Explicit zero-margin document-root and profile-page rules remove the 16px top gap. `npm run build` and `git diff --check` passed; browser visual and interaction checks were not run. The update remains local and unpublished.
+
+## Local route review · 2026-12-09
+
+Route smoke checks on ports 5188 (Auth/Firestore emulator) and 5189 (configured Firebase Auth) returned HTTP 200 for `/`, `/login`, `/register`, `/forgot-password` and `/assessment`; `/account` correctly redirects to `/login` in a clean unsigned browser context. In the signed-in flow, `/account` waits on `getDoc(patients/{uid})` before showing setup or the dashboard. The loader has no timeout, so a Firestore request that remains pending leaves all account pages hidden. Cloud Firestore provisioning and rules are not verified; the screenshot alone cannot identify whether the pending request is network or project configuration. The app routes Home, Medical Profile, Reports and Settings inside the protected account flow; `/account?view=profile`, `/account?view=reports` and `/account?view=settings` select those views after profile loading. The NFC navigation item only displays that NFC is unavailable in the demo.
+
+`npm run build` passed. The full Playwright run reported 1 passed, 8 failed and 3 skipped. Failures include a real accessibility mismatch: rendered assessment textboxes expose unit placeholders (`years`, `mmHg`, `mg/dL`, `bpm`) as their accessible names instead of the visible measurement labels. Other failures use out-of-date navigation/copy assertions (including the former `← Back` label and former Cleveland accuracy wording). Route smoke checks reported no page errors. Next: add a bounded timeout and useful Firestore error details to profile loading, resolve the cloud Firestore owner-only rules/read, correct measurement accessible names, then rerun the affected page flows. No project code, Firebase cloud state, commit or deployment was changed during this review.
+
+## PR #1 verification · 2026-12-10
+
+On `chore/medlink-stabilization` the full local emulator suite passed (13 passed, 3 Pages tests skipped by design). The Pages-mode suite passed (5/5), and the build and dependency audit passed. Assessment fields expose their clinical labels as accessible names, and a regression test now guards this. A pull-request CI workflow (`.github/workflows/pr-checks.yml`) is added locally but has not run on GitHub. Changes are uncommitted.

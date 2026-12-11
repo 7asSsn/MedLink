@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { authenticate, watchAccount } from './auth';
 import { AccountWorkflow } from './workflow';
 import { Assessment } from './assessment';
+import { GlobalCursor } from './ui/global-cursor';
 import './styles.css';
 
 const asset = name => appPath('/design/' + name + '.svg');
@@ -111,10 +112,10 @@ function AuthScreen() {
     <EmailField/>
     {!reset && <Field label="Password" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'}/>}
     {register && <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password"/>}
-    {mode==='login' && <a className="forgot desktop" href={appPath('/forgot-password')}>Forgot password?</a>}
-    <button className="primary" disabled={busy}><span className="desktop">{reset ? 'Send reset link' : register ? 'Create account' : 'Log in'}</span><span className="mobile">{reset ? 'Send reset link' : register ? 'Sign Up' : 'Sign In'}</span></button>
+    {mode==='login' && <a className="forgot desktop animated-link" href={appPath('/forgot-password')}>Forgot password?</a>}
+    <button className="primary star-border" disabled={busy}><span className="desktop">{reset ? 'Send reset link' : register ? 'Create account' : 'Log in'}</span><span className="mobile">{reset ? 'Send reset link' : register ? 'Sign Up' : 'Sign In'}</span></button>
     </form>
-    <div className="switch">{reset ? <a href={appPath('/login')}>Back to log in</a> : register ? <>Already have an account? <a href={appPath('/login')}>Log in</a></> : <><span className="desktop">New to MedLink? <a href={appPath('/register')}>Create an account</a></span><span className="mobile">Dont have any account? <a href={appPath('/register')}>Sign up</a></span></>}</div>
+    <div className="switch">{reset ? <a className="animated-link" href={appPath('/login')}>Back to log in</a> : register ? <>Already have an account? <a className="animated-link" href={appPath('/login')}>Log in</a></> : <><span className="desktop">New to MedLink? <a className="animated-link" href={appPath('/register')}>Create an account</a></span><span className="mobile">Dont have any account? <a className="animated-link" href={appPath('/register')}>Sign up</a></span></>}</div>
     <div role="status">{message}</div></div></section></main>;
 }
 
@@ -130,4 +131,7 @@ function App() {
   return onAccount ? <AccountWorkflow key={user.uid} user={user}/> : <AuthScreen/>;
 }
 
-createRoot(document.getElementById('root')).render(currentPath === '/assessment' ? <Assessment/> : <App/>);
+createRoot(document.getElementById('root')).render(<>
+  {currentPath === '/assessment' ? <Assessment/> : <App/>}
+  <GlobalCursor/>
+</>);

@@ -4,13 +4,13 @@ test('landing page uses the public root and connects the page sections and accou
   const url = process.env.MEDLINK_PAGES_QA_URL ?? '/';
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(url);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Emergency info.One NFC tap away.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Emergency info. One NFC tap away.');
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading).toHaveCSS('color', 'rgb(0, 27, 53)');
   await expect(page.locator('.landing-hero-copy > p')).toHaveCSS('color', 'rgb(1, 58, 103)');
-  await expect(heading).toHaveCSS('font-family', '"Cairo Variable", sans-serif');
+  await expect(heading).toHaveCSS('font-family', '"IBM Plex Sans", "IBM Plex Sans Arabic", sans-serif');
   expect(await heading.evaluate(async element =>
-    (await document.fonts.load('700 32px "Cairo Variable"', element.textContent)).length)).toBeGreaterThan(0);
+    (await document.fonts.load('700 32px "IBM Plex Sans"', element.textContent)).length)).toBeGreaterThan(0);
   await page.screenshot({ fullPage: true, path: testInfo.outputPath('landing-desktop.png') });
   for (const width of [320, 402, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -54,11 +54,11 @@ test('Arabic landing mirrors the layout and keeps navigation and the sample work
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   const title = page.getByRole('heading', { level: 1 });
-  await expect(title).toContainText('معلوماتك للطوارئ');
+  await expect(title).toHaveAccessibleName(/معلوماتك للطوارئ/);
   expect(await title.evaluate(async element => {
-    const font = '700 32px "Cairo Variable"';
+    const font = '700 32px "IBM Plex Sans Arabic"';
     const faces = await document.fonts.load(font, element.textContent);
-    return faces.length > 0 && getComputedStyle(element).fontFamily.startsWith('"Cairo Variable"');
+    return faces.length > 0 && getComputedStyle(element).fontFamily.startsWith('"IBM Plex Sans Arabic"')
   })).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('landing-ar-desktop.png') });
 
@@ -79,7 +79,7 @@ test('Arabic landing mirrors the layout and keeps navigation and the sample work
 
   await page.getByRole('link', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-  await expect(title).toContainText('Emergency info.');
+  await expect(title).toHaveAccessibleName('Emergency info. One NFC tap away.');
   await page.getByRole('link', { name: 'العربية' }).click();
   await page.locator('.landing-header').getByRole('link', { name: 'إنشاء حساب' }).click();
   await expect(page).toHaveURL(/\/register\/?$/);

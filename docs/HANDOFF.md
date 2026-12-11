@@ -1,0 +1,68 @@
+# Next session
+
+Review [current status](STATUS.md), the [drift report](2026-12-07_DRIFT_REPORT.md) and the [roadmap](../PLANS.md). The active implementation is in `frontend/`.
+
+The next milestone is to verify email confirmation through a real test mailbox and exercise the full setup flow. The profile-persistence design must cover owner isolation and resume after reload before the dashboard is treated as a saved profile. See [Firebase data ownership](06-Firebase/README.md) and [the design inventory](05-Frontend/README.md).
+
+For significant implementation changes, use the installed Elephant-Goldfish brainstorm, draft, review and resolve skills as applicable. Use the drift-report skill to compare the resulting code and docs at handoff.
+
+The [local assessment demo](../ai-service/README.md) now uses the scikit-learn Random Forest trained on the UCI Heart Disease dataset. Its Cleveland holdout accuracy is 73.8% (45/61), below the 85% project target; five-fold training CV was lower than the Logistic Regression baseline, and cross-site results vary. The circular gauge now shows a changing per-entry class score, while holdout accuracy remains separately labeled; the uncalibrated score is not a personal disease probability or diagnosis. Inference blocks values outside training ranges (age 29–77, systolic pressure 94–200, cholesterol 126–564, exercise heart rate 71–202); the age field remains editable through 130. The local reset form has animated blue/cyan background glows behind its card. The Pages-mode build and synthetic inference smoke checks passed, but the visual browser review is pending. Keep this research-only result local. Next: visually review the reset backdrop and assessment result on desktop and mobile, then address remaining report OCR, authentication and persistence follow-ups.
+
+The emulator-backed QA demo runs on port 5188. Review the [QA report](09-Testing/DEMO-QA.md) for release blockers, including incomplete privacy/settings and emergency-preview surfaces and the cloud rules deployment.
+
+The public GitHub Pages preview is deployed from `main` using `.github/workflows/pages.yml`. For a functional online demo, provision a separate synthetic Firebase environment, verify its access rules and email delivery, and deploy Flask behind the approved HTTPS assessment contract before wiring either service into the preview.
+
+Firebase Authentication is now connected in the public preview. The workflow reads the four Firebase Web configuration values from GitHub Actions repository variables. Before enabling medical profile workflows on the public build, verify owner-only cloud rules and storage against synthetic accounts. The full password-reset journey and social providers were outside the Pages authentication smoke check.
+
+The Pages frontend update is deployed from `f7c8744`. Onboarding and dashboard captures were checked against their desktop and mobile Figma frames. The Auth-emulator test exercises setup, dashboard search, profile edits, account settings, reload and sign-out. Remaining work includes the dedicated edit/detail variants, complete Security, Privacy & Access and Preferences screens, and the cloud-dependent features.
+
+The contact form now stores `phoneCountry`, `secondPhoneCountry` and optional Other relationship details with its existing draft values. Preserve legacy values until a contact is successfully edited. The responsive audit covers the Pages journey and should be extended as new detailed Figma states are implemented.
+
+Review the Landing Page and Allergy Type menu locally before any publication. The reference file has a desktop landing frame. The current mobile layout reflows its content. Social icons are decorative until official destinations are provided. GitHub Pages has not been updated for this round.
+
+Review the resized hero actions in the local landing preview. Create account uses Cairo Bold at 16px, and both action buttons measured 46px tall in the browser. The landing navigation test passed.
+
+Review the two landing languages on port 5192. The Arabic layout adapts the existing landing reference because the supplied landing export is English. The next localization scope, if approved, starts with account screens. This round is local.
+
+The local field style and English heading capitalization are ready for review on port 5192. Auth, onboarding, dashboard, profile, settings and assessment fields were checked at 320, 402, 768 and 1440 px in the emulator-backed preview.
+
+Review Cairo in the Arabic and English landing pages and the navy password visibility icon in the local login form. The signed-in emulator walkthrough also passed with Cairo.
+
+Review the email/password-only login and registration in the local preview on port 5192. The social sign-in work was withdrawn by the owner.
+
+Review the new email field on port 5192. Typing @ opens common domain suggestions. Keyboard selection, narrow registration layout and custom domains passed in the browser suite.
+
+The bilingual frontend and email entry changes are published on GitHub Pages from `8678109`. Next, connect a hosted demo environment for profile persistence and private reports, using synthetic data and verified owner-only rules. Add authenticated HTTPS inference after that, then implement the limited emergency profile and test the physical NFC flow.
+
+Review the new assessment report preview and My Reports in the emulator demo on port 5188. The OCR preview works with PDFs, images and single-row CSVs. Optional attachment saves use existing owner-only Storage rules. The hosted Firebase storage and inference integrations, and device testing of camera capture, remain separate work.
+
+Review the autofill update in the local assessment. Test new report layouts with public samples or synthetic records. The Labcorp dashboard sample still needs a dedicated layout check because its result and label are separated. The update remains local.
+
+Review keyboard entry and partial measurements on the local assessment at port 5188. The 402 px browser test verified actual typing, OCR corrections, fractional-age validation and inference eligibility. A demo for reports without exercise heart rate would require selecting an appropriate dataset and independently evaluating a model that omits that input before changing the inference contract.
+
+Recheck the typing fix in the local assessment on port 5188. A delayed-PDF browser test confirmed that the patient can type during OCR and that extraction preserves the manually entered measurement. The public preview was not redeployed.
+
+Review the result notice, exercise heart-rate guidance and report save/cancel/delete controls in the local demo. Any inference path for missing exercise heart rate still needs separate model evaluation before release.
+
+Review the 24 px measurement input padding in the local assessment. Browser checks covered manual entry, OCR review and narrow layouts.
+
+Review numeric-only assessment entry in the local preview. Whole-year age validation still runs on confirmation.
+
+Review the blood-pressure guidance and skip flow in the local assessment. A future reduced-input model needs independent evaluation before estimating results without measured blood pressure. Hypertension history and medication status would require a model trained and evaluated on those features.
+
+The local blood-pressure guidance links to the verified CDC guide. Include the replacement link in the next approved release.
+
+Review the local animated assessment results with synthetic sample values. The design update did not change model eligibility or measurement validation. Vite development and Pages modes now have separate dependency caches.
+
+Review the local preview on port 5188: the animated global cursor and Background Boxes hover highlights on the landing and assessment. The global cursor preserves the native text-entry cursor and is off on touch and reduced-motion settings. Browser checks covered desktop hover, input behavior, 402 px width, build output and page errors. The assessment sidebar wave remains clipped, pointer-responsive and reduced-motion aware. IBM Plex Sans and IBM Plex Sans Arabic are self-hosted; measurement/report values use tabular lining numerals. This update remains local and was not pushed.
+
+Review the latest assessment locally on port 5188. Numeric fields include an inline scrub handle for adjusting entered values by drag or arrow keys; direct keyboard entry remains available and blank measurements stay blank. The sidebar and assessment icons now use a consistent blue line style, and the sidebar has animated background layers and active navigation motion. The Pages-mode build and diff check passed; browser checks were not run. Keep this preview local unless the owner asks for a release.
+
+The shared typography now applies the MedLink navy-to-blue gradient to all `h1` headings, including landing, account, profile, dashboard, workflow and assessment screens. Masked Heading retains its animated treatment with matching colors. High-contrast forced-colors mode uses the system text color. The Pages-mode build and `git diff --check` passed; no browser tests were run. The update remains local.
+
+Assessment action buttons now use centered text, consistent padding and 48 px minimum height with a 12–16 px gap. On narrow screens the assessment actions stack and fill the available width. The build and diff check passed; browser tests were not run. Review the full button row locally before publication.
+
+Review the assessment motion locally on port 5188. The review card scrolls into view with staggered value cards; running the demo shows an animated progress state and scrolls to a Ferrofluid result background. Sample loading has a React Bits hold-fill interaction and still accepts a quick click. Age remains valid through 130, while the inference model range remains 29–77. The Pages-mode build and `git diff --check` passed; browser visual and interaction checks are pending. Inspect the WebGL background and reduced-motion path before publication. No commit, push or deployment was made.
+The route-level page review is recorded in [STATUS](STATUS.md) and the [session log](11-Session-Logs/README.md). The Firebase-authenticated preview is on port 5189; the Auth/Firestore-emulator preview is on port 5188. The signed-in `/account` loader is waiting on `getDoc(patients/{uid})` without a timeout, so Home, Medical Profile, Reports and Settings stay hidden while the request is pending. Cloud Firestore rules/provisioning are unverified. Next: inspect the signed-in Firestore request in an authenticated browser, provision/deploy verified owner-only rules if needed, add a bounded loading timeout with a useful error state, fix assessment field accessible names, and rerun the failing Playwright flows. The production build passed; the full suite reported 1 passed, 8 failed and 3 skipped. No cloud change, commit, push or deployment was made.
+
+**2026-12-10 · M1:** PR #1 verified locally (13 + 3 Pages + 2 landing pass). Uncommitted: test tidy-up, the accessibility regression assertion and the new `pr-checks.yml`. Next: owner authorizes the commit and push, the first CI run is checked, then a merge decision on PR #1. After that, M2 (AutoGluon vs Random Forest on one frozen split; needs approval to install AutoGluon, about 13 GB disk free) or M3 (Firestore and Storage rules tests). Log: [session log](11-Session-Logs/README.md).
