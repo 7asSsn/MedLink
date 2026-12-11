@@ -1,0 +1,528 @@
+// Phase 2 Manage Visibility + Emergency Profile Preview, against the local emulators only, with
+// synthetic identities and synthetic medical values.
+import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
+const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const admin = { Authorization: 'Bearer owner' }; // emulator-only rules bypass, used to inspect state
+const password = 'SyntheticVisibility8!';
+
+const profile = {
+  name: 'Synthetic Patient', gender: 'Female', address: 'Synthetic address', blood: 'O+',
+  contact: 'Synthetic Contact', phone: '+12025550100', phoneCountry: 'US', relationship: 'Friend',
+  conditions: ['Asthma'],
+  allergiesAnswer: 'Yes', allergies: [{ type: 'Food', name: 'Synthetic peanut', severity: 'Severe' }],
+  medicationsAnswer: 'Yes', medications: [{ name: 'Synthetic medicine', dose: '5 mg', schedule: 'Daily' }],
+  note: 'Synthetic note for responders.',
+};
+
+function encode(value) {
+  if (value === null) return { nullValue: null };
+  if (typeof value === 'boolean') return { booleanValue: value };
+  if (Number.isInteger(value)) return { integerValue: String(value) };
+  if (typeof value === 'number') return { doubleValue: value };
+  if (typeof value === 'string') return { stringValue: value };
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(encode) } };
+  return { mapValue: { fields: fields(value) } };
+}
+const fields = object => Object.fromEntries(Object.entries(object).map(([key, value]) => [key, encode(value)]));
+
+async function account(request, values = profile) {
+  const email = `visibility-${randomUUID()}@example.test`;
+  const created = await request.post(`${accounts}:signUp?key=demo-key`, { data: { email, password, returnSecureToken: true } });
+  expect(created.ok()).toBeTruthy();
+  const { localId: uid } = await created.json();
+  expect((await request.post(`${accounts}:update?key=demo-key`, {
+    headers: admin, data: { localId: uid, emailVerified: true },
+  })).ok()).toBeTruthy();
+  const signedIn = await request.post(`${accounts}:signInWithPassword?key=demo-key`, { data: { email, password, returnSecureToken: true } });
+  const { idToken } = await signedIn.json();
+  const owner = { email, uid, headers: { Authorization: `Bearer ${idToken}` } };
+  // A completed onboarding record with a private assessment that must never be published.
+  expect((await request.patch(`${documents}/patients/${uid}`, {
+    headers: owner.headers,
+    data: { fields: fields({ position: 9, values, assessment: { disease_pattern: false, syntheticAssessment: 'private-assessment' } }) },
+  })).ok()).toBeTruthy();
+  return owner;
+}
+
+async function openVisibility(page, owner) {
+  await page.goto('/login', { waitUntil: 'networkidle' });
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+  expect(await page.evaluate(async () => {
+    const { useEmulators, pagesPreview } = await import('/src/auth.js');
+    return useEmulators && !pagesPreview;
+  })).toBe(true);
+  await page.getByLabel('Email', { exact: true }).fill(owner.email);
+  await page.locator('#password').fill(password);
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /NFC & Emergency/ }).click();
+  await expect(page.getByRole('heading', { name: 'Manage Visibility', exact: true })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Blood type', exact: true })).toBeVisible();
+}
+
+const adminGet = async (request, path) => {
+  const response = await request.get(`${documents}/${path}`, { headers: admin });
+  return response.ok() ? (await response.json()).fields : null;
+};
+const sharingToken = async (request, uid) => (await adminGet(request, `patients/${uid}`))?.sharing?.mapValue.fields.token.stringValue ?? null;
+async function ownerTokens(request, uid) {
+  const response = await request.post(`${documents}:runQuery`, { headers: admin, data: { structuredQuery: {
+    from: [{ collectionId: 'emergencyOwners' }],
+    where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: uid } } },
+  } } });
+  expect(response.ok()).toBeTruthy();
+  return (await response.json()).filter(result => result.document).map(result => result.document);
+}
+const readPublic = (request, token) => request.get(`${documents}/emergencyProfiles/${token}`);
+async function publicKeys(request, token) {
+  const response = await readPublic(request, token);
+  expect(response.status()).toBe(200);
+  const body = await response.text();
+  return { keys: Object.keys(JSON.parse(body).fields).sort(), body };
+}
+
+const sw = (page, name) => page.getByRole('switch', { name, exact: true });
+const consentBox = page => page.getByRole('checkbox', { name: /I agree that anyone who opens my emergency link/ });
+const saveButton = page => page.getByRole('button', { name: 'Save Changes', exact: true });
+const status = page => page.locator('.ev-status');
+
+test('new owner starts with every switch off, no consent and nothing published', async ({ page, request }) => {
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  const switches = page.getByRole('switch');
+  await expect(switches).toHaveCount(7);
+  for (const name of ['Full name', 'Blood type', 'Allergies', 'Chronic conditions', 'Current medications', 'Emergency contacts', 'Note for responders']) {
+    await expect(sw(page, name)).toHaveAttribute('aria-checked', 'false');
+  }
+  await expect(page.getByRole('switch', { name: /AI|Heart Risk/i })).toHaveCount(0);
+  await expect(consentBox(page)).not.toBeChecked();
+  await expect(saveButton(page)).toBeDisabled();
+  const preview = page.locator('.ev-preview-card');
+  await expect(preview).toContainText('Not published yet · nothing selected');
+  await expect(preview).not.toContainText('Unsaved changes');
+  await expect(preview.getByRole('button', { name: 'Not published yet', exact: true })).toBeDisabled();
+  await sw(page, 'Blood type').click();
+  await expect(preview).toContainText('Unsaved changes · not published yet');
+  await expect(saveButton(page)).toBeDisabled();
+  expect(await adminGet(request, `patients/${owner.uid}`)).not.toHaveProperty('sharing');
+  expect(await ownerTokens(request, owner.uid)).toHaveLength(0);
+});
+
+test('publish, draft vs live preview, field removal and stop sharing', async ({ page, request }) => {
+  test.setTimeout(90000);
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  for (const name of ['Blood type', 'Allergies', 'Emergency contacts']) await sw(page, name).click();
+  await consentBox(page).check();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  const token = await sharingToken(request, owner.uid);
+  expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  let published = await publicKeys(request, token);
+  expect(published.keys).toEqual(['allergies', 'bloodType', 'contacts', 'schemaVersion', 'updatedAt']);
+  for (const secret of [owner.uid, owner.email, 'Synthetic Patient', 'Synthetic note', 'Synthetic medicine', 'private-assessment', 'disease_pattern']) {
+    expect(published.body).not.toContain(secret);
+  }
+
+  // Draft vs live: an unsaved change is labelled as a draft; the published view is unchanged.
+  const preview = page.locator('.ev-preview-card');
+  await expect(preview).toContainText('Draft matches the published version');
+  await sw(page, 'Current medications').click();
+  await sw(page, 'Blood type').click();
+  await expect(preview).toContainText('Unsaved changes · draft, not published');
+  await expect(preview).toContainText('Synthetic medicine');
+  await expect(preview).toContainText('Name hidden');
+  await preview.getByRole('button', { name: 'Published', exact: true }).click();
+  await expect(preview).toContainText('Currently published');
+  await expect(preview).toContainText('O+');
+  await expect(preview).not.toContainText('Synthetic medicine');
+  // The preview page keeps the unsaved draft and offers the published version.
+  await page.getByRole('button', { name: 'Preview Emergency Profile', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Emergency Profile Preview', level: 1 })).toBeVisible();
+  await expect(page.locator('.ev-preview-card')).toContainText('Currently published');
+  await page.getByRole('button', { name: 'Your changes', exact: true }).click();
+  await expect(page.locator('.ev-preview-card')).toContainText('Unsaved changes');
+  await page.getByRole('button', { name: 'Manage visibility', exact: true }).click();
+  await expect(sw(page, 'Current medications')).toHaveAttribute('aria-checked', 'true');
+
+  // Save the change: medications added, blood type removed from the public document.
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  expect(await sharingToken(request, owner.uid)).toBe(token);
+  published = await publicKeys(request, token);
+  expect(published.keys).toEqual(['allergies', 'contacts', 'medications', 'schemaVersion', 'updatedAt']);
+
+  // Stop sharing: dialog takes focus, Escape cancels, confirm revokes immediately.
+  const stop = page.getByRole('button', { name: 'Stop sharing', exact: true });
+  await stop.click();
+  const dialog = page.getByRole('dialog', { name: 'Stop sharing?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(stop).toBeFocused();
+  expect((await readPublic(request, token)).status()).toBe(200);
+  await stop.click();
+  await dialog.getByRole('button', { name: 'Stop sharing', exact: true }).click();
+  await expect(status(page)).toContainText('Sharing stopped');
+  // Focus lands on the status summary, not <body>, once the Stop button is gone.
+  await expect(summary(page)).toBeFocused();
+  await expect(summary(page)).toContainText('Sharing is off');
+  expect((await readPublic(request, token)).status()).toBe(403);
+  await expect(page.getByRole('button', { name: 'Stop sharing', exact: true })).toHaveCount(0);
+  for (const name of ['Allergies', 'Emergency contacts', 'Current medications']) {
+    await expect(sw(page, name)).toHaveAttribute('aria-checked', 'false');
+  }
+  await expect(consentBox(page)).not.toBeChecked();
+  expect(await sharingToken(request, owner.uid)).toBeNull();
+});
+
+test('full name is shared only when its own switch is on; switches work from the keyboard', async ({ page, request }) => {
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  const name = sw(page, 'Full name');
+  await name.focus();
+  await page.keyboard.press('Space');
+  await expect(name).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Enter');
+  await expect(name).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('Enter');
+  await expect(name).toHaveAttribute('aria-checked', 'true');
+  await sw(page, 'Note for responders').click();
+  await consentBox(page).check();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  const { keys, body } = await publicKeys(request, await sharingToken(request, owner.uid));
+  expect(keys).toEqual(['fullName', 'responderNote', 'schemaVersion', 'updatedAt']);
+  expect(body).toContain('Synthetic Patient');
+  expect(body).not.toContain('Synthetic peanut');
+});
+
+test('rapid repeated Save clicks publish exactly one token', async ({ page, request }) => {
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  await sw(page, 'Blood type').click();
+  await consentBox(page).check();
+  await saveButton(page).dblclick();
+  await expect(status(page)).toContainText('Saved.');
+  const owners = await ownerTokens(request, owner.uid);
+  expect(owners).toHaveLength(1);
+  const token = await sharingToken(request, owner.uid);
+  expect(owners[0].name.endsWith('/' + token)).toBe(true);
+  expect((await publicKeys(request, token)).keys).toEqual(['bloodType', 'schemaVersion', 'updatedAt']);
+});
+
+test('a group over its slot limit cannot be shared and is never published', async ({ page, request }) => {
+  const allergies = Array.from({ length: 6 }, (_, i) => ({ type: 'Food', name: `Synthetic allergen ${i + 1}`, severity: 'Mild' }));
+  const owner = await account(request, { ...profile, allergies });
+  await openVisibility(page, owner);
+  const allergySwitch = sw(page, 'Allergies');
+  await expect(allergySwitch).toHaveAttribute('aria-disabled', 'true');
+  await expect(allergySwitch).toHaveAccessibleDescription(/up to 5/);
+  await allergySwitch.click({ force: true });
+  await expect(allergySwitch).toHaveAttribute('aria-checked', 'false');
+  await sw(page, 'Blood type').click();
+  await consentBox(page).check();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  const { keys, body } = await publicKeys(request, await sharingToken(request, owner.uid));
+  expect(keys).toEqual(['bloodType', 'schemaVersion', 'updatedAt']);
+  expect(body).not.toContain('Synthetic allergen');
+  const emergency = (await adminGet(request, `patients/${owner.uid}`)).emergency?.mapValue.fields ?? {};
+  expect(emergency).not.toHaveProperty('allergies');
+});
+
+const listenChannel = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Listen\/channel/;
+const writeChannel = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Write\/channel/;
+
+async function openFromNav(page) {
+  await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /NFC & Emergency/ }).click();
+  await expect(page.getByRole('switch', { name: 'Blood type', exact: true })).toBeVisible();
+}
+
+test('a failed save writes nothing, shows an error with Retry, and a later save succeeds', async ({ page, request }) => {
+  test.setTimeout(90000);
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  await sw(page, 'Blood type').click();
+  await consentBox(page).check();
+  // The fresh profile read at save time fails, so publishing never starts.
+  await page.route(listenChannel, route => route.abort());
+  await saveButton(page).click();
+  const alert = page.locator('.ev-error [role=alert]');
+  await expect(alert).toBeVisible({ timeout: 30000 });
+  expect(await alert.textContent()).not.toMatch(/firestore|emergencyProfiles|projects\//i);
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
+  expect(await sharingToken(request, owner.uid)).toBeNull();
+  expect(await ownerTokens(request, owner.uid)).toHaveLength(0);
+  expect(await adminGet(request, `patients/${owner.uid}`)).not.toHaveProperty('emergency');
+  await page.unroute(listenChannel);
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.locator('.ev-error')).toHaveCount(0, { timeout: 20000 });
+  // The successful reload restores the stored (unshared) state before editing again.
+  await expect(sw(page, 'Blood type')).toHaveAttribute('aria-checked', 'false', { timeout: 20000 });
+  await expect(consentBox(page)).not.toBeChecked();
+  await sw(page, 'Blood type').click();
+  await consentBox(page).check();
+  await expect(saveButton(page)).toBeEnabled();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.', { timeout: 20000 });
+  expect(await ownerTokens(request, owner.uid)).toHaveLength(1);
+  expect((await publicKeys(request, await sharingToken(request, owner.uid))).keys).toEqual(['bloodType', 'schemaVersion', 'updatedAt']);
+});
+
+test('a slow save keeps every control locked until it settles, then confirms once', async ({ page, request }) => {
+  test.setTimeout(150000);
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  await sw(page, 'Blood type').click();
+  await consentBox(page).check();
+  await page.route(writeChannel, route => route.abort());
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Still saving', { timeout: 20000 });
+  await expect(page.getByRole('button', { name: 'Saving…', exact: true })).toBeDisabled();
+  await expect(sw(page, 'Allergies')).toHaveAttribute('aria-disabled', 'true');
+  await expect(consentBox(page)).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0);
+  await page.unroute(writeChannel);
+  await expect(status(page)).toContainText('Saved.', { timeout: 100000 });
+  expect(await ownerTokens(request, owner.uid)).toHaveLength(1);
+  await expect(saveButton(page)).toBeEnabled();
+});
+
+test('a changed Medical Profile marks the published profile out of date until saved', async ({ page, request }) => {
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  await sw(page, 'Blood type').click();
+  await consentBox(page).check();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  await expect(page.locator('.ev-stale')).toHaveCount(0);
+  const changed = await request.patch(`${documents}/patients/${owner.uid}?updateMask.fieldPaths=values`, {
+    headers: owner.headers, data: { fields: fields({ values: { ...profile, blood: 'A+' } }) },
+  });
+  expect(changed.ok()).toBeTruthy();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await openFromNav(page);
+  await expect(page.locator('.ev-stale')).toContainText('out of date');
+  await expect(page.locator('.ev-preview-card')).toContainText('Medical Profile updated · save to publish');
+  await expect(page.locator('.ev-preview-card')).not.toContainText('Unsaved changes');
+  await expect(summary(page)).not.toContainText('Unsaved changes');
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  await expect(page.locator('.ev-stale')).toHaveCount(0);
+  await expect(page.locator('.ev-preview-card')).toContainText('Draft matches the published version');
+  expect((await publicKeys(request, await sharingToken(request, owner.uid))).body).toContain('A+');
+});
+
+test('Stop sharing: Cancel keeps the link, and a rejected stop shows an error and keeps state', async ({ page, request }) => {
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  await sw(page, 'Blood type').click();
+  await consentBox(page).check();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  const token = await sharingToken(request, owner.uid);
+  const stop = page.getByRole('button', { name: 'Stop sharing', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Stop sharing?' });
+  await stop.click();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect((await readPublic(request, token)).status()).toBe(200);
+  expect(await sharingToken(request, owner.uid)).toBe(token);
+
+  // Force the rules to reject the withdrawal: the ownership record is already marked revoked.
+  expect((await request.patch(`${documents}/emergencyOwners/${token}?updateMask.fieldPaths=revoked`, {
+    headers: admin, data: { fields: fields({ revoked: true }) },
+  })).ok()).toBeTruthy();
+  await stop.click();
+  await dialog.getByRole('button', { name: 'Stop sharing', exact: true }).click();
+  await expect(page.locator('.ev-error [role=alert]')).toContainText('The change was rejected');
+  await expect(dialog).toBeHidden();
+  await expect(status(page)).not.toContainText('Sharing stopped');
+  await expect(summary(page)).toBeFocused();
+  expect(await sharingToken(request, owner.uid)).toBe(token);
+  await expect(page.getByRole('button', { name: 'Stop sharing', exact: true })).toBeVisible();
+  await expect(sw(page, 'Blood type')).toHaveAttribute('aria-checked', 'true');
+});
+
+test('a published profile that cannot be read is never shown as published', async ({ page, request }) => {
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  await sw(page, 'Blood type').click();
+  await consentBox(page).check();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  const token = await sharingToken(request, owner.uid);
+  expect((await request.delete(`${documents}/emergencyProfiles/${token}`, { headers: admin })).ok()).toBeTruthy();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await openFromNav(page);
+  const preview = page.locator('.ev-preview-card');
+  await preview.getByRole('button', { name: 'Published', exact: true }).click();
+  await expect(preview).toContainText('The published profile is not available');
+  await expect(preview).not.toContainText('Currently published');
+  await preview.getByRole('button', { name: 'Your changes', exact: true }).click();
+  await expect(preview).toContainText('Published profile unavailable · save to publish again');
+  // Saving republishes under the same token.
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  expect((await readPublic(request, token)).status()).toBe(200);
+});
+
+test('manage and preview screens fit 320, 402, 768, 1024 and 1440 px without overflow or clipped controls', async ({ page, request }) => {
+  test.setTimeout(90000);
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  async function checkLayout(screen) {
+    for (const width of [320, 402, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: width < 500 ? 874 : 900 });
+      const layout = await page.evaluate(() => {
+        const width = document.documentElement.clientWidth;
+        const clipped = [...document.querySelectorAll('main input, main button, main a')].filter(element => {
+          const rect = element.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && (rect.left < -1 || rect.right > width + 1);
+        }).map(element => element.getAttribute('aria-label') || element.textContent.trim());
+        const small = [...document.querySelectorAll('.ev-content button, .ev-content [role=switch]')].filter(element => {
+          // Layout height, not the transformed box: the global button press/hover motion scales buttons briefly.
+          return element.offsetWidth > 0 && element.offsetHeight > 0 && element.offsetHeight < 44;
+        }).map(element => element.textContent.trim());
+        return { overflow: document.documentElement.scrollWidth - width, clipped, small };
+      });
+      expect(layout, `${screen} at ${width}px`).toEqual({ overflow: 0, clipped: [], small: [] });
+    }
+  }
+  await checkLayout('Manage Visibility');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: 'Preview Emergency Profile', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Emergency Profile Preview', level: 1 })).toBeVisible();
+  await checkLayout('Emergency Profile Preview');
+});
+
+const summary = page => page.locator('.ev-summary');
+const beforeUnloadBlocked = page => page.evaluate(() => {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+});
+
+test('the status summary shows sharing off, unsaved changes and the live link at a glance', async ({ page, request }) => {
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  await expect(summary(page)).toContainText('Sharing is off');
+  await expect(summary(page)).not.toContainText('Unsaved changes');
+  await sw(page, 'Blood type').click();
+  await expect(summary(page)).toContainText('Unsaved changes');
+  await consentBox(page).check();
+  await sw(page, 'Allergies').click();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  await expect(summary(page)).toContainText('Sharing on · link active');
+  await expect(summary(page)).toContainText('2 fields shared: Blood type, allergies.');
+  await expect(summary(page)).toContainText('Published');
+  await expect(summary(page)).not.toContainText('Unsaved changes');
+  // The success message sits next to the actions that produced it.
+  const actions = await page.locator('.ev-main-actions').boundingBox();
+  const message = await status(page).boundingBox();
+  expect(message.y - (actions.y + actions.height)).toBeLessThan(80);
+});
+
+test('leaving with unsaved changes asks first; leaving without changes does not', async ({ page, request }) => {
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  expect(await beforeUnloadBlocked(page)).toBe(false);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await openFromNav(page);
+  await sw(page, 'Blood type').click();
+  expect(await beforeUnloadBlocked(page)).toBe(true);
+  // Moving to the preview keeps the draft and is not a "leave".
+  await page.getByRole('button', { name: 'Preview Emergency Profile', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Emergency Profile Preview', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Manage visibility', exact: true }).click();
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  await back.click();
+  const dialog = page.getByRole('dialog', { name: 'Leave without saving?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Stay on this page' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Stay on this page' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(back).toBeFocused();
+  await expect(sw(page, 'Blood type')).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /Medical Profile/ }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Leave', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Medical Profile', level: 1 })).toBeVisible();
+  expect(await beforeUnloadBlocked(page)).toBe(false);
+});
+
+test('a write pending for a long time offers safe recovery and keeps the page locked', async ({ page, request }) => {
+  test.setTimeout(150000);
+  await page.clock.install();
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  await sw(page, 'Blood type').click();
+  await consentBox(page).check();
+  await page.route(writeChannel, route => route.abort());
+  await saveButton(page).click();
+  await expect(summary(page)).toContainText('Saving your changes');
+  // Let the fresh profile read finish before moving the clock.
+  await page.waitForTimeout(2000);
+  await page.clock.fastForward('00:50');
+  const recovery = page.locator('.ev-recovery');
+  await expect(recovery).toContainText('taking longer than expected');
+  await expect(recovery).toContainText('Reloading is safe');
+  await expect(recovery.getByRole('button', { name: 'Reload page' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Saving…', exact: true })).toBeDisabled();
+  expect(await beforeUnloadBlocked(page)).toBe(true);
+  await recovery.getByRole('button', { name: 'Check status' }).click();
+  await expect(recovery.getByRole('button', { name: 'Check status' })).toBeEnabled();
+  await expect(recovery.getByRole('status')).toContainText('your change isn’t confirmed yet');
+  await expect(recovery).not.toContainText('Your changes are saved');
+  await expect(recovery).not.toContainText('Your link is off');
+  await expect(summary(page)).toContainText('Saving your changes');
+  await expect(sw(page, 'Allergies')).toHaveAttribute('aria-disabled', 'true');
+  await page.unroute(writeChannel);
+  await expect(status(page)).toContainText('Saved.', { timeout: 100000 });
+  await expect(recovery).toHaveCount(0);
+  await expect(summary(page)).toContainText('Sharing on · link active');
+  expect(await ownerTokens(request, owner.uid)).toHaveLength(1);
+});
+
+test('a stalled Stop sharing keeps the lock but its recovery actions are reachable inside the dialog', async ({ page, request }) => {
+  test.setTimeout(150000);
+  await page.clock.install();
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  await sw(page, 'Blood type').click();
+  await consentBox(page).check();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  await page.route(writeChannel, route => route.abort());
+  await page.getByRole('button', { name: 'Stop sharing', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Stop sharing?' });
+  await dialog.getByRole('button', { name: 'Stop sharing', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Stopping…', exact: true })).toBeDisabled();
+  await page.waitForTimeout(2000);
+  await page.clock.fastForward('00:50');
+  const check = dialog.getByRole('button', { name: 'Check status' });
+  await expect(dialog.locator('.ev-recovery')).toContainText('either your link is already off or nothing changed');
+  await expect(check).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(check).toBeEnabled();
+  await expect(dialog.locator('.ev-recovery').getByRole('status')).toContainText('your change isn’t confirmed yet');
+  await expect(dialog.locator('.ev-recovery')).toContainText('press Stop sharing again if it still shows sharing on');
+  await expect(dialog).not.toContainText('Your link is off');
+  await expect(dialog).not.toContainText('Your changes are saved');
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Reload page' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  // Reloading is a deliberate, safe exit: no unload prompt, and the page re-reads the stored state.
+  await page.unroute(writeChannel);
+  await dialog.getByRole('button', { name: 'Reload page' }).click();
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+});

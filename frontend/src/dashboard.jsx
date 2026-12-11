@@ -6,7 +6,7 @@ const navItems = [
   ['Home', 'Home', 'House', 'LucideHouse', 9],
   ['AI Assessment', 'AI', 'Heart', 'LucideHeartPulse1', '/assessment'],
   ['Medical Profile', 'Profile', 'UserRound', 'LucideUserRound', 12],
-  ['NFC & Emergency', 'NFC', 'Nfc', 'LucideNfc1', null],
+  ['NFC & Emergency', 'NFC', 'Nfc', 'LucideNfc1', 13],
   ['Settings', 'Settings', 'Settings', 'LucideSettings', 11],
 ];
 
@@ -26,14 +26,13 @@ function Art({ name, mobileName, extension = 'svg', className }) {
 }
 
 export function DashboardNav({ active, move }) {
-  const [unavailable, setUnavailable] = useState(false);
   const renderItem = ([label, shortLabel, icon, phoneIcon, destination]) => {
     const content = <><Art name={icon} mobileName={phoneIcon}/><span>{label}</span><small>{shortLabel}</small></>;
     const current = label === active ? 'page' : undefined;
     return typeof destination === 'string'
       ? <a key={label} href={appPath(destination)}>{content}</a>
       : <button key={label} type="button" aria-current={current}
-          onClick={() => destination === null ? setUnavailable(!unavailable) : move(destination)}>{content}</button>;
+          onClick={() => move(destination)}>{content}</button>;
   };
   return <aside className="dashboard-nav">
     <div className="dashboard-brand"><Art name="MedLinkBrandMark" mobileName="MedLinkBrandMark"/>MedLink</div>
@@ -44,7 +43,6 @@ export function DashboardNav({ active, move }) {
     <nav className="dashboard-nav-mobile" aria-label="MedLink">
       {[navItems[0], navItems[2], navItems[1], navItems[3], navItems[4]].map(renderItem)}
     </nav>
-    {unavailable && <p className="dashboard-nav-message" role="status">NFC is unavailable in this demo.</p>}
   </aside>;
 }
 
@@ -127,7 +125,7 @@ export function Dashboard({ name, shortcuts, latest, completeness, move, signOut
           <div className="emergency-footer">
             <div className="emergency-patient"><span className="dashboard-avatar">{initials}</span><div>{fullName}<small>{blood}</small></div></div>
             <div className="emergency-actions">
-              <button type="button" onClick={() => setStatus('Emergency profile sharing is unavailable in this demo.')}><Art name="Nfc" mobileName="LucideEye"/>Preview Emergency Profile</button>
+              <button type="button" onClick={() => move(14)}><Art name="Nfc" mobileName="LucideEye"/>Preview Emergency Profile</button>
               <button type="button" onClick={() => setStatus('NFC is unavailable in this demo.')}>Manage NFC Tag</button>
             </div>
           </div>
