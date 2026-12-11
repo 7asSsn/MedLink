@@ -75,3 +75,10 @@ The route-level page review is recorded in [STATUS](STATUS.md) and the [session 
 Next: owner review and approval to commit and push, then a stacked PR into `feat/p1-emergency-contract`. Owner decisions are needed on an "Other condition" description, automatic republishing and a reload action for pending writes. Phase 3 (public responder page) has not started.
 
 **2026-12-10 · Phase 2 design pass:** complete and independently APPROVED. Still uncommitted on `feat/p2-visibility-preview`. Next: owner approval to commit and open a stacked PR into `feat/p1-emergency-contract`. Phase 3 not started.
+
+**Merged to main · 2026-12-11:** the "uncommitted" and "no merge" entries above are superseded. PR #1, #2 and #3 are merged to `main` as `dc81bea`, `156e38a` and `b1f757c` (owner-approved, dependency order). Head CI passed before each merge (runs `48631631663`, `48641661239`, `48680977169`); Pages preview redeployed (runs #8, #9, #10). Phase 1 rules are NOT deployed and no production database was changed. PR #4 (orchestration tooling) stays open until the real Codex smoke test passes after the usage limit resets (2026-12-12 22:50 local). Phase 3 not started.
+
+**Next steps · 2026-12-11:**
+1. Owner review and approval for Phase 3.
+2. After the reset, run `node tools/orchestrator/smoke-real-codex.mjs` on the PR #4 branch.
+3. Before any real Firebase use, deploy and test the Phase 1 rules against a real project (max-size test), with owner approval.
