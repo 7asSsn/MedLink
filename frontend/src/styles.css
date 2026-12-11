@@ -47,3 +47,5 @@ h1{text-align:center;font-size:32px;font-weight:600;letter-spacing:0}.login head
 form{gap:22px}.field{gap:6px}label{font-size:16px}input{padding-inline:16px}input::placeholder{font-size:12px}.primary{width:92%;margin:10px auto 0;background:#025c9e;font-weight:500;font-size:18px}.switch{font-size:14px;line-height:22px;margin-top:28px}.switch a{font-size:12px}
 .reset section{display:flex}.reset .card{margin:0}.reset header{margin:0}
 }
+
+@media(max-width:720px){main.login a.forgot{display:block;align-self:flex-end;margin:-8px 0 0;line-height:44px;font-size:14px}}

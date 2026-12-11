@@ -450,3 +450,56 @@
   color: #00589e;
 }
 .reports-panel .workflow-actions > button { min-height: 44px; }
+
+/* Blood type and medical conditions (single-choice chips built on native radios) */
+.choice-group { margin: 0; padding: 0; border: 0; min-width: 0; }
+.choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.blood-chips .choice-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 460px; }
+.choice-chip { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid #b9d2f5; border-radius: 999px; background: #fff; color: #0a4f9e; font-size: 15px; font-weight: 600; cursor: pointer; }
+.choice-chip[data-wide] { grid-column: 1 / -1; }
+.choice-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice-chip:hover { background: #eef5ff; }
+.choice-chip:has(input:checked) { background: #0a62c6; border-color: #0a62c6; color: #fff; }
+.choice-chip:has(input:checked)::before { content: '✓' / ''; font-size: 13px; }
+.choice-chip:has(input:focus-visible) { outline: 3px solid #1b78e8; outline-offset: 2px; }
+.blood-field, .conditions-field { display: grid; gap: 12px; }
+.conditions-field { padding-top: 18px; border-top: 1px solid #e0ebfa; }
+.blood-field > p, .conditions-field > p { margin: 0; }
+.choice-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; color: var(--medlink-text); }
+.choice-state strong { color: var(--medlink-heading); font-size: 15px; }
+.workflow-form .choice-clear { min-height: 32px; padding: 0 10px; background: transparent; color: #095fc4; text-decoration: underline; }
+.condition-list { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 8px; }
+.condition-list legend span { margin-inline-start: 8px; font-weight: 400; font-size: 14px; color: var(--medlink-text); }
+.condition-list button { min-height: 44px; }
+.condition-list button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.other-conditions { display: grid; gap: 12px; padding: 14px; border: 1px solid #d3e3fb; border-radius: 14px; background: #f6faff; }
+.other-conditions-row { display: flex; gap: 8px; }
+.other-conditions-row input { flex: 1; min-width: 0; }
+.other-conditions-row button { flex: none; }
+.workflow-field small { font-weight: 400; font-size: 13px; color: var(--medlink-text); }
+.field-error { margin: 0; color: #a4161a; font-size: 14px; font-weight: 600; }
+.workflow-field input[aria-invalid="true"] { border-color: #a4161a; box-shadow: 0 0 0 1px #a4161a; }
+.custom-conditions { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.custom-conditions li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 6px 4px 14px; border: 1px solid #d3e3fb; border-radius: 12px; background: #fff; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.custom-conditions li button { flex: none; min-height: 36px; }
+@media (max-width: 720px) {
+  .blood-chips .choice-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; gap: 8px; }
+  .choice-chip { padding: 0 6px; min-height: 48px; }
+  .other-conditions-row { flex-direction: column; }
+  .other-conditions-row button { width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) { .choice-chip { transition: background-color .12s, border-color .12s; } }
+.blood-chips > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 720px) {
+  .workflow-setup[data-position="2"] .workflow-form > .workflow-card { padding: 4px 4px 12px; gap: 20px; box-shadow: none; }
+}
+.workflow-card textarea[rows] { height: auto; min-height: 120px; resize: vertical; }
+.workflow-form .note-help { margin: 0; font-size: 14px; color: var(--medlink-text); }
+
+/* Review fixes: error colour, toggle indicator, hint row */
+.workflow-card .field-error { color: #a4161a; }
+.choice-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.choice-hint p { margin: 0; }
+.workflow-form .condition-list button[aria-pressed="true"] { background: #0a62c6; color: #fff; }
+.workflow-form .condition-list button[aria-pressed="true"]::before { content: '✓' / ''; margin-inline-end: 6px; font-size: 13px; }
+.workflow-form .condition-list button[aria-pressed="true"]:hover { background: #0a55ad; }

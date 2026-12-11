@@ -5,6 +5,7 @@
 // has more entries than the emergency link can hold, the whole field is marked not shareable with a
 // reason, so a responder never sees an incomplete list presented as complete.
 import { EMERGENCY_FIELDS, emergencySchema } from './emergency-data';
+import { conditionsAnswerOf, customConditionsOf } from './conditions';
 
 export const FIELD_LIMITS = Object.freeze({ allergies: 5, conditions: 7, medications: 5, contacts: 3 });
 
@@ -34,7 +35,14 @@ function contactsOf(values) {
 function candidates(values) {
   const allergies = values.allergiesAnswer === 'Yes' ? (values.allergies ?? []).filter(entry => !blankEntry(entry)) : [];
   const medications = values.medicationsAnswer === 'Yes' ? (values.medications ?? []).filter(entry => !blankEntry(entry)) : [];
-  const conditions = Array.isArray(values.conditions) ? values.conditions.filter(Boolean) : [];
+  // Only an explicit "Yes" shares conditions; "No known conditions" and "Not sure" publish nothing.
+  // Each custom condition becomes its own { name: 'Other', detail } entry. 'Other' with no
+  // description stays an invalid entry so the group is reported, never published half-complete.
+  const custom = customConditionsOf(values);
+  const conditions = conditionsAnswerOf(values) === 'Yes' && Array.isArray(values.conditions)
+    ? values.conditions.filter(Boolean).flatMap(name => name !== 'Other' ? [{ name }]
+      : custom.length ? custom.map(detail => ({ name: 'Other', detail })) : [{ name: 'Other' }])
+    : [];
   const contacts = contactsOf(values);
   return {
     fullName: trim(values.name) || undefined,
@@ -42,8 +50,7 @@ function candidates(values) {
     allergies: allergies.length ? allergies.map(entry => withoutEmpty({
       type: trim(entry.type), name: trim(entry.name), severity: trim(entry.severity),
     })) : undefined,
-    // The profile stores condition names only; 'Other' has no description field yet.
-    conditions: conditions.length ? conditions.map(name => ({ name })) : undefined,
+    conditions: conditions.length ? conditions : undefined,
     medications: medications.length ? medications.map(entry => ({
       name: trim(entry.name), dose: trim(entry.dose), schedule: trim(entry.schedule),
     })) : undefined,

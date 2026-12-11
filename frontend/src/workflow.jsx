@@ -12,10 +12,11 @@ import { ContactPhone, contactPhoneDisplay, normalizeContactPhone } from './cont
 import { SelectionMenu } from './selection-menu';
 import { EmergencyVisibility } from './emergency-visibility';
 import { NfcEmergency } from './nfc-screen';
+import { BloodTypeField, ConditionsField } from './blood-conditions';
+import { bloodLabel, cleanConditionText, conditionsAnswerOf, customConditionsOf } from './conditions';
 
 const steps = ['Personal Information', 'Emergency Contacts', 'Blood Type & Conditions', 'Allergies', 'Medications', 'Additional Information', 'Finish Setup'];
 const relationships = ['Parent', 'Spouse', 'Sibling', 'Child', 'Friend', 'Other'];
-const conditions = ['Diabetes', 'High Blood Pressure', 'Heart Disease', 'Asthma', 'Epilepsy', 'Kidney Problem', 'Other'];
 const extra = ['Medical Reports', 'Surgical History', 'Note for Responders'];
 
 async function signOut() {
@@ -56,12 +57,16 @@ function VerifyEmail({ user, onVerified }) {
   </section></main>;
 }
 
-function Field({ label, value = '', change, options, type = 'text', required = false, placeholder, multiline = false, pattern }) {
+// Never answered is not the same as "none": 0 is shown only as an explicit "None known".
+const changesNotice = 'Changes reach your emergency profile only after you save in Manage Visibility.';
+const countLabel = (answer, items) => answer === 'Yes' ? (items?.length ?? 0) || 'Not recorded' : answer === 'No' ? 'None known' : 'Not recorded';
+
+function Field({ label, value = '', change, options, type = 'text', required = false, placeholder, multiline = false, pattern, maxLength }) {
   return <label className="workflow-field">{label}
     {options ? <select required={required} value={value} onChange={e => change(e.target.value)}>
       <option value="">{placeholder ?? 'Select an option'}</option>
       {options.map(option => <option key={option}>{option}</option>)}
-    </select> : multiline ? <textarea required={required} value={value} onChange={e => change(e.target.value)} placeholder={placeholder}/> : <input required={required} type={type} pattern={pattern} value={value} placeholder={placeholder} onChange={e => change(e.target.value)}/>}
+    </select> : multiline ? <textarea required={required} maxLength={maxLength} value={value} onChange={e => change(e.target.value)} placeholder={placeholder}/> : <input required={required} type={type} pattern={pattern} maxLength={maxLength} value={value} placeholder={placeholder} onChange={e => change(e.target.value)}/>}
   </label>;
 }
 
@@ -96,10 +101,10 @@ function Entries({ step, values, change }) {
       {items.map((item, i) => <fieldset className="workflow-entry" key={i}><legend>{label} {i + 1}</legend>
         {allergy && <SelectionMenu label="Allergy Type" placeholder="Select type" value={item.type}
           options={allergyTypes} onChange={value => edit(i, 'type', value)}/>}
-        <Field label={label + ' Name'} value={item.name} change={v => edit(i, 'name', v)} required/>
+        <Field label={label + ' Name'} value={item.name} change={v => edit(i, 'name', v)} required maxLength={60}/>
         {allergy ? <Field label="Severity" value={item.severity} change={v => edit(i, 'severity', v)} options={['Mild', 'Moderate', 'Severe']} required/> : <>
-          <Field label="Dosage" value={item.dose} change={v => edit(i, 'dose', v)} required/>
-          <Field label="Time / Schedule" value={item.schedule} change={v => edit(i, 'schedule', v)} required/>
+          <Field label="Dosage" value={item.dose} change={v => edit(i, 'dose', v)} required maxLength={40}/>
+          <Field label="Time / Schedule" value={item.schedule} change={v => edit(i, 'schedule', v)} required maxLength={60}/>
         </>}
         {i > 0 && <button type="button" onClick={() => change(key, items.filter((_, index) => index !== i))}>Remove</button>}
       </fieldset>)}
@@ -122,9 +127,16 @@ function Setup({ user, saved }) {
   const view = new URLSearchParams(location.search).get('view');
   const destinations = { profile: 12, reports: 10, settings: 11, visibility: 13, preview: 14, nfc: 15 };
   const [position, setPosition] = useState(view === 'reports' ? 10 : initial === 9 ? destinations[view] ?? 9 : initial);
-  const [values, setValues] = useState(() => saved?.values ?? { name: pagesPreview ? '' : user.displayName ?? '' });
+  const [values, setValues] = useState(() => {
+    if (!saved?.values) return { name: pagesPreview ? '' : user.displayName ?? '' };
+    // Profiles saved before the explicit conditions answer existed keep their list as a "Yes".
+    const answer = conditionsAnswerOf(saved.values);
+    return answer && !saved.values.conditionsAnswer ? { ...saved.values, conditionsAnswer: answer } : saved.values;
+  });
+  const [conditionDraft, setConditionDraft] = useState('');
+  const [conditionError, setConditionError] = useState('');
+  const [sharingActive, setSharingActive] = useState(Boolean(saved?.sharing?.consent && saved?.sharing?.token));
   const [latest, setLatest] = useState(saved?.assessment ?? null);
-  const [bloodPicker, setBloodPicker] = useState(false);
   const [invalidPhone, setInvalidPhone] = useState(null);
   const [busy, setBusy] = useState(false);
   const [completed, setCompleted] = useState(saved?.position === 9);
@@ -135,29 +147,39 @@ function Setup({ user, saved }) {
   const stepsByPosition = [0, 1, 2, 3, 4, 5, 5, 5, 6];
   const step = stepsByPosition[position];
   const title = position === 15 ? 'NFC & Emergency' : position === 13 ? 'Manage Visibility' : position === 14 ? 'Emergency Profile Preview' : position === 11 ? 'My Account' : position === 10 ? 'Medical Reports' : position === 5 ? 'Medical Reports, Labs & Scans' : position === 9 ? 'Home' : position === 8 ? 'Profile Setup Complete' : extra[position - 5] ?? steps[step];
-  const change = (key, value) => setValues(previous => ({ ...previous, [key]: value }));
+  const change = (key, value) => {
+    setValues(previous => ({ ...previous, [key]: value }));
+    setMessage(current => current === 'Choose Yes or No to continue.' ? '' : current);
+  };
+  const patch = changes => setValues(previous => ({ ...previous, ...changes }));
   function removeSecondary() {
     setInvalidPhone(previous => previous === 'secondPhone' ? null : previous);
     setValues(({ secondName, secondPhone, secondPhoneCountry, secondRelationship, secondRelationshipOther, ...remaining }) => ({ ...remaining, secondary: false }));
   }
   const shortcuts = [
-    ['Blood Type', values.blood || 'Unknown', 2],
-    ['Allergies', values.allergiesAnswer === 'Yes' ? (values.allergies?.length ?? 0) : 0, 3],
-    ['Medications', values.medicationsAnswer === 'Yes' ? (values.medications?.length ?? 0) : 0, 4],
+    ['Blood Type', bloodLabel(values.blood), 2],
+    ['Allergies', countLabel(values.allergiesAnswer, values.allergies), 3],
+    ['Medications', countLabel(values.medicationsAnswer, values.medications), 4],
     ['Emergency Contacts', values.secondary ? 2 : 1, 1],
     ['Medical Profile', '', 12],
     ['Medical Reports', '', 10],
     ['Settings', '', 11],
   ];
-  const profileFields = [values.name, values.gender, values.address, values.blood,
+  const profileFields = [values.name, values.gender, values.address, values.blood, conditionsAnswerOf(values),
     values.contact && values.phone && values.relationship, values.allergiesAnswer, values.medicationsAnswer];
   const completeness = Math.round(profileFields.filter(Boolean).length / profileFields.length * 100);
   const settingUp = !completed && position < 9;
-  const unanswered = step === 3 && !values.allergiesAnswer || step === 4 && !values.medicationsAnswer;
+  const unanswered = position === 2 && !conditionsAnswerOf(values) || step === 3 && !values.allergiesAnswer || step === 4 && !values.medicationsAnswer;
   const description = descriptions[step];
   const back = () => completed ? move(12) : position === 0 ? signOut() : move(position - 1);
   const submitLabel = completed ? 'Save changes' : position === 5 ? (pagesPreview ? 'Continue without file' : 'Continue')
-    : unanswered ? (step === 3 ? 'Choose an answer' : 'Enter medication details') : 'Save & Continue';
+    : unanswered ? (step === 4 ? 'Enter medication details' : 'Choose an answer') : 'Save & Continue';
+  useEffect(() => {
+    if (![2, 7].includes(position) || pagesPreview) return;
+    let active = true;
+    readProfile(user.uid).then(data => { if (active) setSharingActive(Boolean(data?.sharing?.consent && data.sharing.token)); }).catch(() => {});
+    return () => { active = false; };
+  }, [position]);
   useEffect(() => {
     document.title = title + ' | MedLink';
   }, [title]);
@@ -183,13 +205,15 @@ function Setup({ user, saved }) {
           return next;
         })}/>
       {other && field('Specify relationship', detailsKey, {
-        required: true, pattern: '.*\\S.*', placeholder: 'Enter relationship',
+        required: true, pattern: '.*\\S.*', placeholder: 'Enter relationship', maxLength: 40,
       })}
     </div>;
   }
   function move(next) {
     setInvalidPhone(null);
     setMessage('');
+    setConditionError('');
+    setConditionDraft('');
     setPosition(next);
     window.scrollTo(0, 0);
   }
@@ -201,6 +225,24 @@ function Setup({ user, saved }) {
     }
     if (busy || [9, 10].includes(position)) return;
     let draft = values;
+    if (position === 2) {
+      const answer = conditionsAnswerOf(values);
+      const custom = customConditionsOf(values);
+      const problem = !answer ? 'Choose an answer about medical conditions to continue.'
+        : answer !== 'Yes' ? ''
+        : cleanConditionText(conditionDraft) ? `Press Add to include “${cleanConditionText(conditionDraft)}”, or clear the field, before continuing.`
+        : !(values.conditions ?? []).length ? 'Select at least one condition, or choose “No known conditions”.'
+        : (values.conditions ?? []).includes('Other') && !custom.length ? 'Describe your other condition and press Add, or deselect Other.'
+        : '';
+      if (problem) {
+        setConditionError(problem);
+        setMessage('');
+        return;
+      }
+      draft = { ...values, conditionsAnswer: answer };
+      if (answer !== 'Yes') { draft.conditions = []; draft.conditionsOther = []; }
+      else if (!draft.conditions.includes('Other')) draft.conditionsOther = [];
+    }
     if (position === 1) {
       draft = { ...values };
       const contacts = [['phone', 'phoneCountry', 'relationship']];
@@ -271,7 +313,7 @@ function Setup({ user, saved }) {
         {settingUp && <div className="setup-mobile-header">
           <div className="setup-status" aria-hidden="true">9:41 <span>{['CellularConnection', 'Wifi', 'Battery'].map(name =>
             <img key={name} src={appPath('/design/setup-mobile-' + name + '.svg')} alt=""/>)}</span></div>
-          <button type="button" onClick={back}><img alt="" src={appPath('/design/setup-mobile-HugeIcon.svg')}/>Back</button>
+          <button type="button" onClick={back}><img alt="" src={appPath('/design/setup-mobile-HugeIcon.svg')}/>{position === 0 ? 'Log out' : 'Back'}</button>
         </div>}
         <h1>{title}</h1>
         <p className="workflow-description">{settingUp && position <= 1 ? <>
@@ -283,7 +325,7 @@ function Setup({ user, saved }) {
       <form className="workflow-form" onSubmit={next}>
         <div className="workflow-card">
           {position === 0 && <>
-            {field('Full Name', 'name', { required: true, placeholder: 'Enter your full name' })}
+            {field('Full Name', 'name', { required: true, placeholder: 'Enter your full name', maxLength: 100 })}
             <Choices label="Gender" options={['Male', 'Female']} selected={[values.gender]} choose={v => change('gender', v)}/>
             {field('Address', 'address', { placeholder: 'Enter your address', multiline: true })}
           </>}
@@ -291,7 +333,7 @@ function Setup({ user, saved }) {
             <section className="workflow-card contact-card" aria-labelledby="primary-contact-heading">
               <h2 id="primary-contact-heading">Primary Contact <span>Required</span></h2>
               <div className="contact-fields">
-                {field('Full Name', 'contact', { required: true, placeholder: 'Enter full name' })}
+                {field('Full Name', 'contact', { required: true, placeholder: 'Enter full name', maxLength: 60 })}
                 {phoneField('phone', 'phoneCountry')}
                 {relationshipField('relationship')}
               </div>
@@ -299,7 +341,7 @@ function Setup({ user, saved }) {
             <section className="workflow-card contact-card contact-secondary" aria-labelledby="secondary-contact-heading">
               <h2 id="secondary-contact-heading">Secondary Contact <span>Optional</span></h2>
               {values.secondary && <div className="contact-fields">
-                {field('Full Name', 'secondName', { required: true, placeholder: 'Enter full name' })}
+                {field('Full Name', 'secondName', { required: true, placeholder: 'Enter full name', maxLength: 60 })}
                 {phoneField('secondPhone', 'secondPhoneCountry')}
                 {relationshipField('secondRelationship')}
               </div>}
@@ -309,18 +351,9 @@ function Setup({ user, saved }) {
             </section>
           </>}
           {position === 2 && <>
-            <h2>Blood Type</h2>
-            <p>Select your blood type if known.</p>
-            <button type="button" aria-expanded={bloodPicker} aria-controls="blood-type-options" onClick={() => setBloodPicker(!bloodPicker)}>
-              {values.blood || 'Select blood type'}
-            </button>
-            <div id="blood-type-options" hidden={!bloodPicker}><Choices label="Blood type options"
-              options={['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−', 'Unknown']} selected={[values.blood]}
-              choose={value => { change('blood', value); setBloodPicker(false); }}/></div>
-            <Choices label="Do you have any medical conditions?" options={conditions} selected={values.conditions ?? []} choose={v => {
-              const current = values.conditions ?? [];
-              change('conditions', current.includes(v) ? current.filter(c => c !== v) : [...current, v]);
-            }}/>
+            <BloodTypeField value={values.blood} onChange={blood => change('blood', blood)}/>
+            <ConditionsField values={values} change={patch} draft={conditionDraft} setDraft={setConditionDraft}
+              error={conditionError} setError={setConditionError}/>
           </>}
           {(step === 3 || step === 4) && <Entries step={step} values={values} change={change}/>}
           {position === 5 && (pagesPreview
@@ -332,8 +365,10 @@ function Setup({ user, saved }) {
             {values.surgery === 'Yes' && <>{field('Surgery Type', 'procedure', { required: true })}{field('Surgery Date', 'date', { type: 'date' })}{field('Notes', 'surgeryNotes')}</>}
           </>}
           {position === 7 && <>
-            <label className="workflow-field">Your note<textarea value={values.note ?? ''} onChange={e => change('note', e.target.value)} placeholder="Optional note"/></label>
-            <p>Emergency visibility · Keep private</p>
+            <label className="workflow-field">Your note (optional)
+              <textarea rows={5} maxLength={500} value={values.note ?? ''} aria-describedby="note-help"
+                onChange={e => change('note', e.target.value)} placeholder="For example: I carry an inhaler in my left jacket pocket."/></label>
+            <p id="note-help" className="note-help">{(values.note ?? '').length} of 500 characters. {sharingActive ? changesNotice : 'Private until you turn on “Note for responders” in Manage Visibility.'}</p>
           </>}
           {position === 8 && <>
             <h2>Your profile is ready</h2><strong>{values.name}</strong>
@@ -345,9 +380,9 @@ function Setup({ user, saved }) {
           </>}
 
         </div>
-        {position === 2 && <p className="workflow-privacy">You can manage which recorded fields appear in your emergency profile.</p>}
+        {position === 2 && <p className="workflow-privacy">{sharingActive ? changesNotice : 'Information here is shared only if you turn it on in Manage Visibility and save.'}</p>}
         {position < 9 && <div className="workflow-actions workflow-controls">
-          <button type="button" disabled={busy} onClick={back}>← Back</button>
+          <button type="button" disabled={busy} onClick={back}>{settingUp && position === 0 ? 'Log out' : '← Back'}</button>
           <button className="workflow-primary" type="submit" disabled={busy}>{position === 8 ? 'Get Started' : submitLabel}</button>
         </div>}
         {settingUp && position === 0 && pagesPreview &&

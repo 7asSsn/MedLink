@@ -112,10 +112,10 @@ function AuthScreen() {
     <EmailField/>
     {!reset && <Field label="Password" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'}/>}
     {register && <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password"/>}
-    {mode==='login' && <a className="forgot desktop animated-link" href={appPath('/forgot-password')}>Forgot password?</a>}
+    {mode==='login' && <a className="forgot animated-link" href={appPath('/forgot-password')}>Forgot password?</a>}
     <button className="primary star-border" disabled={busy}><span className="desktop">{reset ? 'Send reset link' : register ? 'Create account' : 'Log in'}</span><span className="mobile">{reset ? 'Send reset link' : register ? 'Sign Up' : 'Sign In'}</span></button>
     </form>
-    <div className="switch">{reset ? <a className="animated-link" href={appPath('/login')}>Back to log in</a> : register ? <>Already have an account? <a className="animated-link" href={appPath('/login')}>Log in</a></> : <><span className="desktop">New to MedLink? <a className="animated-link" href={appPath('/register')}>Create an account</a></span><span className="mobile">Dont have any account? <a className="animated-link" href={appPath('/register')}>Sign up</a></span></>}</div>
+    <div className="switch">{reset ? <a className="animated-link" href={appPath('/login')}>Back to log in</a> : register ? <>Already have an account? <a className="animated-link" href={appPath('/login')}>Log in</a></> : <><span className="desktop">New to MedLink? <a className="animated-link" href={appPath('/register')}>Create an account</a></span><span className="mobile">Don’t have an account? <a className="animated-link" href={appPath('/register')}>Sign up</a></span></>}</div>
     <div role="status">{message}</div></div></section></main>;
 }
 

@@ -100,6 +100,7 @@
 .dashboard-shortcuts .blood-card { background: linear-gradient(#fff4f7, #f9edf4); }
 .dashboard-shortcuts span { font-size: 14px; font-weight: 600; }
 .dashboard-shortcuts strong { display: block; font-size: clamp(18px, 2vw, 32px); }
+.dashboard-shortcuts strong[data-text] { font-size: 16px; font-weight: 600; line-height: 1.25; }
 .dashboard-shortcuts .shortcut-arrow { position: absolute; right: 10px; bottom: 24px; }
 .dashboard-shortcuts .dashboard-completion { grid-template-columns: auto minmax(0,1fr) auto; align-content: start; align-items: center; gap: 9px; }
 .dashboard-completion strong { margin-top: 12px; color: var(--medlink-text); font-size: 14px; }

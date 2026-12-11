@@ -28,7 +28,7 @@ function encode(value) {
 }
 const fields = object => Object.fromEntries(Object.entries(object).map(([key, value]) => [key, encode(value)]));
 
-async function account(request, values = profile) {
+async function account(request, values = profile, position = 9) {
   const email = `visibility-${randomUUID()}@example.test`;
   const created = await request.post(`${accounts}:signUp?key=demo-key`, { data: { email, password, returnSecureToken: true } });
   expect(created.ok()).toBeTruthy();
@@ -42,12 +42,12 @@ async function account(request, values = profile) {
   // A completed onboarding record with a private assessment that must never be published.
   expect((await request.patch(`${documents}/patients/${uid}`, {
     headers: owner.headers,
-    data: { fields: fields({ position: 9, values, assessment: { disease_pattern: false, syntheticAssessment: 'private-assessment' } }) },
+    data: { fields: fields({ position, values, assessment: { disease_pattern: false, syntheticAssessment: 'private-assessment' } }) },
   })).ok()).toBeTruthy();
   return owner;
 }
 
-async function openVisibility(page, owner) {
+async function signIn(page, owner) {
   await page.goto('/login', { waitUntil: 'networkidle' });
   await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
   expect(await page.evaluate(async () => {
@@ -57,6 +57,10 @@ async function openVisibility(page, owner) {
   await page.getByLabel('Email', { exact: true }).fill(owner.email);
   await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
+}
+
+async function openVisibility(page, owner) {
+  await signIn(page, owner);
   await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
   await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /NFC & Emergency/ }).click();
   await page.getByRole('button', { name: /^(Open )?Manage visibility$/i }).click();
@@ -528,4 +532,252 @@ test('a stalled Stop sharing keeps the lock but its recovery actions are reachab
   await page.unroute(writeChannel);
   await dialog.getByRole('button', { name: 'Reload page' }).click();
   await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+});
+
+// ---- Blood type & conditions: complete answers, custom conditions, and what is shared ----
+
+const conditionsProfile = { ...profile, conditions: ['Asthma', 'Other'], conditionsAnswer: 'Yes', conditionsOther: ['Synthetic hypothyroidism', 'Synthetic gout'] };
+
+test('Blood Type & Conditions: all types visible, explicit answers, described Other, validation, restore after reload', async ({ page, request }) => {
+  test.setTimeout(90000);
+  const { blood, conditions, ...rest } = profile;
+  const owner = await account(request, rest, 2);
+  await signIn(page, owner);
+  await expect(page.getByRole('heading', { name: 'Blood Type & Conditions', exact: true })).toBeVisible();
+
+  // Blood type: all 8 types and an explicit "I don't know" are visible, nothing preselected, "Not recorded" shown.
+  const bloodGroup = page.getByRole('group', { name: 'Blood type', exact: true });
+  const types = ['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−', 'I don’t know'];
+  for (const type of types) await expect(bloodGroup.getByRole('radio', { name: type, exact: true })).toBeVisible();
+  await expect(bloodGroup.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Clear selection' })).toHaveCount(0);
+  await bloodGroup.getByRole('radio', { name: 'I don’t know' }).check();
+  await expect(page.locator('.blood-field .choice-state')).toContainText('different from not answering');
+  await bloodGroup.getByRole('radio', { name: 'AB−', exact: true }).check();
+  await expect(page.locator('.blood-field [role=status]')).toHaveCount(0);
+
+  // Conditions need an explicit answer.
+  await page.getByRole('button', { name: 'Choose an answer', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Choose an answer about medical conditions to continue.');
+  // The error is tied to the answer group and focus moves there.
+  await expect(page.getByRole('radio', { name: 'Yes', exact: true })).toBeFocused();
+  await expect(page.getByRole('group', { name: 'Do you have any medical conditions?' })).toHaveAccessibleDescription(/Choose an answer/);
+  const save = page.getByRole('button', { name: 'Save & Continue', exact: true });
+  await page.getByRole('radio', { name: 'Yes', exact: true }).check();
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Select at least one condition');
+
+  // Other reveals a text input; saving without a description is refused; each entry is its own item.
+  const list = page.getByRole('group', { name: 'Select all that apply' });
+  await list.getByRole('button', { name: 'Other' }).click();
+  await expect(list.getByRole('button', { name: 'Other' })).toHaveAttribute('aria-pressed', 'true');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Describe your other condition');
+  const other = page.getByRole('textbox', { name: 'Other condition' });
+  const added = page.getByRole('list', { name: 'Added conditions' });
+  await other.fill('  Synthetic   hypothyroidism ');
+  await other.press('Enter');
+  await expect(added.getByRole('listitem')).toHaveText(['Synthetic hypothyroidismRemove']);
+  await other.fill('synthetic HYPOTHYROIDISM');
+  await other.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('already added');
+  await other.fill('asthma');
+  await other.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('in the list above');
+  await other.fill('x'.repeat(61));
+  await expect(other).toHaveValue('x'.repeat(60)); // the field stops at the 60-character emergency limit
+  await other.fill('   ');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter the condition');
+  await other.fill('Synthetic gout');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(added.getByRole('listitem')).toHaveCount(2);
+  await list.getByRole('button', { name: 'Asthma' }).click();
+
+  // Text typed but not added is never silently lost or saved.
+  await other.fill('Synthetic pending');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Press Add to include “Synthetic pending”');
+  await other.fill('');
+
+  // The 7-condition limit is enforced in the UI.
+  for (const name of ['One', 'Two', 'Three', 'Four']) {
+    await other.fill('Synthetic ' + name);
+    await other.press('Enter');
+  }
+  await expect(page.getByText('7 of 7')).toBeVisible();
+  await expect(other).toBeDisabled();
+  await expect(list.getByRole('button', { name: 'Diabetes' })).toHaveAttribute('aria-disabled', 'true');
+  await list.getByRole('button', { name: 'Diabetes' }).click({ force: true });
+  await expect(page.getByText('You can list up to 7 conditions')).toBeVisible();
+  await expect(list.getByRole('button', { name: 'Diabetes' })).toHaveAttribute('aria-pressed', 'false');
+  for (const name of ['One', 'Two', 'Three', 'Four']) await added.getByRole('button', { name: 'Remove Synthetic ' + name }).click();
+  await expect(page.getByText('3 of 7')).toBeVisible();
+
+  // Contradictions are impossible: a "No known conditions" answer hides the list and is saved without it,
+  // but the selections survive an accidental change of answer.
+  await page.getByRole('radio', { name: 'No known conditions' }).check();
+  await expect(list).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Other condition' })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Not sure' }).check();
+  await page.getByRole('radio', { name: 'Yes', exact: true }).check();
+  await expect(page.getByText('3 of 7')).toBeVisible();
+  await expect(list.getByRole('button', { name: 'Asthma' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(added.getByRole('listitem')).toHaveCount(2);
+  // Deselecting Other keeps the typed entries; selecting it again restores them.
+  await list.getByRole('button', { name: 'Other' }).click();
+  await expect(page.getByText('1 of 7')).toBeVisible();
+  await list.getByRole('button', { name: 'Other' }).click();
+  await expect(added.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByText('3 of 7')).toBeVisible();
+  // Removing an entry moves focus to the next Remove button.
+  await added.getByRole('button', { name: 'Remove Synthetic hypothyroidism' }).click();
+  await expect(added.getByRole('button', { name: 'Remove Synthetic gout' })).toBeFocused();
+  await other.fill('Synthetic hypothyroidism');
+  await other.press('Enter');
+
+  // Save, reload and come back: everything is restored.
+  await save.click();
+  await expect(page.getByRole('heading', { name: 'Allergies', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Allergies', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '← Back', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'AB−', exact: true })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Yes', exact: true })).toBeChecked();
+  await expect(list.getByRole('button', { name: 'Asthma' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(added.getByRole('listitem')).toHaveCount(2);
+  await expect(added).toContainText('Synthetic hypothyroidism');
+  const saved = await adminGet(request, `patients/${owner.uid}`);
+  expect(saved.values.mapValue.fields.blood.stringValue).toBe('AB−');
+  expect(saved.values.mapValue.fields.conditionsAnswer.stringValue).toBe('Yes');
+  // Nothing was published by answering these questions.
+  expect(await sharingToken(request, owner.uid)).toBeNull();
+});
+
+test('the Medical Profile edit path shows and changes blood type and conditions; unanswered is not "Unknown"', async ({ page, request }) => {
+  const { blood, ...rest } = conditionsProfile;
+  const owner = await account(request, rest);
+  await signIn(page, owner);
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await expect(page.locator('.emergency-patient small')).toHaveText('Not recorded');
+  await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /Medical Profile/ }).click();
+  const cards = page.locator('.profile-sections');
+  await expect(cards.getByRole('button', { name: /Blood Type/ })).toContainText('Not recorded');
+  await expect(cards.getByRole('button', { name: /Chronic Conditions/ })).toContainText('Asthma, Synthetic hypothyroidism, Synthetic gout');
+  await cards.getByRole('button', { name: /Chronic Conditions/ }).click();
+  await expect(page.getByRole('radio', { name: 'Yes', exact: true })).toBeChecked();
+  await page.getByRole('radio', { name: 'I don’t know' }).check();
+  await page.getByRole('group', { name: 'Select all that apply' }).getByRole('button', { name: 'Asthma' }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await expect(page.locator('.emergency-patient small')).toHaveText('Unknown');
+  await page.reload();
+  await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /Medical Profile/ }).click();
+  await expect(page.locator('.profile-sections').getByRole('button', { name: /Chronic Conditions/ })).toContainText('Synthetic hypothyroidism, Synthetic gout');
+  await expect(page.locator('.profile-sections').getByRole('button', { name: /Chronic Conditions/ })).not.toContainText('Asthma');
+});
+
+test('custom conditions stay private until Conditions is switched on, then publish as individual Other entries', async ({ page, request }) => {
+  const owner = await account(request, conditionsProfile);
+  await openVisibility(page, owner);
+  expect(await sharingToken(request, owner.uid)).toBeNull();
+  const conditionsSwitch = sw(page, 'Chronic conditions');
+  await expect(conditionsSwitch).toHaveAttribute('aria-checked', 'false');
+  await conditionsSwitch.click();
+  // The preview shows exactly the three entries that will be shared, custom text included.
+  const preview = page.locator('.ev-preview-card');
+  await expect(preview).toContainText('Asthma');
+  await expect(preview).toContainText('Synthetic hypothyroidism');
+  await expect(preview).toContainText('Synthetic gout');
+  await consentBox(page).check();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  const token = await sharingToken(request, owner.uid);
+  const { keys, body } = await publicKeys(request, token);
+  expect(keys).toEqual(['conditions', 'schemaVersion', 'updatedAt']);
+  const published = JSON.parse(body).fields.conditions.mapValue.fields;
+  expect(Object.keys(published).sort()).toEqual(['c1', 'c2', 'c3']);
+  expect(published.c1.mapValue.fields).toEqual({ name: { stringValue: 'Asthma' } });
+  expect(published.c2.mapValue.fields).toEqual({ name: { stringValue: 'Other' }, detail: { stringValue: 'Synthetic hypothyroidism' } });
+  expect(published.c3.mapValue.fields).toEqual({ name: { stringValue: 'Other' }, detail: { stringValue: 'Synthetic gout' } });
+  expect(body).not.toContain('Synthetic peanut');
+  // The responder page shows the custom text, not the word "Other".
+  await page.goto(`/e/#${token}`);
+  const section = page.getByRole('region', { name: 'Conditions' });
+  await expect(section.getByRole('listitem')).toHaveText(['Asthma', 'Synthetic hypothyroidism', 'Synthetic gout']);
+  await expect(section).not.toContainText('Other');
+});
+
+for (const answer of ['No', 'Not sure']) {
+  test(`conditions answered "${answer}" publish nothing and cannot be switched on`, async ({ page, request }) => {
+    const owner = await account(request, { ...profile, conditions: [], conditionsAnswer: answer, conditionsOther: [] });
+    await openVisibility(page, owner);
+    await expect(sw(page, 'Chronic conditions')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByText(/You answered “(No known conditions|Not sure)”, so there is nothing to share\./)).toBeVisible();
+    await sw(page, 'Chronic conditions').click({ force: true });
+    await expect(sw(page, 'Chronic conditions')).toHaveAttribute('aria-checked', 'false');
+  });
+}
+
+test('an "Other" condition without a description is never published half-complete', async ({ page, request }) => {
+  const owner = await account(request, { ...profile, conditions: ['Asthma', 'Other'], conditionsAnswer: 'Yes', conditionsOther: [] });
+  await openVisibility(page, owner);
+  await expect(sw(page, 'Chronic conditions')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByText(/"Other" needs a description/)).toBeVisible();
+});
+
+test('"No known conditions" is saved without the hidden selections', async ({ page, request }) => {
+  const { blood, conditions, ...rest } = profile;
+  const owner = await account(request, rest, 2);
+  await signIn(page, owner);
+  await page.getByRole('radio', { name: 'Yes', exact: true }).check();
+  await page.getByRole('group', { name: 'Select all that apply' }).getByRole('button', { name: 'Asthma' }).click();
+  await page.getByRole('radio', { name: 'No known conditions' }).check();
+  await page.getByRole('button', { name: 'Save & Continue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Allergies', exact: true })).toBeVisible();
+  const values = (await adminGet(request, `patients/${owner.uid}`)).values.mapValue.fields;
+  expect(values.conditionsAnswer.stringValue).toBe('No');
+  expect(values.conditions.arrayValue.values ?? []).toEqual([]);
+  expect((values.conditionsOther?.arrayValue.values ?? [])).toEqual([]);
+});
+
+test('blood type Clear saves back to "Not recorded"; the legacy profile restores as Yes', async ({ page, request }) => {
+  const { conditionsAnswer, conditionsOther, ...legacy } = { ...conditionsProfile, conditions: ['Asthma', 'Diabetes'], blood: 'B+' };
+  const owner = await account(request, legacy, 9);
+  await signIn(page, owner);
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /Medical Profile/ }).click();
+  await page.locator('.profile-sections').getByRole('button', { name: /Chronic Conditions/ }).click();
+  await expect(page.getByRole('radio', { name: 'Yes', exact: true })).toBeChecked();
+  const list = page.getByRole('group', { name: 'Select all that apply' });
+  await expect(list.getByRole('button', { name: 'Asthma' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(list.getByRole('button', { name: 'Diabetes' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('radio', { name: 'B+', exact: true })).toBeChecked();
+  await page.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(page.getByRole('radio', { checked: true, name: /^(A|B|AB|O)[+−]$/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await expect(page.locator('.emergency-patient small')).toHaveText('Not recorded');
+});
+
+test('Back is labelled "Log out" only on the first setup step, never when editing a saved profile', async ({ page, request }) => {
+  const owner = await account(request, profile, 9);
+  await signIn(page, owner);
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /Medical Profile/ }).click();
+  await page.locator('.profile-sections').getByRole('button', { name: /Personal Information/ }).click();
+  await expect(page.getByRole('heading', { name: 'Personal Information', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '← Back', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Log out', exact: true })).toHaveCount(0);
+  const fresh = await account(request, { name: 'Synthetic Patient' }, 0);
+  await page.context().clearCookies();
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); indexedDB.databases?.().then(list => list.forEach(d => indexedDB.deleteDatabase(d.name))); });
+  await signIn(page, fresh);
+  await expect(page.getByRole('button', { name: 'Log out', exact: true })).toBeVisible();
+});
+
+test('Manage Visibility explains an explicit "No known conditions" answer instead of "nothing saved"', async ({ page, request }) => {
+  const owner = await account(request, { ...profile, conditions: [], conditionsAnswer: 'No', conditionsOther: [] });
+  await openVisibility(page, owner);
+  await expect(page.getByText('You answered “No known conditions”, so there is nothing to share.')).toBeVisible();
 });

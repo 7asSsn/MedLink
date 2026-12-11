@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { appPath } from './paths';
 import { DashboardNav } from './dashboard';
+import { bloodLabel, conditionsSummary } from './conditions';
 import './patient-pages.css';
 
 const sections = [
-  ['Personal Information', 'Your basic details like name, date of birth, and contact info.', 'Name and contact details', 'UserRound', 0],
+  ['Personal Information', 'Your name, gender and address.', 'Name and contact details', 'UserRound', 0],
   ['Blood Type', 'Your blood group and Rh factor (e.g., O+, A−).', '', 'Droplet', 2],
   ['Allergies', 'Known allergies and their reactions (e.g., antibiotics, food).', 'Review your allergies', 'ShieldAlert', 3],
   ['Chronic Conditions', 'Long-term health conditions (e.g., diabetes, hypertension).', 'Review your health conditions', 'HeartPulse', 2],
@@ -18,6 +19,15 @@ const tabs = [
   ['Privacy & Access', 'ShieldCheck'],
   ['Preferences', 'Settings'],
 ];
+
+const entriesSummary = (answer, items, one, many) => answer === 'No' ? 'None known'
+  : answer === 'Yes' && items?.length ? `${items.length} ${items.length === 1 ? one : many} recorded` : 'Not recorded';
+const summaries = {
+  'Blood Type': values => bloodLabel(values.blood),
+  'Chronic Conditions': conditionsSummary,
+  Allergies: values => entriesSummary(values.allergiesAnswer, values.allergies, 'allergy', 'allergies'),
+  Medications: values => entriesSummary(values.medicationsAnswer, values.medications, 'medication', 'medications'),
+};
 
 function Icon({ asset }) {
   return <img src={appPath('/design/' + asset + '.svg')} alt=""/>;
@@ -33,7 +43,7 @@ export function ProfileOverview({ values, completeness, move }) {
       <div className="patient-mobile-bar"><span><Icon asset="home-mobile-MedLinkBrandMark"/>MedLink</span>Profile</div>
       <div className="profile-toolbar">
         <label><Icon asset="profile-LucideSearch"/><input type="search" aria-label="Search medical profile" placeholder="Search for health information or settings..." value={query} onChange={e => setQuery(e.target.value)}/></label>
-        <details><summary aria-label="Notifications"><Icon asset="profile-Notifications"/></summary><p>No notifications.</p></details>
+        <details><summary aria-label="Notifications"><Icon asset="profile-NotificationsEmpty"/></summary><p>No notifications.</p></details>
         <strong>{values.name}</strong>
       </div>
       <header className="profile-hero" style={{ '--profile-banner': `url("${appPath('/design/profile-BannerArtwork.png')}")` }}>
@@ -51,7 +61,8 @@ export function ProfileOverview({ values, completeness, move }) {
             <span className="profile-section-icon"><Icon asset={icon === 'UserRound' ? 'home-mobile-LucideUserRound' : 'home-mobile-Lucide' + icon}/></span>
             <span className="profile-section-text"><strong>{name}</strong>
               <small className="desktop">{explanation}</small>
-              <small className="mobile">{name === 'Blood Type' ? values.blood || 'Unknown' : mobileCopy}</small>
+              {summaries[name] && (text => <em className="profile-section-value" data-empty={text === 'Not recorded' || undefined}>{text}</em>)(summaries[name](values))}
+              {!summaries[name] && <small className="mobile">{mobileCopy}</small>}
               <span>View &amp; Edit →</span>
             </span>
             <Icon asset={index === 1 ? 'home-ChevronRight1' : 'home-mobile-LucideChevronRight'}/>
@@ -124,7 +135,7 @@ export function AccountSettings({ user, name, move, signOut, onSave }) {
           <h2>{tab}</h2>
           {tab === 'Security' && <><a href={appPath('/forgot-password')}>Reset password</a><button type="button" onClick={signOut}>Log out</button></>}
           {tab === 'Privacy & Access' && <button type="button" onClick={() => move(13)}>Manage emergency visibility</button>}
-          {tab === 'Preferences' && <p>Preferences are unavailable in this demo.</p>}
+          {tab === 'Preferences' && <p>There are no preferences to set yet. Language and notification options are not available in this release.</p>}
         </div>}
       </div>
     </div>
