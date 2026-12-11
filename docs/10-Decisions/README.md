@@ -14,3 +14,7 @@ The owner directed use of a Random Forest and the UCI Heart Disease data. The lo
 | Hosting | Select Railway or Render during deployment planning | Measured latency and operational requirements |
 
 EGM bootstrap, brainstorm, draft, review, resolve, lite and drift-report are available. Figma connector and hallmark are available. No taste-skill appeared in the catalog. Use the approved design and responsive visual checks for that role. Independent EGM design review remains a later activity.
+
+## Autonomous execution and dual-agent orchestration · 2026-12-11
+
+The owner instructed the Master Brain directly in the Claude session to save the Autonomous Execution & Approval Policy as a permanent project rule. The instruction says the policy supersedes earlier manual-approval rules for verified commits, pushes to approved feature branches and PR creation. Merges, deployments, production changes, security/privacy/consent rules, medical logic or core architecture, Figma edits, new phases, destructive operations and paid or expanded permissions still require explicit owner approval. The owner also approved Claude as Master Brain and Codex as primary execution engineer, coordinated through the local `medlink-orchestrator` MCP bridge, with Sleep Mode. Policy: `docs/WORKFLOW.md`. Independent review (Sub-Brain 04, Opus): CHANGES REQUIRED, then APPROVED after fixes (28/28 orchestrator tests). Real Codex execute and resume are unverified because the Codex usage limit was reached; re-run `tools/orchestrator/smoke-real-codex.mjs` after it resets.
