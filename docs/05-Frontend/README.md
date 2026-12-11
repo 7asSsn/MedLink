@@ -244,3 +244,15 @@ Manage Visibility (`/account?view=visibility`) and Emergency Profile Preview (`/
 ## Phase 3 Emergency Medical ID
 
 Implemented in `frontend/src/medical-id.jsx` from Figma nodes 9006:21338 (desktop), 9059:39317 (mobile) and 9006:15236 (unavailable). Justified deviations: no patient photo (not in the allowlist); no AI risk card (assessment never public); name shown only if shared; one call button per shared contact; responder note card; "Demo" wording removed; blood type as a compact row on phones and a stretched tile on desktop; language switch added. Details: [session log](../11-Session-Logs/README.md).
+
+## Phase 4 NFC and Emergency screen · 2026-12-11
+
+Implemented in `frontend/src/nfc-screen.jsx` and `nfc-screen.css`, with logic in `frontend/src/nfc.js`. Figma nodes: 9006:10008 (NFC & Emergency), 9006:20964, 9006:21016, 9006:21062 and 9006:21108 (NFC setup steps), 9006:10263, 9006:10633 and 9006:10671.
+
+Deviations from the frames, with reasons:
+- Inline cards instead of separate setup screens, so the owner sees status and next action on one page.
+- Two-column layout, as implemented. Mobile layout was checked in phone-sized browsers only.
+- "Link matches" instead of "Verified" for the post-scan check. A scan proves only that the tag holds the same URL, not that the reader is the patient.
+- QR fallback hidden by default behind "Show QR code" (owner decision 2026-12-11).
+
+Copy and link: the link is masked by default; Copy confirms only after the clipboard succeeds. No write, scan, revoke or replace outcome is shown before server acknowledgement. Verified in simulation and phone-sized browsers only; physical card testing is pending hardware. See the [NFC lifecycle](../08-NFC/README.md) and the [testing record](../09-Testing/README.md).

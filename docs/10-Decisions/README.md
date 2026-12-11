@@ -40,3 +40,9 @@ EGM bootstrap, brainstorm, draft, review, resolve, lite and drift-report are ava
 
 - Owner decided to keep the 21 Figma SVG exports (~65 MB, largest ~24 MB) as normal Git files, without Git LFS. They are under GitHub limits and not used by build/CI; avoid committing fresh full re-exports.
 - Recommendation (pending owner action): make `docs/PRD.md` canonical, fold in the root PRD's confidence-interval (61.6–83.2%) and CV (62.4% vs LR 69.0%) figures, and replace root `PRD.md` with a pointer.
+
+## Phase 4 NFC management decisions · 2026-12-11
+
+1. **QR fallback approved.** Owner approved a QR code as a fallback to the NFC link. This supersedes the PRD out-of-scope item "QR" and the [NFC README](../08-NFC/README.md) line "there is no QR code" (2026-12-10 Phase 0 decision). The security model is unchanged: the QR encodes the same bearer URL, so anyone who sees the QR can open the profile. The UI warns about this and the QR stays hidden by default. Recorded in [PRD](../PRD.md) (out-of-scope line and NFC-01 note).
+2. **Physical NFC pending hardware.** The owner has no physical NFC card. Physical writing and scanning are PENDING HARDWARE VERIFICATION. Phase 4 software was verified with emulators, simulated Web NFC and the emergency URL opened directly in phone-sized browsers. No physical tap result is claimed. Owner runs [PHYSICAL-CARD-TEST-CHECKLIST.md](../08-NFC/PHYSICAL-CARD-TEST-CHECKLIST.md) when a card is available; setup is in [STAGING-AND-CARD-GUIDE.md](../08-NFC/STAGING-AND-CARD-GUIDE.md).
+3. **Hosted staging needs approval.** Hosted staging or external Firebase use is NOT approved and has not been done. Local LAN staging (`scripts/staging-lan.sh`, `frontend/vite.staging.config.js`) was added instead, with emulators behind a dev-only same-origin proxy. Anyone on the same Wi-Fi can reach staging data, so use trusted networks and synthetic data only.

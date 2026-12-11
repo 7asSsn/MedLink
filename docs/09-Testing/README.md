@@ -13,3 +13,23 @@ For NFR-01 measure navigation start to complete visible required data, using rec
 - Round 3 (Opus): CHANGES REQUIRED (High: Firestore reads include this browser's pending writes, so Check status could falsely claim "link is off" or "saved"). Resolved by never claiming an outcome while a write is unacknowledged. Final verdict APPROVED, with one Low wording note applied.
 - Evidence: `visibility.spec.js` 15 passed; full suite 42 passed, 3 skipped (Pages tests, run separately: 5 passed); stress run `emergency` and `visibility` with `--repeat-each=2`: 58 passed; builds pass.
 - Known flake: one unexplained failure of `emergency.spec.js:199` during an implementer's overlapping full-suite runs. The error was not captured and it did not reproduce in 8/8 isolated repeats or the 58-test stress run. Reviewer judged it non-blocking; consider a dedicated test timeout.
+
+## Phase 4 NFC evidence · 2026-12-11
+
+Simulated and physical evidence are reported separately. Only the simulated rows below were run.
+
+**Simulated or emulator (run):**
+- Full Playwright suite: 83 passed, 4 skipped (Pages-QA only), 0 failed. `nfc.spec.js` has 18 tests, all with simulated hardware (simulated Web NFC, emulators, synthetic data).
+- QR decodes to the same URL (`jsqr` 1.4.0, dev dependency).
+- `npm run build` and the Pages build passed.
+- LAN staging journey (Chrome device emulation for Pixel 7 patient and iPhone 15 and Pixel 7 responders; not real Safari): blood-type-only sharing shows only blood type; allergies added appear on the same URL; replacement makes the old URL show "Emergency profile unavailable" while the new one works; stop sharing makes the URL unavailable; no token in console.
+- Pages preview: medical-id Pages test passes. Three `pages-preview.spec` tests fail identically on the Phase 3 baseline because local setup needs an emulator-wired Pages build. Recorded as an environment issue, not as passing. The NFC Pages preview state was not opened in a browser.
+
+**Physical (NOT run, pending hardware verification):**
+- Writing and scanning a real NTAG213/215/216 card: 0 tests. Owner has no card yet. See [PHYSICAL-CARD-TEST-CHECKLIST.md](../08-NFC/PHYSICAL-CARD-TEST-CHECKLIST.md).
+- Real iOS Safari and Android Chrome devices (NFR-06): not tested.
+- HTTPS deployment for card writing: not done (approval required).
+
+**Independent review (Sub-Brain 04, Opus):** round 1 CHANGES REQUIRED (4 Medium: scan not stopped after read; write and scan shared one abort controller; staging doc understated LAN exposure; QR shown while link masked; plus Lows). All fixed. Re-review: APPROVED (Low, non-blocking: no automated test for the failed re-read path after replace or stop; NFC Pages preview state to be opened in a browser before the next Pages deploy).
+
+**Open:** the post-failed-reread state has no automated test; Arabic wording needs native review.
