@@ -240,3 +240,7 @@ Manage Visibility (`/account?view=visibility`) and Emergency Profile Preview (`/
 - Stalled-write recovery panel after 45 s: Check status reports only reachability and "not confirmed yet", never an outcome; Reload page is offered. Leave-page guard uses beforeunload and an in-app dialog. Dialogs are centred.
 - Preview badge copy is split into six truthful states. Off switch contrast fixed to 3.59:1.
 - Not fixed, recorded for follow-up: global title-case heading rule; star-border animation on every button; dashboard and patient pages use local colours instead of tokens; sidebar "NFC & Emergency" wraps at 768–1024 px; card radii vary 20/24/30 px; Tailwind reset removes native dialog centring app-wide.
+
+## Phase 3 Emergency Medical ID
+
+Implemented in `frontend/src/medical-id.jsx` from Figma nodes 9006:21338 (desktop), 9059:39317 (mobile) and 9006:15236 (unavailable). Justified deviations: no patient photo (not in the allowlist); no AI risk card (assessment never public); name shown only if shared; one call button per shared contact; responder note card; "Demo" wording removed; blood type as a compact row on phones and a stretched tile on desktop; language switch added. Details: [session log](../11-Session-Logs/README.md).
