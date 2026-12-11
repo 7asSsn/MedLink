@@ -1,13 +1,13 @@
 import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, setDoc } from 'firebase/firestore';
 import { connectStorageEmulator, deleteObject, getBlob, getMetadata, getStorage, listAll, ref, uploadBytes } from 'firebase/storage';
-import { pagesPreview, firebaseApp, useEmulators } from './auth';
+import { pagesPreview, firebaseApp, useEmulators, emulatorHost, emulatorPort } from './auth';
 import { readPreviewProfile, savePreviewProfile } from './preview-profile';
 
 export const db = !pagesPreview && firebaseApp ? getFirestore(firebaseApp) : null;
 const storage = !pagesPreview && firebaseApp ? getStorage(firebaseApp) : null;
 if (useEmulators && !pagesPreview) {
-  connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  connectStorageEmulator(storage, '127.0.0.1', 9199);
+  connectFirestoreEmulator(db, emulatorHost, emulatorPort(8080));
+  connectStorageEmulator(storage, emulatorHost, emulatorPort(9199));
 }
 
 const patient = uid => doc(db, 'patients', uid);

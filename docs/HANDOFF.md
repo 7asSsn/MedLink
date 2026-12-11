@@ -1,5 +1,7 @@
 # Next session
 
+**Current phase · 2026-12-11:** Phase 4 NFC Management and Integration (`feat/p4-nfc-management`, from `main` `cd2caa6`). Built and verified in simulation only; physical card testing is PENDING HARDWARE VERIFICATION. Next: owner reviews the Phase 4 PR (no merge without approval), then runs [PHYSICAL-CARD-TEST-CHECKLIST.md](08-NFC/PHYSICAL-CARD-TEST-CHECKLIST.md) when a card is available. Sub-Brain 04 re-review: APPROVED. Phase 5 needs owner approval. Hosted staging and HTTPS deployment for card writing need approval. PR #4 stays open until the Codex usage limit resets (after 2026-12-12 22:50).
+
 Review [current status](STATUS.md), the [drift report](2026-12-07_DRIFT_REPORT.md) and the [roadmap](../PLANS.md). The active implementation is in `frontend/`.
 
 The next milestone is to verify email confirmation through a real test mailbox and exercise the full setup flow. The profile-persistence design must cover owner isolation and resume after reload before the dashboard is treated as a saved profile. See [Firebase data ownership](06-Firebase/README.md) and [the design inventory](05-Frontend/README.md).
@@ -84,3 +86,5 @@ Next: owner review and approval to commit and push, then a stacked PR into `feat
 3. Before any real Firebase use, deploy and test the Phase 1 rules against a real project (max-size test), with owner approval.
 
 **2026-12-11 · Phase 3 implemented (uncommitted, `feat/p3-emergency-medical-id`):** public Emergency Medical ID at `/e/#<token>`, with lazy-loaded `medical-id.jsx`, `medical-id.css` and `medical-id-text.js`, and noindex plus strict-origin referrer metas on `/e/` only (`pages.yml`). Renders only `readEmergencyProfile` fields; Phase 1 contract unchanged. Emulator tests: `medical-id.spec.js` 24 passed; full suite 66 passed, 4 skipped; both builds OK; local render about 0.15 s. Sub-Brain 04 review (Opus): CHANGES REQUIRED, fixed; final verdict APPROVED. Open: the route still bundles Firebase Auth and Storage (about 194 KB gzipped) and signed-in browsers send credentials on the anonymous read; NFR-01 on real networks and NFR-06 on iOS Safari and Android Chrome untested; Arabic wording needs native review. Next: owner review of the Phase 3 PR; Phase 4 needs owner approval. Details: [STATUS](STATUS.md).
+
+**2026-12-11 · Phase 4 NFC Management:** built on `feat/p4-nfc-management` (PR open, not merged). Simulated verification only: 83 passed, 4 skipped, 0 failed; no physical card tested. Owner decisions: QR fallback approved; physical NFC pending hardware; hosted staging not approved (local LAN staging used). Sub-Brain 04 re-review APPROVED. Details: [STATUS](STATUS.md), [session log](11-Session-Logs/README.md), [decisions](10-Decisions/README.md).

@@ -59,6 +59,7 @@ async function openVisibility(page, owner) {
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
   await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /NFC & Emergency/ }).click();
+  await page.getByRole('button', { name: /^(Open )?Manage visibility$/i }).click();
   await expect(page.getByRole('heading', { name: 'Manage Visibility', exact: true })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Blood type', exact: true })).toBeVisible();
 }
@@ -145,7 +146,7 @@ test('publish, draft vs live preview, field removal and stop sharing', async ({ 
   await expect(page.locator('.ev-preview-card')).toContainText('Currently published');
   await page.getByRole('button', { name: 'Your changes', exact: true }).click();
   await expect(page.locator('.ev-preview-card')).toContainText('Unsaved changes');
-  await page.getByRole('button', { name: 'Manage visibility', exact: true }).click();
+  await page.getByRole('button', { name: /^(Open )?Manage visibility$/i }).click();
   await expect(sw(page, 'Current medications')).toHaveAttribute('aria-checked', 'true');
 
   // Save the change: medications added, blood type removed from the public document.
@@ -240,6 +241,7 @@ const writeChannel = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Write
 
 async function openFromNav(page) {
   await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /NFC & Emergency/ }).click();
+  await page.getByRole('button', { name: /^(Open )?Manage visibility$/i }).click();
   await expect(page.getByRole('switch', { name: 'Blood type', exact: true })).toBeVisible();
 }
 
@@ -436,14 +438,15 @@ test('leaving with unsaved changes asks first; leaving without changes does not'
   await openVisibility(page, owner);
   expect(await beforeUnloadBlocked(page)).toBe(false);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  // Back from Manage Visibility returns to the NFC & Emergency hub (Phase 4).
+  await expect(page.getByRole('heading', { name: 'NFC & Emergency', level: 1 })).toBeVisible();
   await openFromNav(page);
   await sw(page, 'Blood type').click();
   expect(await beforeUnloadBlocked(page)).toBe(true);
   // Moving to the preview keeps the draft and is not a "leave".
   await page.getByRole('button', { name: 'Preview Emergency Profile', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Emergency Profile Preview', level: 1 })).toBeVisible();
-  await page.getByRole('button', { name: 'Manage visibility', exact: true }).click();
+  await page.getByRole('button', { name: /^(Open )?Manage visibility$/i }).click();
   const back = page.getByRole('button', { name: 'Back', exact: true });
   await back.click();
   const dialog = page.getByRole('dialog', { name: 'Leave without saving?' });

@@ -241,3 +241,16 @@ Branch `feat/p2-visibility-preview`, cut from the PR #2 tip `7d24e3c`. Uncommitt
 - Five Sub-Brain agent definitions created in `.claude/agents/`: medlink-design-frontend (sonnet, medium), medlink-architecture-backend (sonnet, medium), medlink-ai-ml (sonnet, medium), medlink-review-qa (sonnet, high, read-only tools), medlink-knowledge-docs (haiku, low).
 - Concise `CLAUDE.md` added as the Master Brain index with model-routing rules. Opus reviews were invoked via per-call model override.
 - Design rules recorded in the [design system](04-Design-System/README.md). Next: owner approval to commit and open a stacked PR.
+
+## 2026-12-11 · Phase 4 NFC Management and Integration
+
+Owner approved Phase 4 today. Branch `feat/p4-nfc-management` from `main` `cd2caa6` (Phase 3 merged as PR #6; Pages preview redeployed and verified: `/e/` serves noindex, strict-origin referrer and the preview-only notice, with no Firebase calls).
+
+- **Built:** `frontend/src/nfc-screen.jsx`, `nfc-screen.css`, `nfc.js` (pure module); dashboard card opens the screen; `scripts/staging-lan.sh`, `frontend/vite.staging.config.js`; `VITE_EMULATOR_PROXY` in `auth.js` and `patient-data.js` (dev only); NFC guides in `docs/08-NFC`. Dependencies: `qrcode-generator` 2.0.4, `jsqr` 1.4.0 (dev).
+- **Frozen:** Phase 1 contract (`emergency-data.js`, `firestore.rules`, `storage.rules`) and Phase 3 medical-id files unchanged.
+- **Owner decisions:** QR fallback approved; physical NFC pending hardware (no card yet); hosted staging not approved, local LAN staging used. See [decisions](10-Decisions/README.md).
+- **Tests run:** full Playwright suite 83 passed, 4 skipped (Pages-QA only), 0 failed. `nfc.spec.js` 18 tests, all simulated hardware; real hardware tests 0. `npm run build` and Pages build passed. LAN staging journey in Chrome device emulation (not real Safari) passed. Three `pages-preview.spec` tests fail identically on the Phase 3 baseline (needs emulator-wired Pages build; not a regression). NFC Pages preview not opened in a browser.
+- **Review:** Sub-Brain 04 (Opus) CHANGES REQUIRED (4 Medium, Lows); all fixed. Re-review APPROVED.
+- **Usage:** Sub-Brain 01 Sonnet (~490k tokens, build and fixes); Sub-Brain 04 Opus (~89k, first review); Sub-Brain 05 Haiku (this docs pass). Codex unavailable (usage limit).
+- **Open:** physical card checklist (owner); real iOS Safari and Android devices (NFR-06); HTTPS deployment for card writing (approval); dev-only write allowance in DEV builds; bundle still includes Firebase Auth and Storage on `/e`; Arabic review; no automated test for the post-failed-reread state.
+- **Next:** owner reviews the Phase 4 PR (no merge without approval); owner runs the physical checklist when a card is available. Phase 5 not started (needs approval). PR #4 stays open until the Codex usage limit resets (after 2026-12-12 22:50).
