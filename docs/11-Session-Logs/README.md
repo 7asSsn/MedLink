@@ -254,3 +254,18 @@ Owner approved Phase 4 today. Branch `feat/p4-nfc-management` from `main` `cd2ca
 - **Usage:** Sub-Brain 01 Sonnet (~490k tokens, build and fixes); Sub-Brain 04 Opus (~89k, first review); Sub-Brain 05 Haiku (this docs pass). Codex unavailable (usage limit).
 - **Open:** physical card checklist (owner); real iOS Safari and Android devices (NFR-06); HTTPS deployment for card writing (approval); dev-only write allowance in DEV builds; bundle still includes Firebase Auth and Storage on `/e`; Arabic review; no automated test for the post-failed-reread state.
 - **Next:** owner reviews the Phase 4 PR (no merge without approval); owner runs the physical checklist when a card is available. Phase 5 not started (needs approval). PR #4 stays open until the Codex usage limit resets (after 2026-12-12 22:50).
+
+## 2026-12-11 · Product-quality audit
+
+- **Work:**
+  - Main Brain: diagnosis, medication source research, AGENTS.md principles, backlog.
+  - Sub-Brain 01 (Sonnet): Blood Type & Conditions rebuild, full walkthrough and P1/P2 fixes.
+  - Sub-Brain 04 (Opus): review, CHANGES REQUIRED (4 Medium, 8 Low), all fixed, then APPROVED with 3 Low follow-ups (one fixed, two in BL-11).
+- **Changed:** `blood-conditions.jsx`, `conditions.js`, `workflow.jsx/.css`, `emergency-mapping.js`, `emergency-visibility.jsx`, `patient-pages.jsx/.css`, `dashboard.jsx/.css`, `main.jsx`, `styles.css`, specs, and docs (AGENTS.md, MEDICATION-CATALOG, BACKLOG, PRODUCT-AUDIT, STATUS, HANDOFF, decisions).
+- **Tests actually run:**
+  - Full suite: 93 passed, 4 skipped, 0 failed.
+  - Changed specs after the final wording fix: 36 passed.
+  - Pages-mode QA: 3 passed (run by Sub-Brain 01).
+  - Both builds pass.
+- **Not verified:** a real screen reader; Arabic in the patient app (none exists); OCR and AI result states were not re-walked (unchanged, covered by existing specs).
+- **Next:** owner PR review; medication catalog decisions D1 and D2.
