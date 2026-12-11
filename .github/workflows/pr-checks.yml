@@ -3,7 +3,7 @@ name: PR checks
 on:
   pull_request:
     # Stacked phase PRs target the stabilization branch until PR #1 is merged.
-    branches: [main, chore/medlink-stabilization]
+    branches: [main, chore/medlink-stabilization, 'feat/**']
   workflow_dispatch:
 
 permissions:

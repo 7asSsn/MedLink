@@ -220,3 +220,24 @@ Branch `feat/p1-emergency-contract`, cut from the verified PR #1 tip `4a21485`.
   - Pages-mode suite: 5 passed.
   - Audit found 0 vulnerabilities, and the UCI hash check and the model holdout reproduction (45/61) passed.
 - Nothing deployed to Firebase. Phase 2 not started.
+
+## 2026-12-10 · Phase 2 Manage Visibility and Emergency Profile Preview
+
+Branch `feat/p2-visibility-preview`, cut from the PR #2 tip `7d24e3c`. Uncommitted.
+
+- **Phase 1 gate:** the independent reviewer approved the consent version pin and withdraw-first ordering. The 3 skipped tests are `pages-preview.spec.js` (need `MEDLINK_PAGES_QA_URL`); they passed in the Pages-mode run (CI `48640529467`: 5 passed).
+- **Changed files:** new `frontend/src/emergency-mapping.js`, `emergency-visibility.jsx`, `emergency-visibility.css` and `frontend/tests/visibility.spec.js`. Small edits to `workflow.jsx` (views 13 and 14), `dashboard.jsx` (NFC & Emergency nav and Preview button) and `patient-pages.jsx` (Manage Visibility and Privacy & Access links). Rules and `emergency-data.js` are unchanged.
+- **Behaviour:** sharing and every field off by default. Consent is required and explains the bearer link. Full name and Note for responders are separate toggles. Stop sharing asks for confirmation and revokes immediately. The preview separates "Your changes" from "Published", which is read only through `readEmergencyProfile`. Over-limit or invalid groups are blocked with a reason, never truncated. An out-of-date notice appears after Medical Profile changes. Writes lock the UI until they settle. Loading, empty, error (fixed messages, Retry), saving and success states are covered. The Pages preview shows an unavailable notice.
+- **Figma deviations (requirements win):** no AI Heart Risk row; switches off by default; added Full name, Note, consent and Stop sharing; draft/published switch; "Show published Medical ID" replaces "Open Patient Medical ID" (responder page is Phase 3); the mobile Manage screen hides the inline preview; IBM Plex kept instead of Inter.
+- **Tests (emulators, synthetic data):** `visibility.spec.js` 11 passed. Full suite: 38 passed, 3 skipped. Pages-mode: 5 passed. Both builds and `git diff --check` passed.
+- **Independent review:** first CHANGES REQUIRED. Findings: 1 High (Save re-enabled while a timed-out write was still running; Phase 1 rules already prevented an orphaned live token), 2 Medium (success after a failed reload; a "published" badge over an unreadable profile) and 2 Low. All were fixed with tests, and the re-review returned APPROVED.
+- **Unresolved:** (Medium, accepted) a write that never settles keeps controls locked until reload. The failed-save test covers the read-failure path; the slow-save test covers write delay. "Other" condition has no description, so Chronic conditions cannot be shared with it. No automatic republishing. Responder page and NFC tag management are later phases.
+- **Next:** owner approval to commit and push, then a stacked PR into `feat/p1-emergency-contract`.
+
+## 2026-12-10 · Phase 2 design pass and agent team
+
+- Phase 2 design pass complete and independently APPROVED after three review rounds (see [testing review log](09-Testing/README.md)). Changed code files: `frontend/src/emergency-visibility.jsx`, `emergency-visibility.css`, `frontend/tests/visibility.spec.js`, plus the earlier Phase 2 files. Still uncommitted on `feat/p2-visibility-preview`.
+- Evidence: `visibility.spec.js` 15 passed; full suite 42 passed, 3 skipped; Pages tests 5 passed when run separately; stress run 58 passed; builds pass. Known unexplained flake at `emergency.spec.js:199`, not reproduced.
+- Five Sub-Brain agent definitions created in `.claude/agents/`: medlink-design-frontend (sonnet, medium), medlink-architecture-backend (sonnet, medium), medlink-ai-ml (sonnet, medium), medlink-review-qa (sonnet, high, read-only tools), medlink-knowledge-docs (haiku, low).
+- Concise `CLAUDE.md` added as the Master Brain index with model-routing rules. Opus reviews were invoked via per-call model override.
+- Design rules recorded in the [design system](04-Design-System/README.md). Next: owner approval to commit and open a stacked PR.

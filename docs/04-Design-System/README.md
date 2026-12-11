@@ -107,3 +107,14 @@
 | size/control | Value = 44 |
 | size/touch | Value = 48 |
 | size/icon | Value = 24 |
+
+## Product design working rules · 2026-12-10
+
+- Figma "Medlink-Final" is the foundation, not the ceiling. Improve layout, hierarchy, components and states when that is demonstrably better, and record significant deviations with rationale.
+- Keep one cohesive design system: reuse tokens and components, and let the strongest existing pattern win. Avoid template-like UI, excessive cards, gradients, clutter and motion.
+- Always distinguish private, unsaved, published, outdated and unavailable information.
+- Never weaken security, privacy, consent, medical accuracy or accessibility.
+- No changes to medical logic, AI behavior, backend contracts, auth or sharing permissions without approval.
+- Mandatory visual QA before a phase is complete: real browser; widths 320, 402, 768, 1024 and 1440 px; reduced and normal motion; keyboard; contrast, including WCAG 1.4.11 non-text at 3:1 or higher; loading, empty, error, saving and success states; screenshots.
+- Independent design and engineering review returns APPROVED, CHANGES REQUIRED or BLOCKED. Passing tests are not sufficient.
+- Phase 2 emergency screens use design-system tokens: text #132d50 and #4e6688, action #0a62c6, subtle #e7f0fd, off-switch track #73869f. They keep the owner-chosen IBM Plex font.

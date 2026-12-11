@@ -61,7 +61,7 @@ export function ProfileOverview({ values, completeness, move }) {
       <div className="profile-visibility">
         <Icon asset="profile-mobile-LucideShieldCheck"/>
         <span><strong>Your Emergency Profile</strong><small>Control which medical information is shared when your NFC tag is scanned in an emergency.</small></span>
-        <button type="button" onClick={() => setStatus('Emergency sharing is unavailable in this demo.')}>
+        <button type="button" onClick={() => move(13)}>
           <strong>Manage Visibility</strong><small>Choose what is shared</small><Icon asset="home-mobile-LucideChevronRight"/>
         </button>
       </div>
@@ -123,7 +123,7 @@ export function AccountSettings({ user, name, move, signOut, onSave }) {
         </form> : <div className="settings-content settings-other">
           <h2>{tab}</h2>
           {tab === 'Security' && <><a href={appPath('/forgot-password')}>Reset password</a><button type="button" onClick={signOut}>Log out</button></>}
-          {tab === 'Privacy & Access' && <p>Emergency sharing is unavailable in this demo.</p>}
+          {tab === 'Privacy & Access' && <button type="button" onClick={() => move(13)}>Manage emergency visibility</button>}
           {tab === 'Preferences' && <p>Preferences are unavailable in this demo.</p>}
         </div>}
       </div>

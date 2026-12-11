@@ -23,3 +23,15 @@ EGM bootstrap, brainstorm, draft, review, resolve, lite and drift-report are ava
 - Sharing and every optional field are disabled by default.
 - Phase 1 branches from the verified PR #1 tip (`feat/p1-emergency-contract`).
 - Firestore rules alone enforce the contract; no billing plan is assumed. The AI assessment is never part of the public projection.
+
+## Open decisions · Phase 2
+
+- Add an "Other condition" description field to onboarding, so Chronic conditions can be shared when "Other" is selected.
+- Decide whether Medical Profile saves republish the emergency profile automatically. Republishing is manual now, and the screen shows an out-of-date notice.
+- Add a reload or escape action (for example after about 60 seconds) for writes that never settle. Controls currently stay locked until the page reloads.
+
+## Team structure and model routing · 2026-12-10
+
+- Owner-approved policy: five Sub-Brain architecture and model-routing setup (see `CLAUDE.md`).
+- Knowledge areas map onto existing docs folders; no duplicate documentation is created.
+- Master Brain decision: while a write is unacknowledged, status checks never claim an outcome. Phase 1 module stays frozen this phase.

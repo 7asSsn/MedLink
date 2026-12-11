@@ -114,3 +114,12 @@ On `chore/medlink-stabilization` the full local emulator suite passed (13 passed
 Firestore rules and a data-access module now define the public emergency profile: separate public projection, hardcoded allowlist, default-off consent, 256-bit revocable tokens, immutable ownership tombstones and read-time re-validation. These are verified only against the local emulators: 14 dedicated tests plus the existing suites. There is no UI yet. The rules are not deployed to any Firebase project, and the work is uncommitted on `feat/p1-emergency-contract`.
 
 Phase 1 is published for review as [PR #2](https://github.com/7asSsn/MedLink/pull/2), stacked on PR #1 and not merged. GitHub CI run `48640529467` passed: 27 E2E passed, 3 skipped, and 5 Pages-mode tests passed.
+
+## Phase 2 Manage Visibility and Preview · 2026-12-10
+
+Phase 1 final gate: the independent reviewer approved the last two security fixes (consent version pinned to 1; withdraw-first ordering). The 3 skipped tests are `pages-preview.spec.js`, which need `MEDLINK_PAGES_QA_URL` and passed in the Pages-mode run (CI `48640529467`: 5 passed).
+Manage Visibility (`/account?view=visibility`) and Emergency Profile Preview (`/account?view=preview`) are implemented for desktop and mobile on the Phase 1 module only; rules and `emergency-data.js` are unchanged. Sharing and every field are off by default, with required consent, a Stop sharing confirmation and separate draft and published previews.
+Local emulators with synthetic data: `visibility.spec.js` 11 passed; full suite 38 passed and 3 Pages tests skipped; Pages-mode suite 5 passed. Both builds and `git diff --check` passed. Independent review: first CHANGES REQUIRED, then APPROVED after fixes.
+Open: writes that never settle keep controls locked until reload; Chronic conditions cannot be shared with "Other"; Medical Profile edits require manual republishing. The work is uncommitted on `feat/p2-visibility-preview`.
+
+**2026-12-10 · Phase 2 design pass:** complete and independently APPROVED (after three review rounds; see [testing review log](09-Testing/README.md)). Still uncommitted on `feat/p2-visibility-preview`. Next: owner approval to commit and open a stacked PR into `feat/p1-emergency-contract`. Phase 3 not started.

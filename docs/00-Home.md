@@ -13,3 +13,4 @@
 - [11-Session-Logs](11-Session-Logs/README.md)
 - [Current status](STATUS.md)
 - [Next session](HANDOFF.md)
+- [Agent team and model routing](../CLAUDE.md)

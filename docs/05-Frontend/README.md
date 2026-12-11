@@ -228,3 +228,15 @@ Build tokens and shared shells first, then each vertical slice with its data bou
 ### Desktop Home implementation reference
 
 Home / Latest Assessment (9006:11275) uses vertical Auto Layout and Inter. Its configured navigation includes Health (9006:11733), Medical Profile (9006:7272), NFC (9006:10008), Settings (9006:6869), emergency preview (9006:21338) and direct blood type, allergies, medications and contacts shortcuts. Resolve the destination by ID before assigning a browser route.
+
+### Phase 2 emergency visibility screens
+
+Manage Visibility (`/account?view=visibility`) and Emergency Profile Preview (`/account?view=preview`) are implemented in `frontend/src/emergency-visibility.jsx` from "Medlink-Final" nodes 9006:12484 and 9006:12627 (desktop) and 9059:38919 and 9059:39033 (mobile). Approved requirements override the frames: no AI Heart Risk row, switches off by default, added consent, Stop sharing and draft/published states, and IBM Plex instead of Inter. Details are in the [session log](../11-Session-Logs/README.md).
+
+## Phase 2 design pass · 2026-12-10
+
+- Status summary card at top: Sharing off / Sharing on with link active, field count and publish time / out of date / unavailable / saving. Stop sharing moves into the status card, away from Save; feedback sits beside actions.
+- Shorter consent block with the checkbox first. "Kept private" card on Preview; sentence-case headings on these screens; single-column layouts at tablet 768 and 1024 px.
+- Stalled-write recovery panel after 45 s: Check status reports only reachability and "not confirmed yet", never an outcome; Reload page is offered. Leave-page guard uses beforeunload and an in-app dialog. Dialogs are centred.
+- Preview badge copy is split into six truthful states. Off switch contrast fixed to 3.59:1.
+- Not fixed, recorded for follow-up: global title-case heading rule; star-border animation on every button; dashboard and patient pages use local colours instead of tokens; sidebar "NFC & Emergency" wraps at 768–1024 px; card radii vary 20/24/30 px; Tailwind reset removes native dialog centring app-wide.
