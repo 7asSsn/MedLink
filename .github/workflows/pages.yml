@@ -44,10 +44,12 @@ jobs:
           : "${VITE_FIREBASE_APP_ID:?Set VITE_FIREBASE_APP_ID in GitHub Actions variables}"
           npm ci
           npm run build -- --mode pages --base "${PAGES_BASE_PATH%/}/"
-          for route in login register forgot-password account assessment; do
+          for route in login register forgot-password account assessment e; do
             mkdir -p "dist/$route"
             cp dist/index.html "dist/$route/index.html"
           done
+          # The responder page must never be indexed and must not leak its path onward.
+          sed -i 's#</head>#<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="strict-origin"></head>#' dist/e/index.html
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: frontend/dist

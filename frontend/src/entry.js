@@ -11,6 +11,9 @@ import { currentPath } from './paths';
 
 if (currentPath === '/') {
   import('./landing.jsx');
+} else if (currentPath === '/e') {
+  // Public responder page: lazily loaded, never pulls in the authenticated app bundle.
+  import('./medical-id.jsx');
 } else {
   import('./main.jsx');
 }
