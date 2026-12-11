@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { appPath } from './paths';
+import { pagesPreview } from './auth';
+import { readProfile } from './patient-data';
 import './dashboard.css';
 
 const navItems = [
   ['Home', 'Home', 'House', 'LucideHouse', 9],
   ['AI Assessment', 'AI', 'Heart', 'LucideHeartPulse1', '/assessment'],
   ['Medical Profile', 'Profile', 'UserRound', 'LucideUserRound', 12],
-  ['NFC & Emergency', 'NFC', 'Nfc', 'LucideNfc1', 13],
+  ['NFC & Emergency', 'NFC', 'Nfc', 'LucideNfc1', 15],
   ['Settings', 'Settings', 'Settings', 'LucideSettings', 11],
 ];
 
@@ -46,11 +48,22 @@ export function DashboardNav({ active, move }) {
   </aside>;
 }
 
-export function Dashboard({ name, shortcuts, latest, completeness, move, signOut, onRemoveAssessment }) {
+export function Dashboard({ uid, name, shortcuts, latest, completeness, move, signOut, onRemoveAssessment }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [removing, setRemoving] = useState(false);
   const search = useRef(null);
+  // Private sharing state only (not a public read): never claims a card is linked or the link works.
+  const [link, setLink] = useState(pagesPreview ? 'preview' : 'checking');
+  useEffect(() => {
+    if (pagesPreview) return undefined;
+    let active = true;
+    readProfile(uid).then(data => { if (active) setLink(data?.sharing?.consent && data.sharing.token ? 'on' : 'off'); })
+      .catch(() => { if (active) setLink('unknown'); });
+    return () => { active = false; };
+  }, [uid]);
+  const linkText = { on: 'Sharing on', off: 'Sharing off', checking: 'Checking sharing…',
+    unknown: 'Sharing status unavailable', preview: 'Preview only' }[link];
   const normalized = query.trim().toLowerCase();
   const matches = shortcuts.filter(([label]) => label.toLowerCase().includes(normalized));
   const cards = normalized ? matches : shortcuts.slice(0, 4);
@@ -119,14 +132,14 @@ export function Dashboard({ name, shortcuts, latest, completeness, move, signOut
         </section>
         <section className="dashboard-emergency">
           <Art name="NfcTagArtwork" extension="png" className="emergency-art"/>
-          <p className="emergency-connection"><Art name="Nfc1"/>NFC card unavailable</p>
+          <p className="emergency-connection"><Art name="Nfc1"/>{linkText}</p>
           <h2><Art name="Nfc" mobileName="LucideNfc"/>Emergency Medical ID</h2>
           <p>Review what your NFC tag opens.</p>
           <div className="emergency-footer">
             <div className="emergency-patient"><span className="dashboard-avatar">{initials}</span><div>{fullName}<small>{blood}</small></div></div>
             <div className="emergency-actions">
               <button type="button" onClick={() => move(14)}><Art name="Nfc" mobileName="LucideEye"/>Preview Emergency Profile</button>
-              <button type="button" onClick={() => setStatus('NFC is unavailable in this demo.')}>Manage NFC Tag</button>
+              <button type="button" onClick={() => move(15)}>Manage NFC Tag</button>
             </div>
           </div>
         </section>

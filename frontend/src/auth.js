@@ -6,13 +6,18 @@ import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, createUserWit
 const env = import.meta.env;
 export const pagesPreview = env.MODE === 'pages';
 export const useEmulators = env.DEV && env.VITE_FIREBASE_EMULATORS === 'true';
+// LAN staging (scripts/staging-lan.sh): emulator traffic goes through the Vite dev server's
+// same-origin proxy, so phones on the local network can use it while the emulators stay on 127.0.0.1.
+const viaProxy = useEmulators && env.VITE_EMULATOR_PROXY === 'true';
+export const emulatorHost = viaProxy ? location.hostname : '127.0.0.1';
+export const emulatorPort = port => viaProxy ? Number(location.port || (location.protocol === 'https:' ? 443 : 80)) : port;
 const config = useEmulators ? { apiKey: 'demo-key', projectId: 'demo-medlink',
   authDomain: 'demo-medlink.firebaseapp.com', storageBucket: 'demo-medlink.appspot.com', appId: 'demo-app' } : { apiKey: env.VITE_FIREBASE_API_KEY, authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: env.VITE_FIREBASE_PROJECT_ID, appId: env.VITE_FIREBASE_APP_ID,
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || (env.VITE_FIREBASE_PROJECT_ID + '.firebasestorage.app') };
 export const firebaseApp = Object.values(config).every(Boolean) ? initializeApp(config) : null;
 const auth = firebaseApp ? getAuth(firebaseApp) : null;
-if (useEmulators) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+if (useEmulators) connectAuthEmulator(auth, `${location.protocol === 'https:' && viaProxy ? 'https' : 'http'}://${emulatorHost}:${emulatorPort(9099)}`, { disableWarnings: true });
 export const initialVerificationFailed = user => sessionStorage.getItem('medlink-verification-send-failed') === user.uid;
 
 export async function authenticate(mode, fields) {

@@ -1,0 +1,86 @@
+/* NFC & Emergency management (Phase 4). Builds on the Phase 2 ev-* tokens and components
+   (emergency-visibility.css). Figma Medlink-Final 9006:10008 and the setup/test frames. */
+.nfc-screen { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.nfc-layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(300px, 5fr); gap: 20px; align-items: start; }
+.nfc-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.nfc-card p, .nfc-off p { margin: 0; }
+.nfc-card { gap: 14px; text-align: left; }
+.nfc-card h2, .nfc-off h2 { text-align: left; }
+.nfc-off { gap: 12px; align-items: flex-start; }
+.nfc-off p { color: var(--ev-text-2); line-height: 1.5; }
+.nfc-off h2 { margin: 0; }
+
+.nfc-url-row { min-width: 0; }
+.nfc-url { display: block; padding: 12px 14px; border: 1px solid var(--ev-border); border-radius: var(--ev-radius-sm); background: white;
+  color: var(--ev-text); font: 500 15px/1.5 ui-monospace, 'SFMono-Regular', Menlo, monospace; overflow-wrap: anywhere; word-break: break-all; user-select: text; }
+.nfc-url:focus-visible { outline: 3px solid var(--ev-info); outline-offset: 2px; }
+.nfc-actions { align-items: center; }
+.nfc-stack { flex-direction: column; align-items: stretch; }
+.nfc-live { min-height: 0; color: var(--ev-success); font-size: 14px; font-weight: 600; }
+.nfc-live:empty { display: none; }
+.nfc-bearer { color: var(--ev-text-2); font-size: 14px; line-height: 1.45; }
+.nfc-warn { padding: 12px 14px; border-radius: var(--ev-radius-sm); color: var(--ev-text); background: var(--ev-warning-bg); font-size: 14px; line-height: 1.45; }
+.nfc-pending { padding: 10px 14px; border-radius: var(--ev-radius-sm); color: var(--ev-text); background: var(--ev-info-bg); font-size: 14px; line-height: 1.45; }
+.nfc-dev { padding: 12px 14px; border-radius: var(--ev-radius-sm); color: var(--ev-warning); background: var(--ev-warning-bg); border: 1px solid #f0d9a6; font-size: 14px; line-height: 1.45; }
+
+.nfc-result { padding: 12px 14px; border-radius: var(--ev-radius-sm); font-size: 15px; line-height: 1.45; }
+.nfc-result--ok { color: var(--ev-success); background: var(--ev-success-bg); }
+.nfc-result--bad { color: var(--ev-danger); background: var(--ev-danger-bg); }
+.nfc-wait { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 16px; padding: 16px; border-radius: var(--ev-radius-sm); background: var(--ev-info-bg); }
+.nfc-wait p { color: var(--ev-text); line-height: 1.45; }
+.nfc-wait button { grid-column: 1 / -1; justify-self: start; }
+.nfc-pulse { width: 18px; height: 18px; border-radius: 50%; background: var(--ev-info); animation: nfc-pulse 1.4s ease-in-out infinite; }
+@keyframes nfc-pulse { 50% { transform: scale(1.35); opacity: .55; } }
+
+.nfc-details { border-top: 1px solid var(--ev-border); padding-top: 12px; }
+.nfc-details summary { display: flex; align-items: center; min-height: 44px; color: var(--ev-accent); font-weight: 600; cursor: pointer; }
+.nfc-details summary:focus-visible, .nfc-linkbtn:focus-visible { outline: 3px solid var(--ev-info); outline-offset: 2px; border-radius: 6px; }
+.nfc-manual { display: grid; gap: 12px; padding-top: 4px; }
+.nfc-manual ol, .nfc-steps { display: grid; gap: 8px; margin: 0; padding-left: 22px; line-height: 1.5; }
+.nfc-manual li, .nfc-steps li { display: list-item; list-style: decimal; }
+.nfc-linkbtn { padding: 0 2px; min-height: 24px; color: var(--ev-accent); font: inherit; font-weight: 600; text-decoration: underline; }
+.nfc-meta { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; padding-top: 4px; font-size: 15px; }
+.nfc-meta dt { color: var(--ev-text-2); } .nfc-meta dd { margin: 0; font-weight: 600; }
+.nfc-open { align-self: flex-start; text-decoration: none; }
+
+.nfc-notice { position: relative; display: grid; gap: 4px; padding: 14px 48px 14px 18px; border-radius: var(--ev-radius-sm); border: 1px solid var(--ev-border); background: white; color: var(--ev-text); line-height: 1.45; }
+.nfc-notice--success { background: var(--ev-success-bg); border-color: #b9e0c9; }
+.nfc-notice--warning { background: var(--ev-warning-bg); border-color: #f0d9a6; }
+.nfc-notice:focus-visible { outline: 3px solid var(--ev-info); outline-offset: 2px; }
+.nfc-dismiss { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border-radius: 50%; color: var(--ev-text); font-size: 24px; line-height: 1; }
+.nfc-dismiss:focus-visible { outline: 3px solid var(--ev-info); outline-offset: -3px; }
+.nfc-preview-note { color: var(--ev-text); }
+
+/* QR is always dark-on-white, whatever the theme. */
+.nfc-qr-frame { display: grid; place-items: center; padding: 12px; border: 1px solid var(--ev-border); border-radius: var(--ev-radius-sm); background: #fff; }
+.nfc-qr { display: block; width: min(100%, 260px); height: auto; aspect-ratio: 1; }
+.nfc-print-sheet { display: none; }
+
+.nfc-page :is(.ev-primary, .ev-secondary, .ev-danger, .ev-back, .nfc-open, .nfc-dismiss):focus-visible { outline: 3px solid var(--ev-info); outline-offset: 2px; }
+.nfc-page .ev-actions > button, .nfc-page .nfc-open { text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .nfc-pulse { animation: none; } }
+@media (max-width: 1100px) { .nfc-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .nfc-screen { gap: 14px; }
+  .nfc-off { padding: 16px; border: 1px solid var(--ev-border); border-radius: 16px; background: white; }
+  .nfc-card { padding: 16px; border: 1px solid var(--ev-border); border-radius: 16px; background: white; }
+  .nfc-actions { display: grid; }
+  .nfc-stack { display: grid; }
+  .nfc-open { align-self: stretch; }
+  .nfc-wait { grid-template-columns: minmax(0, 1fr); }
+  .nfc-wait .nfc-pulse { display: none; }
+  .nfc-wait button { justify-self: stretch; }
+}
+
+@media print {
+  @page { margin: 18mm; }
+  .nfc-page { background: white; display: block; }
+  .nfc-page .dashboard-nav, .nfc-page .nfc-screen, .nfc-page dialog { display: none !important; }
+  .nfc-page .ev-content { padding: 0; }
+  .nfc-print-sheet { display: grid; justify-items: center; gap: 12px; max-width: 110mm; margin: 0 auto; color: #000; text-align: center; font-size: 14pt; }
+  .nfc-print-sheet .nfc-qr { width: 90mm; }
+}
+
+.nfc-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nfc-url-row { position: relative; }

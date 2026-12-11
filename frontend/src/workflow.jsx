@@ -11,6 +11,7 @@ import { AccountSettings, ProfileOverview } from './patient-pages';
 import { ContactPhone, contactPhoneDisplay, normalizeContactPhone } from './contact-phone';
 import { SelectionMenu } from './selection-menu';
 import { EmergencyVisibility } from './emergency-visibility';
+import { NfcEmergency } from './nfc-screen';
 
 const steps = ['Personal Information', 'Emergency Contacts', 'Blood Type & Conditions', 'Allergies', 'Medications', 'Additional Information', 'Finish Setup'];
 const relationships = ['Parent', 'Spouse', 'Sibling', 'Child', 'Friend', 'Other'];
@@ -119,7 +120,7 @@ const descriptions = [
 function Setup({ user, saved }) {
   const initial = saved?.position ?? 0;
   const view = new URLSearchParams(location.search).get('view');
-  const destinations = { profile: 12, reports: 10, settings: 11, visibility: 13, preview: 14 };
+  const destinations = { profile: 12, reports: 10, settings: 11, visibility: 13, preview: 14, nfc: 15 };
   const [position, setPosition] = useState(view === 'reports' ? 10 : initial === 9 ? destinations[view] ?? 9 : initial);
   const [values, setValues] = useState(() => saved?.values ?? { name: pagesPreview ? '' : user.displayName ?? '' });
   const [latest, setLatest] = useState(saved?.assessment ?? null);
@@ -133,7 +134,7 @@ function Setup({ user, saved }) {
   }, []);
   const stepsByPosition = [0, 1, 2, 3, 4, 5, 5, 5, 6];
   const step = stepsByPosition[position];
-  const title = position === 13 ? 'Manage Visibility' : position === 14 ? 'Emergency Profile Preview' : position === 11 ? 'My Account' : position === 10 ? 'Medical Reports' : position === 5 ? 'Medical Reports, Labs & Scans' : position === 9 ? 'Home' : position === 8 ? 'Profile Setup Complete' : extra[position - 5] ?? steps[step];
+  const title = position === 15 ? 'NFC & Emergency' : position === 13 ? 'Manage Visibility' : position === 14 ? 'Emergency Profile Preview' : position === 11 ? 'My Account' : position === 10 ? 'Medical Reports' : position === 5 ? 'Medical Reports, Labs & Scans' : position === 9 ? 'Home' : position === 8 ? 'Profile Setup Complete' : extra[position - 5] ?? steps[step];
   const change = (key, value) => setValues(previous => ({ ...previous, [key]: value }));
   function removeSecondary() {
     setInvalidPhone(previous => previous === 'secondPhone' ? null : previous);
@@ -232,6 +233,7 @@ function Setup({ user, saved }) {
       setMessage('Could not confirm your changes were saved. Check the connection and try again.');
     } finally { setBusy(false); }
   }
+  if (position === 15) return <NfcEmergency user={user} move={move}/>;
   if (position === 13 || position === 14) return <EmergencyVisibility user={user} page={position === 14 ? 'preview' : 'manage'} move={move}/>;
   if (position === 12) return <ProfileOverview values={values} completeness={completeness} move={move}/>;
   if (position === 11) return <AccountSettings user={user} name={values.name} move={move} signOut={signOut}
@@ -240,7 +242,7 @@ function Setup({ user, saved }) {
       change('name', name);
       move(9);
     }}/>;
-  if (position === 9) return <Dashboard name={values.name} shortcuts={shortcuts} latest={latest} completeness={completeness}
+  if (position === 9) return <Dashboard uid={user.uid} name={values.name} shortcuts={shortcuts} latest={latest} completeness={completeness}
     move={move} signOut={signOut} onRemoveAssessment={async () => {
       await saveProfile(user.uid, { assessment: null });
       setLatest(null);

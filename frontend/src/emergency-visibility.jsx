@@ -97,7 +97,7 @@ function PhonePreview({ data, badge, badgeKind, emptyText }) {
 }
 
 /** Modal confirmation built on <dialog>: focus moves in, Escape cancels, focus returns. */
-function ConfirmDialog({ open, title, onCancel, returnFocus, locked, children, actions }) {
+export function ConfirmDialog({ open, title, onCancel, returnFocus, locked, children, actions }) {
   const node = useRef(null);
   const ids = useId();
   useEffect(() => {
@@ -113,7 +113,10 @@ function ConfirmDialog({ open, title, onCancel, returnFocus, locked, children, a
   }, [open]);
   return <dialog ref={node} className="ev-dialog" aria-labelledby={ids + 't'} aria-describedby={ids + 'd'}
     onCancel={event => { event.preventDefault(); if (!locked) onCancel(); }}
-    onClose={() => { if (open) onCancel(); }}>
+    onClose={() => {
+      // A modal that the browser closed while a write is pending (second Escape) is shown again.
+      if (open && locked) node.current?.showModal(); else if (open) onCancel();
+    }}>
     <h2 id={ids + 't'}>{title}</h2>
     <div id={ids + 'd'}>{children}</div>
     <div className="ev-actions">{actions}</div>
@@ -327,7 +330,7 @@ export function EmergencyVisibility({ user, page, move }) {
   const title = page === 'preview' ? 'Emergency Profile Preview' : 'Manage Visibility';
   const subtitle = page === 'preview' ? 'Review the information shown to people who open your emergency link.'
     : 'Choose what people can see when they open your emergency link.';
-  const back = () => go(page === 'preview' ? 13 : 9);
+  const back = () => go(page === 'preview' ? 13 : 15);
 
   // At-a-glance sharing state. Never claims "published" unless the public read succeeded.
   let summary = null;
