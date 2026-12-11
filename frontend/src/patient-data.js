@@ -3,7 +3,7 @@ import { connectStorageEmulator, deleteObject, getBlob, getMetadata, getStorage,
 import { pagesPreview, firebaseApp, useEmulators } from './auth';
 import { readPreviewProfile, savePreviewProfile } from './preview-profile';
 
-const db = !pagesPreview && firebaseApp ? getFirestore(firebaseApp) : null;
+export const db = !pagesPreview && firebaseApp ? getFirestore(firebaseApp) : null;
 const storage = !pagesPreview && firebaseApp ? getStorage(firebaseApp) : null;
 if (useEmulators && !pagesPreview) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080);

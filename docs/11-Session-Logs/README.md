@@ -194,3 +194,29 @@ Added `.github/workflows/pr-checks.yml` for pull requests to `main`. It installs
 The historical 77% figure is the earlier AutoGluon WeightedEnsemble_L2 (47/61) on a different, non-deduplicated split. See `git show 3839de6:ai-service/evaluation.json`. It is not directly comparable to the Random Forest's 73.8%. The VA 77.5% equals VA positive prevalence.
 
 Self-review only; no independent reviewer agent was used. No commit, push or deployment. Next: owner decision on committing and pushing the CI and test changes to PR #1, then confirm the first CI run.
+
+## 2026-12-10 · Phase 1 emergency data contract (no UI)
+
+Branch `feat/p1-emergency-contract`, cut from the verified PR #1 tip `4a21485`.
+
+- **Changed files:** `firestore.rules`; `frontend/src/patient-data.js` (exports `db`); new `frontend/src/emergency-data.js`; new `frontend/tests/emergency.spec.js`; docs `06-Firebase`, `08-NFC`, `10-Decisions`, STATUS and HANDOFF.
+- **Contract:** `patients/{uid}` holds `sharing` and the canonical `emergency` values. `emergencyOwners/{token}` is a private, immutable tombstone. `emergencyProfiles/{token}` is the public projection, readable only by exact `get` and only while the private record still publishes that token with consent and matching values. The field allowlist and enum values are hardcoded in the rules, and the consent version is pinned to 1.
+- **Architectural finding:** Firestore rules allow at most 1,000 expressions per request. A strictly validated maximum-size record cannot be validated in one request. Rules therefore validate only changed groups, and the client commits field groups in separate atomic steps: withdraw first, then additions, then the final sharing state. Each commit is consistent. The worst case (all 20 slots at maximum length) passes. All requirements are still enforced by rules alone.
+- **Tests (emulators, synthetic data only):**
+  - `emergency.spec.js`: 14 passed, stable over repeated runs.
+  - Full local suite: 27 passed, 3 Pages tests skipped by design.
+  - Pages-mode suite: 5/5 passed.
+  - Both builds and `npm audit` (0 vulnerabilities) passed.
+  - Mutation checks: weakening the read re-check, the hardcoded allowlist, token retirement or the consent rule each made the suite fail. Rules were restored afterwards.
+- **Independent review:** a separate code-reviewer agent first returned CHANGES REQUIRED (2 Medium, 3 Low). After fixes and a re-review it returned APPROVED with 2 Low items, and both were fixed. The final fixes were verified by tests, not re-reviewed.
+- **Not done:** no UI, no deployment, no commit, no PR, no merge.
+
+**Phase 1 publication · verified 2026-12-10:**
+- Committed `e9fccca` (code) and `cbef940` (docs) on `feat/p1-emergency-contract`.
+- Opened stacked [PR #2](https://github.com/7asSsn/MedLink/pull/2) into `chore/medlink-stabilization`. It is open and not merged.
+- `pr-checks.yml` previously ran only for PRs into `main`. It now also runs for the stabilization branch.
+- GitHub Actions run `48640529467` on `cbef940` succeeded:
+  - E2E against the Firebase emulators: 27 passed and 3 skipped, including all 14 `emergency.spec.js` tests.
+  - Pages-mode suite: 5 passed.
+  - Audit found 0 vulnerabilities, and the UCI hash check and the model holdout reproduction (45/61) passed.
+- Nothing deployed to Firebase. Phase 2 not started.
