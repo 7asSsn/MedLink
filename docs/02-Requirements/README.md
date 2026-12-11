@@ -18,4 +18,6 @@ Source: *MedLink Smart Emergency Medical Data Sharing System 3.docx*, Chapter 3,
 | NFR-07 | Maintainability | Codebase organized into reusable components and structured modules, accompanied by clear technical documentation. | 12–14 |
 | NFR-08 | AI Model Performance | Model classification accuracy target ≥ 85%, with precision and recall reported for each risk category. | 12–14 |
 
+Evidence note · 2026-12-11: FR-05 is implemented and locally verified on the emulator (Phase 3, uncommitted). NFR-01 measured locally at about 0.15 s; real-network timing pending. NFR-06 device testing on iOS Safari and Android Chrome pending.
+
 Approved extensions from the initialization brief: private reports and OCR review (07), per-field sharing, revocation and replacement (09–11), responsive themes and accessibility (03,13). Demonstrate that extracted data changes a profile only after confirmation and never exposes an attachment publicly.
