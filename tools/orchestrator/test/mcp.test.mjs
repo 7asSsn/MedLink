@@ -8,7 +8,7 @@ import { tempRepo, stateDirFor, startServer, readState, writeStateRaw, waitFor, 
 
 const finished = (srv) => waitFor(async () => { const s = await srv.ok('codex_get_status'); return s.workflowState !== 'CODEX_EXECUTING' ? s : null; });
 
-test('1 MCP handshake and tools/list', async () => {
+test('1 MCP handshake and tools/list', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root);
   const init = await srv.init();
   assert.equal(init.result.protocolVersion, '2025-06-18');
@@ -25,7 +25,7 @@ test('1 MCP handshake and tools/list', async () => {
   await srv.close();
 });
 
-test('2 authorize -> execute -> result with session id and changed files; review', async () => {
+test('2 authorize -> execute -> result with session id and changed files; review', { timeout: 90000 }, async () => {
   const root = tempRepo(); const argvLog = path.join(root, '..', `argv-${path.basename(root)}.log`);
   const srv = startServer(root, { MOCK_ARGV_LOG: argvLog }); await srv.init();
   const a = await srv.ok('orchestrator_authorize_task', authArgs(root));
@@ -47,7 +47,7 @@ test('2 authorize -> execute -> result with session id and changed files; review
   await srv.close();
 });
 
-test('3 execute is rejected without lease / expired / paused / wrong workspace / escape / concurrent', async () => {
+test('3 execute is rejected without lease / expired / paused / wrong workspace / escape / concurrent', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   assert.match((await srv.call('codex_execute_task', { taskId: 't1', prompt: 'MOCK:success' })).text, /no authorized task/);
   // bad workspaces at authorize time
@@ -84,7 +84,7 @@ test('3 execute is rejected without lease / expired / paused / wrong workspace /
   await srv.close();
 });
 
-test('3b two simultaneous first executes: exactly one starts', async () => {
+test('3b two simultaneous first executes: exactly one starts', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   await srv.ok('orchestrator_authorize_task', authArgs(root));
   const rs = await Promise.all([srv.call('codex_execute_task', { taskId: 't1', prompt: 'MOCK:slow' }), srv.call('codex_execute_task', { taskId: 't1', prompt: 'MOCK:slow' })]);
@@ -93,7 +93,7 @@ test('3b two simultaneous first executes: exactly one starts', async () => {
   await srv.close();
 });
 
-test('4 cancel: SIGTERM then SIGKILL for a process ignoring SIGTERM', async () => {
+test('4 cancel: SIGTERM then SIGKILL for a process ignoring SIGTERM', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   await srv.ok('orchestrator_authorize_task', authArgs(root));
   await srv.ok('codex_execute_task', { taskId: 't1', prompt: 'MOCK:ignoreterm' });
@@ -110,7 +110,7 @@ test('4 cancel: SIGTERM then SIGKILL for a process ignoring SIGTERM', async () =
   await srv.close();
 });
 
-test('5 resume uses saved session id and needs a fresh lease', async () => {
+test('5 resume uses saved session id and needs a fresh lease', { timeout: 90000 }, async () => {
   const root = tempRepo(); const argvLog = path.join(root, '..', `argv-${path.basename(root)}.log`);
   const srv = startServer(root, { MOCK_ARGV_LOG: argvLog }); await srv.init();
   await srv.ok('orchestrator_authorize_task', authArgs(root, { leaseMinutes: 0.01 }));
@@ -135,7 +135,7 @@ test('5 resume uses saved session id and needs a fresh lease', async () => {
   await srv.close();
 });
 
-test('6 usage-limit failure -> CLAUDE_EXECUTING, session id and partial changes preserved, no further assignment', async () => {
+test('6 usage-limit failure -> CLAUDE_EXECUTING, session id and partial changes preserved, no further assignment', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   await srv.ok('orchestrator_authorize_task', authArgs(root));
   await srv.ok('codex_execute_task', { taskId: 't1', prompt: 'MOCK:usage' });
@@ -160,7 +160,7 @@ test('6 usage-limit failure -> CLAUDE_EXECUTING, session id and partial changes 
   await srv.close();
 });
 
-test('6b takeover preserves session id and partial changes; timeout classified', async () => {
+test('6b takeover preserves session id and partial changes; timeout classified', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root, { ORCH_RUN_TIMEOUT_MS: '600' }); await srv.init();
   await srv.ok('orchestrator_authorize_task', authArgs(root));
   await srv.ok('codex_execute_task', { taskId: 't1', prompt: 'MOCK:slow' });
@@ -172,7 +172,7 @@ test('6b takeover preserves session id and partial changes; timeout classified',
   await srv.close();
 });
 
-test('7 stdin close during a run -> child killed, PAUSED_WAITING_FOR_CLAUDE, refused until resume', async () => {
+test('7 stdin close during a run -> child killed, PAUSED_WAITING_FOR_CLAUDE, refused until resume', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   await srv.ok('orchestrator_authorize_task', authArgs(root));
   await srv.ok('codex_execute_task', { taskId: 't1', prompt: 'MOCK:slow' });
@@ -193,7 +193,7 @@ test('7 stdin close during a run -> child killed, PAUSED_WAITING_FOR_CLAUDE, ref
   await srv2.close();
 });
 
-test('8 lease expiry during a run -> terminated and paused', async () => {
+test('8 lease expiry during a run -> terminated and paused', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   await srv.ok('orchestrator_authorize_task', authArgs(root, { leaseMinutes: 0.02 }));
   await srv.ok('codex_execute_task', { taskId: 't1', prompt: 'MOCK:slow' });
@@ -205,7 +205,7 @@ test('8 lease expiry during a run -> terminated and paused', async () => {
   await srv.close();
 });
 
-test('9 restart recovery: stale CODEX_EXECUTING -> PAUSED_WAITING_FOR_CLAUDE', async () => {
+test('9 restart recovery: stale CODEX_EXECUTING -> PAUSED_WAITING_FOR_CLAUDE', { timeout: 90000 }, async () => {
   const root = tempRepo();
   fs.mkdirSync(stateDirFor(root), { recursive: true });
   writeStateRaw(root, { workflowState: 'CODEX_EXECUTING', activeTask: { id: 't1', workspace: root, blockers: [], lastRun: { status: 'running', pid: 1 }, codexSessionId: 'mock-x' }, queue: [], sleep: { active: false }, events: [] });
@@ -217,7 +217,7 @@ test('9 restart recovery: stale CODEX_EXECUTING -> PAUSED_WAITING_FOR_CLAUDE', a
   await srv.close();
 });
 
-test('record_review: retry bound blocks after maxRetries CHANGES_REQUIRED', async () => {
+test('record_review: retry bound blocks after maxRetries CHANGES_REQUIRED', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   await srv.ok('queue_add', { id: 'q1', phase: 'P', objective: 'do thing', acceptanceCriteria: ['x'], ownerApproved: true });
   await srv.ok('sleep_start', { budgetMinutes: 5, maxRetries: 1 });

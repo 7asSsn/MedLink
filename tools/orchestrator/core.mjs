@@ -454,12 +454,17 @@ export function createCore({ root: rootIn, env = process.env } = {}) {
     const retries = a.maxRetries === undefined ? 2 : (Number.isInteger(a.maxRetries) && a.maxRetries >= 0 && a.maxRetries <= 5 ? a.maxRetries : fail('maxRetries must be an integer 0..5'));
     if (loadState(root).sleep.active) fail('sleep mode already active');
     const bin = env.CAFFEINATE_BIN || 'caffeinate';
-    const child = spawn(bin, ['-i', '-t', String(Math.max(1, Math.ceil(budget * 60))), '-w', String(process.pid)], { stdio: 'ignore' });
-    await new Promise((res, rej) => { child.once('spawn', res); child.once('error', rej); }).catch((e) => fail(`could not start caffeinate: ${e.message}`));
-    child.unref(); core.caff = child;
+    // Keep-awake is best effort and macOS-only: if unavailable, run without it and say so (never fake it).
+    let child = null; let reason = null;
+    try {
+      child = spawn(bin, ['-i', '-t', String(Math.max(1, Math.ceil(budget * 60))), '-w', String(process.pid)], { stdio: 'ignore' });
+      await new Promise((res, rej) => { child.once('spawn', res); child.once('error', rej); });
+      child.on('error', () => {}); child.unref(); core.caff = child;
+    } catch (e) { child = null; reason = `keep-awake unavailable (${bin}: ${e.code || e.message}); the machine may sleep and stop work`; }
     return upd((s) => {
-      s.sleep = { active: true, paused: false, startedAt: new Date().toISOString(), budgetMinutes: budget, maxRetries: retries, caffeinatePid: child.pid };
-      addEvent(s, 'sleep_started', `budget ${budget} min, retries ${retries}`);
+      s.sleep = { active: true, paused: false, startedAt: new Date().toISOString(), budgetMinutes: budget, maxRetries: retries, caffeinatePid: child ? child.pid : null,
+        keepAwake: !!child, keepAwakeReason: reason };
+      addEvent(s, 'sleep_started', `budget ${budget} min, retries ${retries}, keepAwake ${!!child}`);
       return s.sleep;
     });
   });
@@ -467,7 +472,7 @@ export function createCore({ root: rootIn, env = process.env } = {}) {
   def('sleep_status', 'Sleep Mode status, remaining budget and queue counts.', {}, [], async () => {
     const s = loadState(root);
     return { ...s.sleep, remainingMinutes: remainingMin(s), workflowState: s.workflowState, codexUnavailable: s.codexUnavailable, queueCounts: queueCounts(s),
-      caffeinateAlive: s.sleep.caffeinatePid ? psCommand(s.sleep.caffeinatePid).length > 0 : false };
+      keepAwake: !!s.sleep.keepAwake, keepAwakeReason: s.sleep.keepAwakeReason ?? null, caffeinateAlive: s.sleep.caffeinatePid ? psCommand(s.sleep.caffeinatePid).length > 0 : false };
   });
   def('sleep_pause', 'Pause Sleep Mode (also pauses the orchestrator).', { reason: S }, [], async (a) => { await upd((s) => { s.sleep.paused = true; }); return pause(a.reason || 'sleep paused'); });
   def('sleep_resume', 'Resume Sleep Mode with a fresh lease.', { leaseMinutes: N }, [], async (a) => {
@@ -490,7 +495,7 @@ export function createCore({ root: rootIn, env = process.env } = {}) {
       try { commits = git(root, ['log', `--since=${s.sleep.startedAt}`, '--format=%h %s']).split('\n').filter(Boolean); } catch (e) { gitNote = `git log unavailable: ${e.message.split('\n')[0]}`; }
     } else gitNote = 'no sleep session recorded';
     const by = (st) => s.queue.filter((q) => q.status === st).map((q) => ({ id: q.id, phase: q.phase, verification: q.verification, evidence: q.evidence, blockers: q.blockers, attempts: q.attempts }));
-    return { generatedAt: new Date().toISOString(), sleep: s.sleep, workflowState: s.workflowState, codexUnavailable: s.codexUnavailable, queueCounts: queueCounts(s),
+    return { generatedAt: new Date().toISOString(), sleep: s.sleep, keepAwake: !!s.sleep.keepAwake, keepAwakeReason: s.sleep.keepAwakeReason ?? (s.sleep.startedAt ? null : 'no sleep session recorded'), workflowState: s.workflowState, codexUnavailable: s.codexUnavailable, queueCounts: queueCounts(s),
       completed: by('COMPLETED'), verified: by('VERIFIED'), reviewPending: by('REVIEW_PENDING'), blocked: by('BLOCKED'), deferredForHumanApproval: by('DEFERRED_FOR_HUMAN_APPROVAL'),
       pausedWaitingForClaude: by('PAUSED_WAITING_FOR_CLAUDE'), inProgress: by('IN_PROGRESS'), ready: by('READY'),
       activeTask: s.activeTask ? { id: s.activeTask.id, owner: s.activeTask.owner, changedFiles: s.activeTask.changedFiles, verdict: s.activeTask.reviewerVerdict, blockers: s.activeTask.blockers, nextAction: s.activeTask.nextAction } : null,

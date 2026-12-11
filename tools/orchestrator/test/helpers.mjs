@@ -3,10 +3,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { afterEach } from 'node:test';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const SERVER = path.resolve(here, '../mcp-server.mjs');
 export const MOCK = path.join(here, 'mock-codex.mjs');
+export const MOCK_CAFFEINATE = path.join(here, 'mock-caffeinate.mjs');
 // State dir is always OUTSIDE the temp repo (as in production).
 export const stateDirFor = (root) => `${root}-state`;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -20,10 +22,12 @@ export function tempRepo() {
 }
 
 const live = new Set();
+// Never leave servers behind after a failing test (they would keep the runner alive).
+afterEach(() => { for (const c of live) { try { c.kill('SIGKILL'); } catch { /* gone */ } } live.clear(); });
 process.on('exit', () => { for (const c of live) try { c.kill('SIGKILL'); } catch {} });
 
 export function startServer(root, extraEnv = {}) {
-  const env = { ...process.env, ORCHESTRATOR_ROOT: root, ORCHESTRATOR_STATE_DIR: stateDirFor(root), CODEX_BIN: MOCK, ORCH_TICK_MS: '100', ORCH_CODEX_ENV_PASSTHROUGH: 'MOCK_ARGV_LOG,MOCK_ENV_LOG,MOCK_PID_FILE', ORCH_KILL_GRACE_MS: '300', ...extraEnv };
+  const env = { ...process.env, ORCHESTRATOR_ROOT: root, ORCHESTRATOR_STATE_DIR: stateDirFor(root), CODEX_BIN: MOCK, CAFFEINATE_BIN: MOCK_CAFFEINATE, ORCH_TICK_MS: '100', ORCH_CODEX_ENV_PASSTHROUGH: 'MOCK_ARGV_LOG,MOCK_ENV_LOG,MOCK_PID_FILE', ORCH_KILL_GRACE_MS: '300', ...extraEnv };
   const child = spawn('node', [SERVER], { env, stdio: ['pipe', 'pipe', 'pipe'] });
   let buf = ''; let nextId = 1; const waiters = new Map(); const stderr = [];
   child.stderr.on('data', (d) => stderr.push(d.toString()));

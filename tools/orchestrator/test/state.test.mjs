@@ -11,7 +11,7 @@ import { classifyFailure, buildArgs } from '../codex-runner.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const tmp = () => { const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'orch-state-'))); process.env.ORCHESTRATOR_STATE_DIR = path.join(d, 'state'); return d; };
 
-test('10 concurrent writers across processes do not corrupt or lose updates', async () => {
+test('10 concurrent writers across processes do not corrupt or lose updates', { timeout: 90000 }, async () => {
   const root = tmp();
   const procs = Array.from({ length: 6 }, () => new Promise((res, rej) => {
     const c = spawn('node', [path.join(here, 'writer.mjs'), root, '25'], { stdio: 'inherit', env: process.env });
@@ -23,7 +23,7 @@ test('10 concurrent writers across processes do not corrupt or lose updates', as
   assert.deepEqual(fs.readdirSync(process.env.ORCHESTRATOR_STATE_DIR).filter((f) => f !== 'state.json'), [], 'no leftover tmp/lock files');
 });
 
-test('10b stale lock (dead pid / old) is recovered; live fresh lock is respected', async () => {
+test('10b stale lock (dead pid / old) is recovered; live fresh lock is respected', { timeout: 90000 }, async () => {
   const root = tmp(); fs.mkdirSync(process.env.ORCHESTRATOR_STATE_DIR, { recursive: true });
   const lock = path.join(process.env.ORCHESTRATOR_STATE_DIR, 'state.lock');
   fs.writeFileSync(lock, JSON.stringify({ pid: 2 ** 22 + 12345, ts: Date.now() })); // dead pid
@@ -36,7 +36,7 @@ test('10b stale lock (dead pid / old) is recovered; live fresh lock is respected
   assert.equal(loadState(root).y, 2);
 });
 
-test('10c lock release only removes the lock this holder owns', async () => {
+test('10c lock release only removes the lock this holder owns', { timeout: 90000 }, async () => {
   const root = tmp(); const lock = path.join(process.env.ORCHESTRATOR_STATE_DIR, 'state.lock');
   const { withLock } = await import('../state.mjs');
   await withLock(root, async () => { fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, ts: Date.now(), token: 'someone-else' })); });
@@ -44,7 +44,7 @@ test('10c lock release only removes the lock this holder owns', async () => {
   fs.unlinkSync(lock);
 });
 
-test('corrupt state is never silently overwritten; events are bounded', async () => {
+test('corrupt state is never silently overwritten; events are bounded', { timeout: 90000 }, async () => {
   const root = tmp(); fs.mkdirSync(process.env.ORCHESTRATOR_STATE_DIR, { recursive: true });
   fs.writeFileSync(statePath(root), '{not json');
   await assert.rejects(() => updateState(root, () => {}), /corrupt/);
@@ -53,7 +53,7 @@ test('corrupt state is never silently overwritten; events are bounded', async ()
   assert.equal(s.events.length, MAX_EVENTS); assert.equal(s.events.at(-1).message, `e${MAX_EVENTS + 49}`);
 });
 
-test('failure classification and safe codex args', () => {
+test('failure classification and safe codex args', { timeout: 30000 }, () => {
   const c = (o) => classifyFailure(o);
   assert.equal(c({ exitCode: 0 }), null);
   assert.equal(c({ exitCode: 1, text: "You've hit your usage limit" }), 'usage_limit');

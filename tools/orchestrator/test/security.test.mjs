@@ -12,7 +12,7 @@ const cliEnv = (root) => ({ ...process.env, ORCHESTRATOR_ROOT: root, ORCHESTRATO
 const runningPid = (srv) => waitFor(async () => { const s = await srv.ok('codex_get_status'); return s.lastRun?.pid ? s : null; }).then((s) => s.lastRun.pid);
 const finished = (srv) => waitFor(async () => { const s = await srv.ok('codex_get_status'); return s.workflowState !== 'CODEX_EXECUTING' ? s : null; });
 
-test('S1 Codex-writable workspace cannot reach the state dir; tampering inside the workspace is visible and inert', async () => {
+test('S1 Codex-writable workspace cannot reach the state dir; tampering inside the workspace is visible and inert', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   const sd = stateDirFor(root);
   assert.ok(!sd.startsWith(root + path.sep) && sd !== root, 'state dir outside the workspace');
@@ -26,7 +26,7 @@ test('S1 Codex-writable workspace cannot reach the state dir; tampering inside t
   await srv.close();
 });
 
-test('S1b authorize rejects a workspace containing the state dir or nested worktrees; nested worktree itself is allowed', async () => {
+test('S1b authorize rejects a workspace containing the state dir or nested worktrees; nested worktree itself is allowed', { timeout: 90000 }, async () => {
   const root = tempRepo();
   const bad = startServer(root, { ORCHESTRATOR_STATE_DIR: path.join(root, '.orchestrator') }); await bad.init();
   assert.match((await bad.call('orchestrator_authorize_task', authArgs(root))).text, /state directory is inside/);
@@ -39,7 +39,7 @@ test('S1b authorize rejects a workspace containing the state dir or nested workt
   await srv.close();
 });
 
-test('S2 CLI exposes no authority-granting commands', async () => {
+test('S2 CLI exposes no authority-granting commands', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   await srv.ok('orchestrator_pause', { reason: 'x' }); await srv.close();
   const before = fs.readFileSync(path.join(stateDirFor(root), 'state.json'), 'utf8');
@@ -54,7 +54,7 @@ test('S2 CLI exposes no authority-granting commands', async () => {
   assert.equal(spawnSync('node', [CLI, 'report'], { env: cliEnv(root), encoding: 'utf8' }).status, 0);
 });
 
-test('S3 corrupt or replaced state mid-run kills Codex and pauses', async () => {
+test('S3 corrupt or replaced state mid-run kills Codex and pauses', { timeout: 90000 }, async () => {
   for (const mode of ['corrupt', 'replace']) {
     const root = tempRepo(); const srv = startServer(root); await srv.init();
     await srv.ok('orchestrator_authorize_task', authArgs(root));
@@ -70,7 +70,7 @@ test('S3 corrupt or replaced state mid-run kills Codex and pauses', async () => 
   }
 });
 
-test('S4 SIGKILL of the server mid-run: Codex (even ignoring SIGTERM) dies within bounded time', async () => {
+test('S4 SIGKILL of the server mid-run: Codex (even ignoring SIGTERM) dies within bounded time', { timeout: 90000 }, async () => {
   const root = tempRepo(); const pidFile = path.join(`${root}-state`, 'mock.pid'); fs.mkdirSync(`${root}-state`, { recursive: true });
   const srv = startServer(root, { MOCK_PID_FILE: pidFile }); await srv.init();
   await srv.ok('orchestrator_authorize_task', authArgs(root));
@@ -87,7 +87,7 @@ test('S4 SIGKILL of the server mid-run: Codex (even ignoring SIGTERM) dies withi
   await srv2.close();
 });
 
-test('S5 cross-process CLI pause terminates the run and stays paused', async () => {
+test('S5 cross-process CLI pause terminates the run and stays paused', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   await srv.ok('orchestrator_authorize_task', authArgs(root));
   await srv.ok('codex_execute_task', { taskId: 't1', prompt: 'MOCK:slow' });
@@ -101,7 +101,7 @@ test('S5 cross-process CLI pause terminates the run and stays paused', async () 
   await srv.close();
 });
 
-test('S6 Codex gets an allowlisted environment (no API keys / cloud tokens)', async () => {
+test('S6 Codex gets an allowlisted environment (no API keys / cloud tokens)', { timeout: 90000 }, async () => {
   const root = tempRepo(); const envLog = path.join(`${root}-state`, 'env.json'); fs.mkdirSync(`${root}-state`, { recursive: true });
   const secrets = { OPENAI_API_KEY: 'x', CODEX_API_KEY: 'x', ANTHROPIC_API_KEY: 'x', FIREBASE_TOKEN: 'x', GOOGLE_APPLICATION_CREDENTIALS: 'x', GITHUB_TOKEN: 'x', GH_TOKEN: 'x', AWS_SECRET_ACCESS_KEY: 'x', SOME_RANDOM_VAR: 'x' };
   const srv = startServer(root, { MOCK_ENV_LOG: envLog, ...secrets }); await srv.init();
@@ -116,7 +116,7 @@ test('S6 Codex gets an allowlisted environment (no API keys / cloud tokens)', as
   assert.deepEqual(Object.keys(e).sort(), ['CODEX_HOME', 'KEEP_ME', 'LC_ALL', 'PATH'], 'passthrough cannot override the denylist');
 });
 
-test('S7 restricted-phrase deferral is table-driven (defense in depth)', async () => {
+test('S7 restricted-phrase deferral is table-driven (defense in depth)', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   const risky = ['deploys hosting', 'merged into main', 'Update Firestore rules', 'deleting old data', 'change allowlist and revocation logic', 'adjust ML risk threshold', 'git reset --hard', 'edit Figma frames', 'rm -rf build',
     'remove stale patient data', 'swap model for a new one', 'modify auth flow', 'expand permissions', 'update consent copy', 'privacy settings change', 'medical dosage logic', 'force push branch'];

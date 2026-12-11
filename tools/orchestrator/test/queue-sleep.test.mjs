@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+const hasCaffeinate = spawnSync('sh', ['-c', 'command -v caffeinate']).status === 0;
 import { tempRepo, startServer, readState, waitFor, pidAlive, sleep } from './helpers.mjs';
 
 const item = (id, over = {}) => ({ id, phase: 'P1', objective: `implement ${id}`, acceptanceCriteria: ['works'], ownerApproved: true, ...over });
 
-test('11 queue progression, priorities, dependencies, bounded retries, deferral of restricted items', async () => {
+test('11 queue progression, priorities, dependencies, bounded retries, deferral of restricted items', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   assert.equal((await srv.ok('queue_add', item('a', { priority: 2 }))).status, 'READY');
   await srv.ok('queue_add', item('b', { priority: 1, dependencies: ['a'] }));
@@ -39,7 +40,7 @@ test('11 queue progression, priorities, dependencies, bounded retries, deferral 
   await srv.ok('sleep_stop'); await srv.close();
 });
 
-test('12 sleep_start/stop manages caffeinate; budget expiry stops it; client gone cleans up', async () => {
+test('12 sleep_start/stop manages caffeinate; budget expiry stops it; client gone cleans up', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   const s = await srv.ok('sleep_start', { budgetMinutes: 5, maxRetries: 2 });
   assert.ok(pidAlive(s.caffeinatePid));
@@ -72,7 +73,7 @@ test('12 sleep_start/stop manages caffeinate; budget expiry stops it; client gon
   assert.equal(readState(root).sleep.active, false);
 });
 
-test('13 morning_report contains only recorded data', async () => {
+test('13 morning_report contains only recorded data', { timeout: 90000 }, async () => {
   const root = tempRepo(); const srv = startServer(root); await srv.init();
   const empty = await srv.ok('morning_report');
   assert.equal(empty.gitNote, 'no sleep session recorded'); assert.deepEqual(empty.commitsSinceSleepStart, []); assert.deepEqual(empty.queueCounts, {});
@@ -90,7 +91,26 @@ test('13 morning_report contains only recorded data', async () => {
   assert.equal(r.commitsSinceSleepStart.length, 1); assert.match(r.commitsSinceSleepStart[0], /recorded-commit/);
   assert.equal(r.sleep.budgetMinutes, 5);
   assert.match(r.note, /not observable/);
-  assert.deepEqual(Object.keys(r).sort(), ['activeTask', 'blocked', 'codexUnavailable', 'commitsSinceSleepStart', 'completed', 'deferredForHumanApproval', 'generatedAt', 'gitNote', 'inProgress', 'note', 'pausedWaitingForClaude', 'queueCounts', 'ready', 'recentEvents', 'reviewPending', 'sleep', 'verified', 'workflowState'], 'no unrecorded fields');
+  assert.deepEqual(Object.keys(r).sort(), ['activeTask', 'blocked', 'codexUnavailable', 'commitsSinceSleepStart', 'completed', 'deferredForHumanApproval', 'generatedAt', 'gitNote', 'inProgress', 'keepAwake', 'keepAwakeReason', 'note', 'pausedWaitingForClaude', 'queueCounts', 'ready', 'recentEvents', 'reviewPending', 'sleep', 'verified', 'workflowState'], 'no unrecorded fields');
   assert.deepEqual(r.ready, []); assert.deepEqual(r.inProgress, []);
   await srv.ok('sleep_stop'); await srv.close();
+});
+
+test('12b keep-awake unavailable: Sleep Mode still starts, reports keepAwake false with a reason (never faked)', { timeout: 60000 }, async () => {
+  const root = tempRepo(); const srv = startServer(root, { CAFFEINATE_BIN: '/nonexistent/caffeinate' }); await srv.init();
+  const s = await srv.ok('sleep_start', { budgetMinutes: 5 });
+  assert.equal(s.active, true); assert.equal(s.keepAwake, false); assert.equal(s.caffeinatePid, null); assert.match(s.keepAwakeReason, /unavailable/);
+  const st = await srv.ok('sleep_status');
+  assert.equal(st.keepAwake, false); assert.match(st.keepAwakeReason, /unavailable/); assert.equal(st.caffeinateAlive, false);
+  const r = await srv.ok('morning_report');
+  assert.equal(r.keepAwake, false); assert.match(r.keepAwakeReason, /unavailable/);
+  await srv.ok('sleep_stop'); await srv.close();
+});
+
+test('12c real caffeinate (skipped when caffeinate is not installed)', { timeout: 60000, skip: !hasCaffeinate }, async () => {
+  const root = tempRepo(); const srv = startServer(root, { CAFFEINATE_BIN: 'caffeinate' }); await srv.init();
+  const s = await srv.ok('sleep_start', { budgetMinutes: 5 });
+  assert.equal(s.keepAwake, true); assert.ok(pidAlive(s.caffeinatePid));
+  await srv.ok('sleep_stop'); await waitFor(() => !pidAlive(s.caffeinatePid));
+  await srv.close();
 });
