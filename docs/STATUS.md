@@ -142,3 +142,12 @@ Owner approved Phase 4 today. Implemented on `feat/p4-nfc-management` from `main
 - **Frozen:** Phase 1 contract and Phase 3 medical-id files unchanged. Dependencies added: `qrcode-generator`, `jsqr` (dev).
 - **Open:** physical checklist; HTTPS deployment for card writing (approval); dev-only write allowance in DEV builds; Firebase Auth and Storage still bundled on `/e`; Arabic review; no automated test for the post-failed-reread state.
 - **Next:** owner review of the Phase 4 PR (no merge without approval); physical card checklist when a card is available. Phase 5 needs approval. Guides: [STAGING-AND-CARD-GUIDE](08-NFC/STAGING-AND-CARD-GUIDE.md), [PHYSICAL-CARD-TEST-CHECKLIST](08-NFC/PHYSICAL-CARD-TEST-CHECKLIST.md).
+
+## Product quality · 2026-12-11
+
+- **Branch:** `feat/product-quality`, from `main` `d5b2aee`.
+- **Audit:** 0 P0, 5 P1, 8 P2 and 11 P3 findings. All P1 and P2 findings are fixed, plus selected P3. See [PRODUCT-AUDIT-2026-12-11](09-Testing/PRODUCT-AUDIT-2026-12-11.md).
+- **Blood Type & Conditions:** rebuilt. Not recorded, None known and explicit Unknown are now distinct across the dashboard, the profile and Manage Visibility.
+- **Tests:** 93 passed, 4 skipped, 0 failed. Default and Pages builds pass. The Phase 1 contract, rules and responder files are unchanged.
+- **Review:** Sub-Brain 04 (Opus) returned CHANGES REQUIRED (4 Medium), then APPROVED after fixes.
+- **Open:** medication catalog decisions D1 and D2; the [backlog](10-Decisions/BACKLOG.md); physical NFC; Arabic in the patient app.

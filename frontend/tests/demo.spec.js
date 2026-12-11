@@ -89,8 +89,11 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await page.getByRole('button', { name: 'Add secondary contact' }).click();
   await page.getByRole('button', { name: 'Remove secondary contact' }).click();
   await save.click();
-  await page.getByRole('button', { name: 'Select blood type', exact: true }).click();
-  await page.getByRole('button', { name: 'A+', exact: true }).click();
+  await expect(page.getByRole('radio', { checked: true, name: /^(A|B|AB|O)[+−]$/ })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'A+', exact: true }).check();
+  await page.getByRole('button', { name: 'Choose an answer' }).click();
+  await expect(page.getByText('Choose an answer about medical conditions to continue.')).toBeVisible();
+  await page.getByRole('radio', { name: 'No known conditions' }).check();
   await save.click();
   await expect(page.getByRole('heading', { name: 'Allergies', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Choose an answer' }).click();
@@ -143,8 +146,8 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await expect(page.getByText('No matching sections.')).toBeVisible();
   await page.getByRole('searchbox').fill('blood');
   await page.getByRole('button', { name: 'Blood Type A+' }).click();
-  await page.getByRole('button', { name: 'A+', exact: true }).click();
-  await page.getByRole('button', { name: 'O+', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'A+', exact: true })).toBeChecked();
+  await page.getByRole('radio', { name: 'O+', exact: true }).check();
   await page.getByRole('button', { name: 'Save changes' }).click();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Blood Type O+' })).toBeVisible();

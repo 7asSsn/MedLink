@@ -152,7 +152,7 @@ export function Dashboard({ uid, name, shortcuts, latest, completeness, move, si
             const icons = shortcutIcons[label];
             return <button key={label} type="button" className={target === 2 ? 'blood-card' : ''} onClick={() => move(target)}>
               {icons && <Art name={icons[0]} mobileName={icons[1]}/>}
-              <span>{label}{value !== '' && <strong>{value}</strong>}</span>
+              <span>{label}{value !== '' && <strong data-text={String(value).length > 4 || undefined}>{value}</strong>}</span>
               <Art className="shortcut-arrow" name={target === 2 ? 'ChevronRight1' : 'ChevronRight'} mobileName="LucideChevronRight"/>
             </button>;
           })}

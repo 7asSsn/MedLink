@@ -73,6 +73,7 @@ test('PROF-01 verified new owner opens Personal Information, saves, resumes and 
   await page.getByLabel('Relationship').selectOption('Friend');
   await save.click();
   await expect(page.getByRole('heading', { name: 'Blood Type & Conditions', exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'No known conditions' }).check();
   await save.click();
   await page.getByRole('button', { name: 'No', exact: true }).click();
   await save.click();

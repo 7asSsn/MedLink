@@ -7,6 +7,7 @@ import { pagesPreview } from './auth';
 import { DashboardNav } from './dashboard';
 import { readProfile } from './patient-data';
 import { EmergencyDataError, publishEmergencyProfile, readEmergencyProfile, withdrawEmergencyConsent } from './emergency-data';
+import { conditionsAnswerOf } from './conditions';
 import { describeField, mapProfileToEmergency, orderedFields, pickFields, sameValue } from './emergency-mapping';
 import './patient-pages.css';
 import './emergency-visibility.css';
@@ -73,7 +74,15 @@ async function loadState(uid) {
       liveUpdatedAt = result?.updatedAt ?? null;
     } catch { liveError = true; }
   }
-  return { mapped, sharing, published, live, liveUpdatedAt, liveError };
+  const answers = { conditions: conditionsAnswerOf(data?.values), allergies: data?.values?.allergiesAnswer, medications: data?.values?.medicationsAnswer };
+  return { mapped, sharing, published, live, liveUpdatedAt, liveError, answers };
+}
+
+const ANSWER_TEXT = { conditions: { No: 'No known conditions', 'Not sure': 'Not sure' }, allergies: { No: 'No' }, medications: { No: 'No' } };
+/** An explicit "No"/"Not sure" is an answer, not a missing record. */
+function emptyReason(field, answers = {}) {
+  const text = ANSWER_TEXT[field]?.[answers[field]];
+  return text ? `You answered “${text}”, so there is nothing to share.` : 'Nothing saved yet. Add it in your Medical Profile.';
 }
 
 function PhonePreview({ data, badge, badgeKind, emptyText }) {
@@ -445,7 +454,7 @@ export function EmergencyVisibility({ user, page, move }) {
           <ul>
             {FIELDS.map(([field, label, icon]) => {
               const on = draft.includes(field) && shareable(field);
-              const reason = mapped.issues[field] ?? (mapped.emergency[field] === undefined ? 'Nothing saved yet. Add it in your Medical Profile.' : '');
+              const reason = mapped.issues[field] ?? (mapped.emergency[field] === undefined ? emptyReason(field, state.answers) : '');
               return <li key={field}>
                 <button type="button" role="switch" className="ev-switch-row" aria-checked={on}
                   aria-labelledby={ids + field} aria-disabled={reason || busy ? true : undefined}

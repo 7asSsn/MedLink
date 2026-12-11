@@ -137,3 +137,8 @@
   .settings-controls button[type="submit"] { background: #0864d6; }
   .settings-profile-button { background: #e4f0ff; color: #0066e7; }
 }
+
+/* Saved value shown on the profile cards: "Not recorded" is muted (still above 4.5:1) so it reads as missing. */
+.profile-section-value { display: block; margin-top: 6px; font-style: normal; font-weight: 600; font-size: 15px; line-height: 1.3; color: var(--medlink-heading); overflow-wrap: anywhere; }
+[data-empty].profile-section-value { font-weight: 400; color: var(--medlink-text); }
+@media (max-width: 720px) { .profile-section-value { margin-top: 1px; font-size: 14px; font-weight: 500; } }

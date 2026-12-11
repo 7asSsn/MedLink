@@ -21,7 +21,7 @@ async function checkLayout(page, screen) {
         })
         .map(element => element.getAttribute('aria-label') || element.textContent.trim() || element.getAttribute('type'));
       const fields = document.querySelectorAll(
-        'main input:not([type=file], [aria-hidden]), main textarea, main select, .selection-trigger, [aria-controls="blood-type-options"]',
+        'main input:not([type=file], [type=radio], [aria-hidden]), main textarea, main select, .selection-trigger',
       );
       const inconsistentFields = [...fields].filter(field => {
         if (!field.getClientRects().length) return false;
@@ -187,8 +187,8 @@ test('verified accounts open the responsive setup and retain the draft in the ta
   await save.click();
   await expect(heading('Blood Type & Conditions')).toBeVisible();
   await checkLayout(page, 'Blood type and conditions');
-  await button('Select blood type').click();
-  await button('A+').click();
+  await page.getByRole('radio', { name: 'A+', exact: true }).check();
+  await page.getByRole('radio', { name: 'No known conditions' }).check();
   await save.click();
   await expect(heading('Allergies')).toBeVisible();
   await checkLayout(page, 'Allergies');
@@ -239,8 +239,8 @@ test('verified accounts open the responsive setup and retain the draft in the ta
   await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('home-desktop.png') });
   await page.getByRole('searchbox').fill('blood');
   await button('Blood Type A+').click();
-  await button('A+').click();
-  await button('O+').click();
+  await expect(page.getByRole('radio', { name: 'A+', exact: true })).toBeChecked();
+  await page.getByRole('radio', { name: 'O+', exact: true }).check();
   await button('Save changes').click();
   await expect(button('Blood Type O+')).toBeVisible();
   await page.reload();
