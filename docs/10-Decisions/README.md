@@ -35,3 +35,8 @@ EGM bootstrap, brainstorm, draft, review, resolve, lite and drift-report are ava
 - Owner-approved policy: five Sub-Brain architecture and model-routing setup (see `CLAUDE.md`).
 - Knowledge areas map onto existing docs folders; no duplicate documentation is created.
 - Master Brain decision: while a write is unacknowledged, status checks never claim an outcome. Phase 1 module stays frozen this phase.
+
+## Repository decisions · 2026-12-11
+
+- Owner decided to keep the 21 Figma SVG exports (~65 MB, largest ~24 MB) as normal Git files, without Git LFS. They are under GitHub limits and not used by build/CI; avoid committing fresh full re-exports.
+- Recommendation (pending owner action): make `docs/PRD.md` canonical, fold in the root PRD's confidence-interval (61.6–83.2%) and CV (62.4% vs LR 69.0%) figures, and replace root `PRD.md` with a pointer.
