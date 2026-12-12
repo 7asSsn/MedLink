@@ -96,7 +96,7 @@
 
 @media (max-width: 720px) {
   .patient-page-content, .settings-page .patient-page-content { padding: 0 16px 84px; }
-  .patient-mobile-bar { display: flex; align-items: center; justify-content: space-between; margin: 0 -16px; padding: 14px 16px; height: 64px; background: white; color: var(--medlink-text); font-size: 15px; font-weight: 600; }
+  .patient-mobile-bar { display: flex; align-items: center; justify-content: space-between; margin: 0 -16px; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; height: calc(64px + env(safe-area-inset-top)); background: white; color: var(--medlink-text); font-size: 15px; font-weight: 600; }
   .patient-mobile-bar span, .patient-mobile-bar button { display: flex; align-items: center; gap: 8px; }
   .patient-mobile-bar span { color: var(--medlink-heading); font-size: 21px; }
   .patient-mobile-bar span img { width: 20px; }

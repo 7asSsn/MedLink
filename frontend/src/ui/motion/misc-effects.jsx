@@ -56,17 +56,91 @@ export function FerrofluidSpot({ className = '' }) {
   </div>;
 }
 
-/** The Home character. Today it renders the flat PNG, still.
- *  HOOK for a real 360 degree turntable: drop a frame sequence into public/design/anatomy-turntable/ (frame-000.png ... frame-0NN.png,
- *  transparent background, same framing as home-AnatomyIllustration.png, 24-72 frames) and pass `frames`. There is deliberately no
- *  rotation by mirroring or flipping the flat image: without frames this component never animates. */
+/** The Home character: a 360 degree turntable made of pre-rendered frames of an original procedural 3D model (tools/anatomy-turntable/).
+ *  frame i = i * (360 / frames.length) degrees around the vertical axis, frame 0 faces front.
+ *  - Home entry: one full turn (SPIN_MS, ease-out) once all frames are decoded, then it rests on frame 0. Until then the static `src` shows.
+ *  - Drag (mouse, touch, pen) rotates, wrapping both ways. touch-action is pan-y, and the gesture is claimed only after a horizontal move
+ *    beyond DRAG_SLOP, so vertical page scrolling on mobile still works. Arrow keys rotate when focused (Home returns to the front).
+ *  - prefers-reduced-motion: no automatic spin, the front still is shown. Drag and keys stay available because they are user initiated.
+ *  There is deliberately no rotation by mirroring or flipping a flat image. Without `frames` the component renders `src` still. */
+const SPIN_MS = 2400;
+const DRAG_SLOP = 6;
+const easeOut = t => 1 - (1 - t) ** 3;
+
 export function AnatomyTurntable({ src, frames, children }) {
   const reduced = useReducedMotionPref();
-  const [frame, setFrame] = useState(0);
-  const turntable = Boolean(frames && frames.length >= 24) && !reduced;
-  return <div data-turntable={turntable ? 'frames' : 'static'} className="motion-turntable"
-    onPointerMove={turntable ? e => { const r = e.currentTarget.getBoundingClientRect(); setFrame(Math.floor(((e.clientX - r.left) / r.width) * frames.length) % frames.length); } : undefined}>
+  const count = frames ? frames.length : 0;
+  const enabled = count >= 24;
+  const [ready, setReady] = useState(false);
+  const [pos, setPos] = useState(0);
+  const posRef = useRef(0);
+  const raf = useRef(0);
+  const drag = useRef(null);
+  const box = useRef(null);
+  const keep = useRef([]);
+  const move = next => { posRef.current = next; setPos(next); };
+  const stopSpin = () => { cancelAnimationFrame(raf.current); raf.current = 0; };
+
+  // Decode every frame first so swapping the src never flickers.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let live = true;
+    keep.current = frames.map(url => { const img = new Image(); img.src = url; return img; });
+    Promise.all(keep.current.map(img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()))).then(() => { if (live) setReady(true); });
+    return () => { live = false; };
+  }, [enabled, frames]);
+
+  // One full turn on entry.
+  useEffect(() => {
+    if (!ready || reduced) return undefined;
+    let start = 0;
+    const tick = now => {
+      start ||= now;
+      const t = Math.min(1, (now - start) / SPIN_MS);
+      if (t < 1) { move(easeOut(t) * count); raf.current = requestAnimationFrame(tick); } else { move(0); raf.current = 0; }
+    };
+    raf.current = requestAnimationFrame(tick);
+    return stopSpin;
+  }, [ready, reduced, count]);
+
+  if (!enabled) return <div data-turntable="static" className="motion-turntable">{children}<img src={src} alt=""/></div>;
+
+  const wrap = value => ((value % count) + count) % count;
+  const index = wrap(Math.round(pos));
+  const onPointerDown = e => {
+    if (!ready || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag.current = { id: e.pointerId, x: e.clientX, from: posRef.current, claimed: false };
+  };
+  const onPointerMove = e => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    if (!d.claimed) {
+      if (Math.abs(dx) < DRAG_SLOP) return;
+      d.claimed = true; d.x = e.clientX; d.from = posRef.current; stopSpin();
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      return;
+    }
+    const width = Math.max(240, box.current?.getBoundingClientRect().width || 240);
+    move(wrap(d.from - ((e.clientX - d.x) / width) * count));
+  };
+  const endDrag = e => {
+    if (drag.current?.id !== e.pointerId) return;
+    drag.current = null;
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+    move(wrap(Math.round(posRef.current)));
+  };
+  const onKeyDown = e => {
+    const step = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
+    if (step === undefined && e.key !== 'Home') return;
+    e.preventDefault(); stopSpin();
+    move(e.key === 'Home' ? 0 : wrap(Math.round(posRef.current) + step));
+  };
+  return <div ref={box} data-turntable="frames" data-ready={ready ? 'true' : 'false'} data-frame={ready ? index : 0} className="motion-turntable"
+    role="slider" tabIndex={0} aria-label="3D anatomy model, drag to rotate" aria-orientation="horizontal"
+    aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(index * 360 / count)} aria-valuetext={`${Math.round(index * 360 / count)} degrees`}
+    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={onKeyDown}>
     {children}
-    <img src={turntable ? frames[frame] : src} alt=""/>
+    <img src={ready ? frames[index] : frames[0] || src} alt="" draggable={false}/>
   </div>;
 }

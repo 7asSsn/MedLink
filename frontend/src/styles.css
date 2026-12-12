@@ -41,8 +41,8 @@ a{color:var(--brand);font-weight:600}a:hover{text-decoration:none;color:#0055b8}
 @media(prefers-reduced-motion:reduce){.reset section::before,.reset section::after{animation:none;transform:none}}
 @media(max-width:720px){
 main{display:block;background:#accaff}aside,.desktop,.eye,.forgot,.login header p,.register header p{display:none}.mobile{display:inline}
-section{position:relative;min-height:100dvh;border-radius:30px;display:block;padding:0 24px;color:var(--medlink-heading)}.system-bar{position:absolute;top:13px;left:11.4%;right:7%;display:flex;justify-content:space-between;font-size:14px;font-weight:600;color:#242424}.system-bar span{display:flex;align-items:center;gap:4px}
-.card{margin:auto;width:100%;max-width:440px;padding:clamp(96px,19vh,171px) 0 56px;box-shadow:none}.register .card{padding-top:84px}
+section{position:relative;min-height:100dvh;display:block;padding:env(safe-area-inset-top) max(24px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(24px,env(safe-area-inset-left));color:var(--medlink-heading)}
+.card{margin:auto;width:100%;max-width:440px;padding:clamp(48px,12vh,120px) 0 56px;box-shadow:none}.register .card{padding-top:48px}
 h1{text-align:center;font-size:32px;font-weight:600;letter-spacing:0}.login header{margin-bottom:clamp(52px,10.5vh,92px)}.register header{margin-bottom:39px}
 form{gap:22px}.field{gap:6px}label{font-size:16px}input{padding-inline:16px}input::placeholder{font-size:12px}.primary{width:92%;margin:10px auto 0;background:#025c9e;font-weight:500;font-size:18px}.switch{font-size:14px;line-height:22px;margin-top:28px}.switch a{font-size:12px}
 .reset section{display:flex}.reset .card{margin:0}.reset header{margin:0}

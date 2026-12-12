@@ -339,8 +339,6 @@ function Setup({ user, saved }) {
     <div className="workflow-body">
       <header className="workflow-heading">
         {settingUp && <div className="setup-mobile-header">
-          <div className="setup-status" aria-hidden="true">9:41 <span>{['CellularConnection', 'Wifi', 'Battery'].map(name =>
-            <img key={name} src={appPath('/design/setup-mobile-' + name + '.svg')} alt=""/>)}</span></div>
           <button type="button" onClick={back}><img alt="" src={appPath('/design/setup-mobile-HugeIcon.svg')}/>{position === 0 ? 'Log out' : 'Back'}</button>
         </div>}
         <h1>{title}</h1>

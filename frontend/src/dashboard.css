@@ -172,16 +172,16 @@
 
 @media (max-width: 720px) {
   .dashboard { display: block; background: #eff5fd; color: var(--medlink-heading); }
-  .dashboard-content { padding: 0 16px calc(84px + env(safe-area-inset-bottom)); }
-  .dashboard-mobile-header { display: flex; align-items: center; justify-content: space-between; height: 64px; margin-inline: -16px; padding: 14px 16px; color: var(--medlink-text); background: white; font-weight: 600; }
+  .dashboard-content { padding: 0 max(16px, env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .dashboard-mobile-header { display: flex; align-items: center; justify-content: space-between; height: calc(64px + env(safe-area-inset-top)); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left))) calc(-1 * max(16px, env(safe-area-inset-right))); padding: calc(14px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left)); color: var(--medlink-text); background: white; font-weight: 600; }
   .dashboard-mobile-title { display: flex; align-items: center; gap: 12px; }
   .dashboard-mobile-header .dashboard-brand { color: var(--medlink-heading); font-size: 21px; }
   .dashboard-brand picture { width: 20px; height: 20px; }
   .dashboard-toolbar, .dashboard-nav > .dashboard-brand, .dashboard-sidebar-waves, .dashboard-nav-indicator, .dashboard-nav nav span, .emergency-patient,
   .dashboard-greeting h1 picture, .dashboard-greeting p span:first-child, .assessment-hero-copy .assessment-badge,
-  .assessment-figure, .assessment-wave,
+  .assessment-wave,
   .dashboard-shortcuts .dashboard-completion, .dashboard-cta picture { display: none; }
-  .dashboard-nav { display: block; position: fixed; inset: auto 0 0; height: auto; align-self: auto; overflow: visible; z-index: 5; padding: 8px 16px max(8px, env(safe-area-inset-bottom)); background: white; }
+  .dashboard-nav { display: block; position: fixed; inset: auto 0 0; height: auto; align-self: auto; overflow: visible; z-index: 5; padding: 8px max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: white; }
   .dashboard-nav nav.dashboard-nav-desktop { display: none; }
   .dashboard-nav nav.dashboard-nav-mobile { display: grid; }
   .dashboard-nav nav { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 2px; margin-top: 0; }
@@ -199,7 +199,13 @@
   .dashboard-hero section, .dashboard-quick, .dashboard-emergency { min-height: 0; border: 1px solid #dbe8f9; border-radius: 16px; padding: 16px; }
   .dashboard-hero section { display: block; }
   .dashboard-assessment { background: #dcebfc; }
+  /* Compact turntable at the top right of the card; the heading and text keep clear of it, the action sits below it. */
+  .assessment-figure { display: block; inset: 6px 6px auto auto; width: 112px; height: 112px; }
   .assessment-hero-copy { display: grid; justify-items: normal; gap: 11.5px; max-width: none; }
+  /* The copy box spans the card; only its children take the pointer so the figure stays draggable. */
+  .dashboard-assessment .assessment-hero-copy { pointer-events: none; }
+  .dashboard-assessment .assessment-hero-copy > * { pointer-events: auto; }
+  .dashboard-assessment .assessment-hero-copy :is(h2, p) { margin-right: 108px; }
   .assessment-hero-copy p { font-size: 14px; color: var(--medlink-text); }
   .assessment-hero-copy .assessment-mobile-state { display: block; padding: 4px 7px; color: #0066df; font-size: 13px; font-weight: 600; }
   .dashboard-hero h2 { display: flex; align-items: center; gap: 10px; max-width: none; margin: 0; font-size: 21px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }

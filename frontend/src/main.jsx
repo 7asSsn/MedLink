@@ -104,7 +104,6 @@ function AuthScreen() {
   const title = reset ? 'Reset your password' : register ? 'Create your account' : 'Welcome back';
   return <main className={mode}>{!reset && <BrandPanel/>}<section>
     {reset && <Brand/>}
-    {!reset && <div className="mobile system-bar" aria-hidden="true">9:41 <span>{['imgCellularConnection','imgWifi','imgBattery'].map(x=><img key={x} alt="" src={asset(x)}/>)}</span></div>}
     <div className="card"><header><h1><span className="desktop">{title}</span><span className="mobile">{reset ? title : register ? 'Sign Up' : 'Sign In'}</span></h1>
     <p>{reset ? 'Enter your email and we will send you a reset link.' : register ? 'Start your emergency medical profile.' : 'Log in to manage your medical profile.'}</p></header>
     <form onSubmit={e=>{e.preventDefault();run(Object.fromEntries(new FormData(e.currentTarget)));}}>
