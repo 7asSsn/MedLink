@@ -1,0 +1,73 @@
+// Latest Assessment badge: one short entrance per page visit, then completely still (emulators, synthetic data).
+import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
+const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const password = 'SyntheticBadge8!';
+const str = stringValue => ({ stringValue });
+
+async function signIn(page, request) {
+  const email = `badge-${randomUUID()}@example.test`;
+  const { localId: uid } = await (await request.post(`${accounts}:signUp?key=demo-key`, { data: { email, password, returnSecureToken: true } })).json();
+  await request.post(`${accounts}:update?key=demo-key`, { headers: { Authorization: 'Bearer owner' }, data: { localId: uid, emailVerified: true } });
+  const { idToken } = await (await request.post(`${accounts}:signInWithPassword?key=demo-key`, { data: { email, password, returnSecureToken: true } })).json();
+  const seeded = await request.patch(`${documents}/patients/${uid}`, { headers: { Authorization: `Bearer ${idToken}` }, data: { fields: {
+    position: { integerValue: '9' }, values: { mapValue: { fields: { name: str('Synthetic Patient'), allergiesAnswer: str('No'), medicationsAnswer: str('No') } } } } } });
+  expect(seeded.ok()).toBeTruthy();
+  await page.goto('/login');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.locator('#password').fill(password);
+  await page.getByRole('button', { name: /^(Log in|Sign In)$/ }).click();
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+}
+const badge = page => page.locator('.assessment-badge');
+const running = page => badge(page).evaluate(el => el.getAnimations().filter(a => a.playState === 'running').length);
+const settled = page => badge(page).evaluate(el => {
+  const s = getComputedStyle(el);
+  return { animations: el.getAnimations().length, opacity: s.opacity, transform: s.transform };
+});
+const nav = page => page.getByRole('navigation', { name: 'MedLink' }).filter({ visible: true });
+
+test('enters once per visit, then stays still through hover, scroll and re-render; replays on return', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, request);
+  await expect(badge(page)).toContainText('Not assessed yet');
+  const [animation] = await badge(page).evaluate(el => el.getAnimations().map(a => ({ name: a.animationName, iterations: a.effect.getTiming().iterations, duration: a.effect.getTiming().duration })));
+  expect(animation).toEqual({ name: 'assessment-badge-enter', iterations: 1, duration: 420 });
+  await expect.poll(() => settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
+
+  // Completely still: no movement over two seconds, and nothing restarts it.
+  const box = await badge(page).boundingBox();
+  await page.waitForTimeout(2000);
+  expect(await badge(page).boundingBox()).toEqual(box);
+  await badge(page).hover();
+  await page.mouse.wheel(0, 400); await page.waitForTimeout(150); await page.mouse.wheel(0, -400);
+  await page.setViewportSize({ width: 1400, height: 900 }); // forces a React layout/re-render pass
+  await page.getByRole('searchbox').first().fill('synthetic'); // state update on the same page
+  await page.waitForTimeout(200);
+  expect(await running(page)).toBe(0);
+  expect(await settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
+
+  // Leave and come back: the entrance replays once.
+  await nav(page).getByRole('button', { name: /Medical Profile/ }).click();
+  await expect(badge(page)).toHaveCount(0);
+  await nav(page).getByRole('button', { name: /Home/ }).click();
+  await expect(badge(page)).toBeVisible();
+  expect(await badge(page).evaluate(el => el.getAnimations().map(a => a.animationName))).toEqual(['assessment-badge-enter']);
+  await expect.poll(() => settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
+});
+
+test('reduced motion shows the badge immediately with no animation', async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, request);
+  expect(await settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
+});
+
+test('mobile keeps the badge hidden and runs no badge animation', async ({ page, request }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  await signIn(page, request);
+  await expect(badge(page)).toBeHidden();
+  expect(await badge(page).evaluate(el => el.getAnimations().length)).toBe(0);
+});
