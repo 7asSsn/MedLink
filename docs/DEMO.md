@@ -15,6 +15,11 @@ scripts/demo.sh
 
 Open http://127.0.0.1:5186/login. Every run starts from the same fresh state (the emulators are
 wiped and re-seeded). `Ctrl+C` stops everything the script started. Logs: `.data/demo/`.
+To reset the demo data between rehearsals without restarting, run
+`MEDLINK_DEMO_WIPE=1 node scripts/demo/seed.mjs` (it erases everything in the local emulators).
+
+Automated rehearsal of the whole flow (with the demo running): `node scripts/demo/rehearse.mjs`
+(add `OFFLINE=1` to fail on any request that leaves the laptop).
 
 To let a phone or second laptop on the same Wi-Fi use it (plain HTTP):
 
@@ -52,8 +57,8 @@ The same PDF is saved at `scripts/demo/sample-report.pdf` for the upload step.
 ## Presentation running order (about 8 minutes)
 
 1. **Landing** (`/`): hero with the Ferrofluid spot (desktop pointer reacts), scroll for the text effects.
-2. **Sign in** as the demo patient. **Home**: the 3D anatomy character turns 360° once; drag it
-   left/right to rotate. Point out "Not assessed yet", Quick Access and "Ready to share".
+2. **Sign in** as the demo patient. **Home**: the 3D anatomy model (BodyParts3D, CC BY 4.0) turns
+   360° once; drag it left/right to rotate. Point out "Not assessed yet", Quick Access and "Ready to share".
 3. **AI Assessment**: enter Age 54, BP 130, cholesterol 246, heart rate 150 (type, drag the handle,
    or use arrow keys) → **Review values** → run. Show the research result (Flask, local).
 4. **My Reports**: Browse Files → `scripts/demo/sample-report.pdf` → **Save to My Reports**

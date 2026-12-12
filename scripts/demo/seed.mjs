@@ -1,6 +1,6 @@
 // Seeds the local Firebase emulators with one synthetic demo patient for presentations.
 // Emulators only (project demo-medlink). Refuses to run against anything else. No real data.
-//   node scripts/demo/seed.mjs            seed (idempotent: recreates the demo account)
+//   MEDLINK_DEMO_WIPE=1 node scripts/demo/seed.mjs   wipe the local emulators and seed (scripts/demo.sh does this)
 import { randomBytes, randomUUID } from 'node:crypto';
 import { writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -82,6 +82,8 @@ async function userFor({ email, password }) {
 }
 
 async function main() {
+  // Wiping is destructive for anything else using these emulators (e.g. a Playwright run), so it needs an explicit opt-in.
+  if (process.env.MEDLINK_DEMO_WIPE !== '1') throw new Error('This resets the local demo-medlink emulators. Re-run with MEDLINK_DEMO_WIPE=1 (scripts/demo.sh does this).');
   const cfg = await call(`${AUTH}/emulator/v1/projects/${PROJECT}/config`).catch(() => null);
   if (!cfg) throw new Error('Auth emulator not reachable on 127.0.0.1:9099 (project demo-medlink). Start the emulators first.');
   // Fresh start: wipe Firestore and Auth emulator state for the demo project only.

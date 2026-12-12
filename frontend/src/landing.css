@@ -181,6 +181,8 @@ body:has(.landing) { margin: 0; }
 .landing-footer-divider { width: 100%; margin: 24px auto 19px; }
 .landing-footer-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 12px; }
 .landing-footer-bottom p { color: var(--medlink-text); font-size: 14px; }
+.landing-footer-bottom .landing-credit { flex-basis: 100%; font-size: 12px; }
+.landing-credit a { color: inherit; text-decoration: underline; font-weight: 500; }
 .landing-social { display: flex; gap: 15px; }
 .landing-dialog { width: min(100% - 32px, 580px); max-height: calc(100dvh - 32px); max-width: 100%; margin: auto; padding: 20px; color: var(--medlink-heading); border: 1px solid #c5ecff; border-radius: 20px; background: white; }
 .landing-dialog::backdrop { background: #001b3580; }

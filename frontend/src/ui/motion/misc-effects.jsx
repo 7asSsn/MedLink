@@ -56,8 +56,9 @@ export function FerrofluidSpot({ className = '' }) {
   </div>;
 }
 
-/** The Home character: a 360 degree turntable made of pre-rendered frames of an original procedural 3D model (tools/anatomy-turntable/).
- *  frame i = i * (360 / frames.length) degrees around the vertical axis, frame 0 faces front.
+/** The Home character: a 360 degree turntable of 48 pre-rendered transparent WebP frames adapted from BodyParts3D
+ *  (© DBCLS, CC BY 4.0; see frontend/THIRD-PARTY-NOTICES.md). frame i = i * (360 / frames.length) degrees around the
+ *  vertical axis; frame 0 is the three-quarter default view and the still.
  *  - Home entry: one full turn (SPIN_MS, ease-out) once all frames are decoded, then it rests on frame 0. Until then the static `src` shows.
  *  - Drag (mouse, touch, pen) rotates, wrapping both ways. touch-action is pan-y, and the gesture is claimed only after a horizontal move
  *    beyond DRAG_SLOP, so vertical page scrolling on mobile still works. Arrow keys rotate when focused (Home returns to the front).
@@ -81,18 +82,26 @@ export function AnatomyTurntable({ src, frames, children }) {
   const move = next => { posRef.current = next; setPos(next); };
   const stopSpin = () => { cancelAnimationFrame(raf.current); raf.current = 0; };
 
-  // Decode every frame first so swapping the src never flickers.
+  // Decode every frame first so swapping the src never flickers. With Save-Data on, nothing is fetched until the
+  // user interacts (the still shows meanwhile). On narrow screens the decoded copies are released after the
+  // preload (the figure is small there), so only the HTTP cache keeps the ~2 MB of WebP bytes.
+  const saveData = typeof navigator !== 'undefined' && Boolean(navigator.connection?.saveData);
+  const [wanted, setWanted] = useState(!saveData);
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled || !wanted) return undefined;
     let live = true;
     keep.current = frames.map(url => { const img = new Image(); img.src = url; return img; });
-    Promise.all(keep.current.map(img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()))).then(() => { if (live) setReady(true); });
-    return () => { live = false; };
-  }, [enabled, frames]);
+    Promise.all(keep.current.map(img => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()))).then(() => {
+      if (!live) return;
+      if (window.matchMedia?.('(max-width: 720px)').matches) keep.current = [];
+      setReady(true);
+    });
+    return () => { live = false; keep.current = []; };
+  }, [enabled, wanted, frames]);
 
   // One full turn on entry.
   useEffect(() => {
-    if (!ready || reduced) return undefined;
+    if (!ready || reduced || saveData) return undefined;
     let start = 0;
     const tick = now => {
       start ||= now;
@@ -108,12 +117,15 @@ export function AnatomyTurntable({ src, frames, children }) {
   const wrap = value => ((value % count) + count) % count;
   const index = wrap(Math.round(pos));
   const onPointerDown = e => {
+    if (!wanted) setWanted(true);
     if (!ready || (e.pointerType === 'mouse' && e.button !== 0)) return;
     drag.current = { id: e.pointerId, x: e.clientX, from: posRef.current, claimed: false };
   };
   const onPointerMove = e => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
+    // Mouse released outside before the drag was claimed: forget it so hovering back does not rotate.
+    if (e.pointerType === 'mouse' && e.buttons === 0) { drag.current = null; return; }
     const dx = e.clientX - d.x;
     if (!d.claimed) {
       if (Math.abs(dx) < DRAG_SLOP) return;
@@ -131,13 +143,14 @@ export function AnatomyTurntable({ src, frames, children }) {
     move(wrap(Math.round(posRef.current)));
   };
   const onKeyDown = e => {
+    if (!wanted) setWanted(true);
     const step = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
     if (step === undefined && e.key !== 'Home') return;
     e.preventDefault(); stopSpin();
     move(e.key === 'Home' ? 0 : wrap(Math.round(posRef.current) + step));
   };
   return <div ref={box} data-turntable="frames" data-ready={ready ? 'true' : 'false'} data-frame={ready ? index : 0} className="motion-turntable"
-    role="slider" tabIndex={0} aria-label="3D anatomy model, drag to rotate" aria-orientation="horizontal"
+    role="slider" tabIndex={0} aria-label="3D anatomy model. Drag or use the arrow keys to rotate" aria-roledescription="rotation control" aria-orientation="horizontal"
     aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(index * 360 / count)} aria-valuetext={`${Math.round(index * 360 / count)} degrees`}
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={onKeyDown}>
     {children}

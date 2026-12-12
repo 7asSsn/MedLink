@@ -32,7 +32,10 @@
 .motion-turntable img { display: block; user-select: none; -webkit-user-drag: none; }
 /* The figure sits behind the card copy (pointer-events: none); the turntable alone takes the pointer. pan-y keeps vertical page scroll on touch. */
 .motion-turntable[data-turntable="frames"] { touch-action: pan-y; cursor: grab; pointer-events: auto; border-radius: 16px; }
-.assessment-figure .motion-turntable { width: 92%; margin: 14px auto 0; }
+/* Frames are 600x680: fit the whole frame to the card height so the full torso shows, centred in the figure area. */
+.assessment-figure > .motion-dither { height: 100%; }
+.assessment-figure .motion-turntable { height: calc(100% - 10px); width: auto; aspect-ratio: 600 / 680; max-width: 100%; margin: 10px auto 0; }
+.assessment-figure .motion-turntable img { width: 100%; height: 100%; object-fit: contain; }
 .motion-turntable[data-turntable="frames"]:active { cursor: grabbing; }
 .motion-turntable[data-turntable="frames"]:focus-visible { outline: 3px solid #2979c1; outline-offset: -3px; }
 .motion-ascii { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .2; pointer-events: none;

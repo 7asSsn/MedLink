@@ -13,7 +13,7 @@ pids=()
 cleanup() { trap - INT TERM EXIT; echo; echo "Stopping the demo..."; for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; wait 2>/dev/null || true; }
 trap cleanup INT TERM EXIT
 need() { command -v "$1" >/dev/null || { echo "Missing $1. $2" >&2; exit 1; }; }
-need node "Install Node.js 20+."; need firebase "Install the Firebase CLI (npm i -g firebase-tools)."; need java "Install a Java 21 runtime (needed by the Firestore emulator)."
+need node "Install Node.js 20+."; need nc "Install netcat (nc)."; need python3 "Install Python 3.12."; need firebase "Install the Firebase CLI (npm i -g firebase-tools)."; need java "Install a Java 21 runtime (needed by the Firestore emulator)."
 for port in 9099 8080 9199 5187 5186 5199; do
   if nc -z 127.0.0.1 "$port" 2>/dev/null; then echo "Port $port is already in use. Stop the other MedLink servers first." >&2; exit 1; fi
 done
@@ -44,10 +44,12 @@ if [ "$mode" = "lan" ]; then
   ip="${MEDLINK_LAN_IP:-$(ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}')}"
   [ -n "$ip" ] || { echo "No LAN IP found. Set MEDLINK_LAN_IP." >&2; exit 1; }
   base="http://$ip:5199"
+  echo "    WARNING: --lan exposes the emulators and Flask to every device on this Wi-Fi."
+  echo "    Synthetic data only. Use a trusted network, never public Wi-Fi."
 else
   base="http://127.0.0.1:5186"
 fi
-seed="$(MEDLINK_DEMO_BASE="$base" node "$root/scripts/demo/seed.mjs")"
+seed="$(MEDLINK_DEMO_WIPE=1 MEDLINK_DEMO_BASE="$base" node "$root/scripts/demo/seed.mjs")"
 echo "    $seed" | sed -E 's/"emergencyLink":"[^"]*"/"emergencyLink":"(see below)"/'
 
 # 4. Web app

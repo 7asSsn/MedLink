@@ -29,3 +29,19 @@ Without limiting other conditions in the License, the grant of rights under the 
 For purposes of the foregoing, "Sell" means practicing any or all of the rights granted to you under the License to provide to third parties, for a fee or other consideration (including without limitation fees for hosting or consulting/support services related to the Software), a product or service whose value derives, entirely or substantially, from the functionality of the Software. Any license notice or attribution required by the License must also include this Commons Clause License Condition notice.
 
 > Note: wording reproduced from the published MIT and Commons Clause texts; confirm against the upstream React Bits LICENSE before external distribution.
+
+
+---
+
+## BodyParts3D (Home 3D anatomy turntable)
+
+Files: `frontend/public/design/anatomy-turntable/frame-000.webp` … `frame-047.webp`
+
+BodyParts3D, © The Database Center for Life Science, licensed under
+[Creative Commons Attribution 4.0 International (CC BY 4.0)](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html).
+
+- Source: [BodyParts3D v4.0 PART-OF OBJ archive](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/data-8.html)
+- Adaptations: selected the skin, thoracic bones, lungs, heart structures and trachea from the original meshes;
+  translated and scaled the geometry together, applied custom materials, and rendered a transparent 48-angle
+  turntable (7.5° per frame). The editable OBJ/MTL sources are kept outside the web bundle and this repository.
+- Keep this attribution wherever the adapted scene or renders are distributed.

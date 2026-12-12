@@ -27,7 +27,7 @@ const shortcutIcons = {
   'Emergency Contacts': ['Users', 'LucideUsersRound'],
 };
 
-const turntableFrames = Array.from({ length: 48 }, (_, i) => appPath(`/design/anatomy-turntable/frame-${String(i).padStart(3, '0')}.png`));
+const turntableFrames = Array.from({ length: 48 }, (_, i) => appPath(`/design/anatomy-turntable/frame-${String(i).padStart(3, '0')}.webp`));
 const src = (name, mobile = false) => appPath('/design/home-' + (mobile ? 'mobile-' : '') + name);
 function Art({ name, mobileName, extension = 'svg', className }) {
   return <picture className={className}>
@@ -209,7 +209,7 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
           <Art name="BackgroundWave" className="assessment-wave"/>
           <div className="assessment-figure">
             <GradientAscii/>
-            <DitherVeil><AnatomyTurntable src={src('AnatomyIllustration') + '.png'} frames={turntableFrames}/></DitherVeil>
+            <DitherVeil><AnatomyTurntable src={turntableFrames[0]} frames={turntableFrames}/></DitherVeil>
           </div>
           <div className="assessment-hero-copy">
             <h2 id="home-assessment"><Art name="Heart" mobileName="LucideHeartPulse"/>Latest assessment</h2>

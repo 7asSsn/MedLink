@@ -53,9 +53,9 @@ test('turntable: 48 frames load, one 2.4s turn visits many frames and rests on f
   expect(frames.at(-1)).toBe(0);
   expect(await frameOf(page)).toBe(0);
   expect(failed).toEqual([]);
-  const loaded = await page.evaluate(async () => (await Promise.all(Array.from({ length: 48 }, (_, i) => fetch(`/design/anatomy-turntable/frame-${String(i).padStart(3, '0')}.png`).then(r => r.ok && r.headers.get('content-type') === 'image/png')))).every(Boolean));
+  const loaded = await page.evaluate(async () => (await Promise.all(Array.from({ length: 48 }, (_, i) => fetch(`/design/anatomy-turntable/frame-${String(i).padStart(3, '0')}.webp`).then(r => r.ok && r.headers.get('content-type') === 'image/webp')))).every(Boolean));
   expect(loaded).toBe(true);
-  expect(await turntable(page).locator('img').getAttribute('src')).toContain('frame-000.png');
+  expect(await turntable(page).locator('img').getAttribute('src')).toContain('frame-000.webp');
   await page.screenshot({ path: '/private/tmp/claude-501/s/089692390147/scratchpad/shots/final/turntable-rest-1440.png' });
 });
 
@@ -86,14 +86,14 @@ test('turntable: mouse drag right and left rotate in opposite directions and wra
   await page.keyboard.press('Home');
   seamless((await drag(250)).seen); // 000 -> 047 -> ... downwards
   seamless((await drag(-250)).seen); // back up across 047 -> 000
-  await expect(turntable(page).locator('img')).toHaveAttribute('src', /frame-\d{3}\.png$/);
+  await expect(turntable(page).locator('img')).toHaveAttribute('src', /frame-\d{3}\.webp$/);
   await page.screenshot({ path: '/private/tmp/claude-501/s/089692390147/scratchpad/shots/final/turntable-dragged-1440.png' });
 });
 
 test('turntable: arrow keys rotate with a visible focus ring and an accessible name', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await spunHome(page, request);
-  const t = page.getByRole('slider', { name: '3D anatomy model, drag to rotate' });
+  const t = page.getByRole('slider', { name: '3D anatomy model. Drag or use the arrow keys to rotate' });
   await t.focus();
   expect(await t.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
   await page.keyboard.press('ArrowLeft'); expect(await frameOf(page)).toBe(1);
@@ -114,7 +114,7 @@ test('turntable: reduced motion shows the front frame and never spins; drag stay
   await expect(turntable(page)).toHaveAttribute('data-ready', 'true');
   await page.waitForTimeout(3000);
   expect(new Set(await page.evaluate(() => window.__frames.filter(f => f !== '0')))).toEqual(new Set());
-  expect(await turntable(page).locator('img').getAttribute('src')).toContain('frame-000.png');
+  expect(await turntable(page).locator('img').getAttribute('src')).toContain('frame-000.webp');
 });
 
 test('Home at 1440 keeps heading, status text and button readable and uncovered by the figure', async ({ page, request }) => {

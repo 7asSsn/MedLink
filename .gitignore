@@ -39,3 +39,4 @@ coverage/
 /ai-service/data/
 # local demo state
 scripts/demo/.last-seed.json
+.data/
