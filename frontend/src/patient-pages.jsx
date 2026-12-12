@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { appPath } from './paths';
 import { DashboardNav } from './dashboard';
+import { Avatar, EditPhotoButton, usePhotoEditor } from './profile-photo';
 import { bloodLabel, conditionsSummary } from './conditions';
 import './patient-pages.css';
 
@@ -82,13 +83,22 @@ export function ProfileOverview({ values, completeness, move }) {
   </main>;
 }
 
-export function AccountSettings({ user, name, move, signOut, onSave }) {
+function SettingsRow({ title, description, children }) {
+  return <div className="settings-row">
+    <div className="settings-row-text"><strong>{title}</strong><p>{description}</p></div>
+    {children}
+  </div>;
+}
+
+export function AccountSettings({ user, name, photo, onPhotoChange, move, signOut, onSave }) {
   const [tab, setTab] = useState('My Account');
   const [draft, setDraft] = useState(name ?? '');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const display = name || user.displayName || 'Patient';
   const initials = display.split(/\s+/).slice(0, 2).map(part => part[0].toUpperCase()).join('');
+
+  const editor = usePhotoEditor({ uid: user.uid, photo, initials, onChange: onPhotoChange });
 
   async function save(event) {
     event.preventDefault();
@@ -118,26 +128,38 @@ export function AccountSettings({ user, name, move, signOut, onSave }) {
         {tab === 'My Account' ? <form className="settings-content" onSubmit={save}>
           <div className="settings-fields">
             <header><h2>My Account</h2><p>Manage the information associated with your MedLink account.</p></header>
-            <div className="settings-account"><span className="settings-initials">{initials}</span><Icon asset="settings-mobile-LucideUserRound"/>
+            <div className="settings-account"><Avatar uid={user.uid} photo={photo} initials={initials} className="settings-initials"/>
               <div><strong className="desktop">{display}</strong><strong className="mobile">Patient account</strong>
                 <p className="desktop">Patient account</p><p className="mobile">{display}</p></div>
+              <EditPhotoButton editor={editor} className="photo-edit-button settings-photo-button"/>
             </div>
             <div className="settings-inputs">
               <label className="workflow-field">Full name<input required value={draft} onChange={e => setDraft(e.target.value)}/></label>
               <label className="workflow-field">Email address<input type="email" readOnly value={user.email ?? ''}/></label>
             </div>
-            <p className="desktop">Medical details are managed in your Medical Profile.</p>
-            <button type="button" className="settings-profile-button" onClick={() => move(12)}>Medical Profile</button>
+            <SettingsRow title="Medical Profile" description="Medical details are managed in your Medical Profile.">
+              <button type="button" className="settings-action" onClick={() => move(12)}>Open Medical Profile</button>
+            </SettingsRow>
           </div>
           <div className="settings-controls"><button type="button" className="desktop" onClick={() => move(9)}>Cancel</button><button type="submit" disabled={busy}>Save changes</button></div>
           <p role="status">{status}</p>
         </form> : <div className="settings-content settings-other">
           <h2>{tab}</h2>
-          {tab === 'Security' && <><a href={appPath('/forgot-password')}>Reset password</a><button type="button" onClick={signOut}>Log out</button></>}
-          {tab === 'Privacy & Access' && <button type="button" onClick={() => move(13)}>Manage emergency visibility</button>}
-          {tab === 'Preferences' && <p>There are no preferences to set yet. Language and notification options are not available in this release.</p>}
+          {tab === 'Security' && <>
+            <SettingsRow title="Reset password" description="We'll email you a secure link to set a new password.">
+              <a className="settings-action" href={appPath('/forgot-password')}>Reset password</a>
+            </SettingsRow>
+            <SettingsRow title="Log out" description="Sign out of MedLink on this device.">
+              <button type="button" className="settings-action" onClick={signOut}>Log out</button>
+            </SettingsRow>
+          </>}
+          {tab === 'Privacy & Access' && <SettingsRow title="Emergency visibility" description="Choose which medical information is shared when your NFC tag is scanned in an emergency.">
+            <button type="button" className="settings-action" onClick={() => move(13)}>Manage emergency visibility</button>
+          </SettingsRow>}
+          {tab === 'Preferences' && <SettingsRow title="Language and notifications" description="There are no preferences to set yet. Language and notification options are not available in this release."/>}
         </div>}
       </div>
     </div>
+    {editor.dialogs}
   </main>;
 }

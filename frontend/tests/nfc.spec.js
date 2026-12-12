@@ -42,11 +42,11 @@ async function account(request) {
 }
 
 /** Publishes exactly as the owner flow stores it, through the emulator's admin bypass. */
-async function publish(request, owner, token = newToken(), { stamped = true } = {}) {
+async function publish(request, owner, token = newToken(), { stamped = true, live = true } = {}) {
   const emergency = { fullName: 'Synthetic Patient', bloodType: 'O+' };
   const response = await request.post(`${documents}:commit`, { headers: admin, data: { writes: [
     { update: { name: docName(`emergencyOwners/${token}`), fields: fields({ uid: owner.uid, revoked: false }) } },
-    { update: { name: docName(`emergencyProfiles/${token}`), fields: { ...fields(emergency), schemaVersion: { integerValue: '1' }, updatedAt: { timestampValue: new Date().toISOString() } } } },
+    ...(live ? [{ update: { name: docName(`emergencyProfiles/${token}`), fields: { ...fields(emergency), schemaVersion: { integerValue: '1' }, updatedAt: { timestampValue: new Date().toISOString() } } } }] : []),
     { update: { name: docName(`patients/${owner.uid}`), fields: fields({
       emergency, sharing: { consent: true, consentVersion: 1, ...(stamped ? { consentedAt: new Date() } : {}), enabledFields: ['fullName', 'bloodType'], token } }) },
       updateMask: { fieldPaths: ['emergency', 'sharing'] } },
@@ -201,7 +201,15 @@ test.describe('states without hardware', () => {
     await expect(page.getByRole('heading', { name: 'NFC & Emergency', level: 1 })).toBeVisible();
     await publish(request, owner);
     await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.locator('.emergency-connection')).toHaveText('Ready to share');
+  });
+
+  test('dashboard says "Sharing on", not "Ready to share", when consent and token exist but the live published copy is missing', async ({ page, request }) => {
+    const owner = await account(request);
+    await publish(request, owner, newToken(), { live: false });
+    await signIn(page, owner);
     await expect(page.locator('.emergency-connection')).toHaveText('Sharing on');
+    await expect(page.getByText('Ready to share')).toHaveCount(0);
   });
 
   test('load failure shows Retry and recovers', async ({ page, request }) => {

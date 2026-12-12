@@ -13,6 +13,7 @@ For NFR-01 measure navigation start to complete visible required data, using rec
 - Round 3 (Opus): CHANGES REQUIRED (High: Firestore reads include this browser's pending writes, so Check status could falsely claim "link is off" or "saved"). Resolved by never claiming an outcome while a write is unacknowledged. Final verdict APPROVED, with one Low wording note applied.
 - Evidence: `visibility.spec.js` 15 passed; full suite 42 passed, 3 skipped (Pages tests, run separately: 5 passed); stress run `emergency` and `visibility` with `--repeat-each=2`: 58 passed; builds pass.
 - Known flake: one unexplained failure of `emergency.spec.js:199` during an implementer's overlapping full-suite runs. The error was not captured and it did not reproduce in 8/8 isolated repeats or the 58-test stress run. Reviewer judged it non-blocking; consider a dedicated test timeout.
+- **2026-12-13 · Demo and turntable evidence (Sub-Brain 05 record; reviewer verdict pending for `87c8100`).** Commit `5b339fd` was APPROVED earlier; its two Medium findings were fixed in `87c8100`. Evidence on the development laptop only: full Playwright suite 194 passed, 1 failed (`demo.spec.js:363`, image/scanned-PDF OCR, CDN-dependent; passes 3/3 alone), 4 skipped; earlier same-day run before the asset swap 195/0/4. Rehearsal (`scripts/demo/rehearse.mjs`, `OFFLINE=1`) 11/11 locally and on LAN. Not verified: real iPhone Safari and Home Screen, physical second device.
 
 ## Phase 4 NFC evidence · 2026-12-11
 

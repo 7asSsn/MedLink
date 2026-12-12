@@ -45,6 +45,8 @@ export const landingArabic = {
   'View sample': 'عرض مثال',
   'Sample emergency profile': 'مثال لملف طوارئ',
   'Close': 'إغلاق',
+  'Previous': 'السابق',
+  'Next': 'التالي',
   'Patient Medical ID': 'الهوية الطبية للمريض',
   'From NFC': 'عبر NFC',
   'Critical information for emergency care.': 'معلومات أساسية للرعاية الطارئة.',

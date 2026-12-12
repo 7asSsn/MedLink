@@ -1,8 +1,9 @@
+import { newId } from './ids';
 import { appPath } from './paths';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { FadeContent } from './ui/fade-content';
-import { WavyBackground } from './ui/wavy-background';
+import { DashboardNav } from './dashboard';
 import { BackgroundBox } from './ui/background-box';
 import { MaskedHeading } from './ui/masked-heading';
 import Ferrofluid from './ui/ferrofluid';
@@ -10,6 +11,8 @@ import HoldButton from './ui/hold-button';
 import { z } from 'zod';
 import { readReport, reportSizeLimit } from './report';
 import { ReportPreview } from './report-preview';
+import { CallChip } from './ui/motion/reports-effects';
+import { useOnceWhenEnabled } from './ui/motion/use-motion';
 import './assessment.css';
 import { pagesPreview, watchAccount } from './auth';
 import { loadReport, saveProfile, uploadReport } from './patient-data';
@@ -55,19 +58,17 @@ function confirmMeasurements(values, setErrors, onConfirm) {
   onConfirm(parsed.data);
 }
 
+// The shared sidebar moves between screens by step number; Assessment is its own page, so map each step to its address.
+const screenPaths = { 9: '/account', 12: '/account?view=profile', 15: '/account?view=nfc', 11: '/account?view=settings' };
+const goTo = step => { location.href = appPath(screenPaths[step] ?? '/account'); };
+
 function Icon({ name }) {
-  if (name === 'imgMedLinkBrandMark') return <img src={appPath('/design/assessment-' + name + '.svg')} alt=""/>;
   const common = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false };
   if (name === 'imgLucideUserRound' || name === 'imgUserRound') return <svg {...common}><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>;
   if (name === 'imgLucideHeartPulse' || name === 'imgLucideHeartPulse1') return <svg {...common}><path d="M20.8 8.6c0 5.4-8.8 11.4-8.8 11.4S3.2 14 3.2 8.6A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.8 2.2Z"/><path d="M4 12h4l2-3 3.2 6 2-3H20"/></svg>;
   if (name === 'imgLucideDroplet') return <svg {...common}><path d="M12 3.2S5.5 10.4 5.5 14.1a6.5 6.5 0 0 0 13 0C18.5 10.4 12 3.2 12 3.2Z"/><path d="M9 15.2a3.2 3.2 0 0 0 3.1 2.5"/></svg>;
   if (name === 'imgLucideFileText') return <svg {...common}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>;
   if (name === 'imgLucidePencil') return <svg {...common}><path d="m15 5 4 4M4 20l4.4-1 10.8-10.8a2.1 2.1 0 0 0-3-3L5.4 16 4 20Z"/></svg>;
-  if (name === 'imgHouse') return <svg {...common} viewBox="0 0 32 32" strokeWidth="2.1"><path d="m5 14 11-9 11 9v12a2 2 0 0 1-2 2h-6v-9h-6v9H7a2 2 0 0 1-2-2Z"/><path d="M11 13.5 16 9l5 4.5"/><circle className="nav-icon-beacon" cx="24" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg>;
-  if (name === 'imgHeart') return <svg {...common} viewBox="0 0 32 32" strokeWidth="2.1"><path d="M27 13.1C27 21 16 28 16 28S5 21 5 13.1C5 6.7 13.5 4.3 16 10c2.5-5.7 11-3.3 11 3.1Z"/><path className="nav-icon-pulse" d="M7.5 16h5l2.2-4 3.2 8 2.2-4H25"/><circle className="nav-icon-beacon" cx="26" cy="7" r="1.3" fill="currentColor" stroke="none"/></svg>;
-  if (name === 'imgNfc') return <svg {...common} viewBox="0 0 32 32" strokeWidth="2.1"><circle className="nav-icon-beacon" cx="6" cy="16" r="1.7" fill="currentColor" stroke="none"/><path className="nav-icon-signal" d="M11 10a8.5 8.5 0 0 1 0 12M15 6a14 14 0 0 1 0 20M19 3a18 18 0 0 1 0 26"/></svg>;
-  if (name === 'imgUserRound') return <svg {...common} viewBox="0 0 32 32" strokeWidth="2.1"><path className="nav-icon-orbit" d="M5.5 12a10.5 10.5 0 0 1 4-8M26.5 12a10.5 10.5 0 0 0-4-8"/><circle cx="16" cy="12" r="4.3"/><path d="M6 28c.7-5.9 4.2-9 10-9s9.3 3.1 10 9"/><path className="nav-icon-orbit" d="M3 18v4m26-4v4"/></svg>;
-  if (name === 'imgSettings') return <svg {...common} viewBox="0 0 32 32" strokeWidth="2.1"><path d="M13.4 3.5h5.2l1 3.2 2.7 1.6 3.2-.9 2.6 4.5-2.4 2.3v3.6l2.4 2.3-2.6 4.5-3.2-.9-2.7 1.6-1 3.2h-5.2l-1-3.2-2.7-1.6-3.2.9-2.6-4.5 2.4-2.3v-3.6l-2.4-2.3 2.6-4.5 3.2.9 2.7-1.6Z"/><circle cx="16" cy="16" r="4.1"/><circle className="nav-icon-beacon" cx="26" cy="6" r="1.3" fill="currentColor" stroke="none"/></svg>;
   if (name === 'imgLucideInfo') return <svg {...common}><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>;
   if (name === 'imgLucideCircleCheck') return <svg {...common}><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>;
   if (name === 'imgLucideMinus') return <svg {...common}><path d="M5 12h14"/></svg>;
@@ -135,6 +136,31 @@ function AccuracyGauge({ holdout, modelScore, reducedMotion }) {
   </div>;
 }
 
+const scrubTipQuery = '(pointer: coarse), (max-width: 720px)';
+
+/** Accessible hover/focus tooltip for the scrubber, rendered in a portal so card overflow never clips it. */
+function ScrubTooltip({ id, anchor, shell, text }) {
+  const ref = useRef(null);
+  const [place, setPlace] = useState(null);
+  useLayoutEffect(() => {
+    const tip = ref.current;
+    if (!tip || !anchor.current || !shell.current) return;
+    const handle = anchor.current.getBoundingClientRect();
+    const field = shell.current.getBoundingClientRect();
+    const { width, height } = tip.getBoundingClientRect();
+    const margin = 8;
+    let left = Math.min(field.right, window.innerWidth - margin) - width;
+    left = Math.max(margin, left);
+    let top = handle.top - 8 - height;
+    if (top < margin) top = handle.bottom + 8;
+    setPlace({ left, top });
+  }, [anchor, shell, text]);
+  return createPortal(
+    <div ref={ref} id={id} role="tooltip" className="measurement-tooltip"
+      style={place ? { left: place.left, top: place.top } : { left: 0, top: 0, visibility: 'hidden' }}>{text}</div>,
+    document.body);
+}
+
 function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, describedBy, invalid, onChange }) {
   const inputRef = useRef(null);
   const drag = useRef(null);
@@ -142,6 +168,24 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
   const min = isAge ? 0 : 1;
   const max = isAge ? 130 : 1000;
   const clamp = number => Math.min(max, Math.max(min, number));
+  const shellRef = useRef(null);
+  const handleRef = useRef(null);
+  const timer = useRef(0);
+  const pointerFocus = useRef(false);
+  const tipId = useId();
+  const [tipOpen, setTipOpen] = useState(false);
+  const tipText = value ? 'Drag left or right to fine-tune this measured value' : 'Type a measured value first, then drag to fine-tune';
+  const canTip = () => !disabled && !window.matchMedia(scrubTipQuery).matches;
+  const hideTip = () => { window.clearTimeout(timer.current); setTipOpen(false); };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!tipOpen) return undefined;
+    window.addEventListener('scroll', hideTip, true);
+    window.addEventListener('resize', hideTip);
+    const onKey = event => { if (event.key === 'Escape') hideTip(); };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('scroll', hideTip, true); window.removeEventListener('resize', hideTip); window.removeEventListener('keydown', onKey); };
+  }, [tipOpen]);
 
   function adjust(direction, multiplier = 1) {
     if (String(value ?? '').trim() === '') {
@@ -156,23 +200,31 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
     onChange(String(clamp(current + direction * multiplier)));
   }
 
-  return <span className="measurement-input-shell">
+  return <span className="measurement-input-shell" ref={shellRef}>
     <input ref={inputRef} id={inputId} disabled={disabled} type="text" inputMode={inputMode}
       autoComplete="off" spellCheck={false} value={String(value ?? '')} placeholder={placeholder}
       aria-labelledby={`${inputId}-label`} aria-describedby={describedBy} aria-invalid={invalid}
       onChange={event => onChange(event.currentTarget.value)}/>
-    <button className="measurement-scrubber" type="button" disabled={disabled}
+    <button ref={handleRef} className="measurement-scrubber" type="button" disabled={disabled}
+      aria-describedby={tipOpen ? tipId : `${tipId}-hint`}
+      onMouseEnter={() => { if (!canTip()) return; window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setTipOpen(true), 300); }}
+      onMouseLeave={hideTip}
+      onFocus={event => { if (!pointerFocus.current && canTip() && event.currentTarget.matches(':focus-visible')) setTipOpen(true); }}
+      onBlur={hideTip}
       aria-label={value ? `Fine-tune ${label} by dragging or using the arrow keys.` : `Enter ${label} first, then drag to fine-tune.`}
-      title={value ? 'Drag left or right to fine-tune this measured value' : 'Type a measured value first, then drag to fine-tune'}
       onKeyDown={event => {
+        if (event.key === 'Escape') hideTip();
         if (event.key === 'ArrowRight' || event.key === 'ArrowUp') { event.preventDefault(); adjust(1, event.shiftKey ? 10 : 1); }
         if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') { event.preventDefault(); adjust(-1, event.shiftKey ? 10 : 1); }
       }}
       onPointerDown={event => {
+        hideTip();
+        pointerFocus.current = true;
         if (!value || !Number.isFinite(Number(value))) { inputRef.current?.focus(); return; }
         event.preventDefault();
         event.currentTarget.focus({ preventScroll: true });
         event.currentTarget.setPointerCapture(event.pointerId);
+        event.currentTarget.dataset.dragging = 'true';
         drag.current = { pointerId: event.pointerId, x: event.clientX, value: Number(value), step: 0 };
       }}
       onPointerMove={event => {
@@ -180,14 +232,17 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
         if (!active || active.pointerId !== event.pointerId) return;
         const step = Math.trunc((event.clientX - active.x) / 10);
         if (step === active.step) return;
+        event.currentTarget.dataset.dir = step > active.step ? '1' : '-1';
         active.step = step;
         onChange(String(clamp(active.value + step)));
       }}
-      onPointerUp={event => { if (drag.current?.pointerId === event.pointerId) drag.current = null; }}
-      onPointerCancel={() => { drag.current = null; }}
-      onLostPointerCapture={() => { drag.current = null; }}>
+      onPointerUp={event => { pointerFocus.current = false; delete event.currentTarget.dataset.dragging; if (drag.current?.pointerId === event.pointerId) drag.current = null; }}
+      onPointerCancel={event => { pointerFocus.current = false; delete event.currentTarget.dataset.dragging; drag.current = null; }}
+      onLostPointerCapture={event => { delete event.currentTarget.dataset.dragging; drag.current = null; }}>
       <Icon name="imgLucideGripHorizontal"/>
     </button>
+    {!tipOpen && <span className="assessment-sr-only" id={`${tipId}-hint`}>{tipText}</span>}
+    {tipOpen && <ScrubTooltip id={tipId} anchor={handleRef} shell={shellRef} text={tipText}/>}
   </span>;
 }
 
@@ -247,6 +302,7 @@ function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
   const [page, setPage] = useState(1);
   const [saving, setSaving] = useState(false);
   const [stored, setStored] = useState(saved);
+  const [saveState, setSaveState] = useState(saved ? 'success' : 'idle');
   const [saveMessage, setSaveMessage] = useState('');
   const heading = useRef(null);
   const canSave = !pagesPreview && user?.emailVerified && /\.(pdf|jpe?g|png)$/i.test(file.name);
@@ -268,12 +324,15 @@ function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
   async function saveOriginal() {
     if (!canSave || stored || saving) return;
     setSaving(true);
+    setSaveState('pending');
     setSaveMessage('Saving to My Reports…');
     try {
       await uploadReport(user.uid, file, report.key);
       setStored(true);
+      setSaveState('success'); // only after the upload promise resolved
       setSaveMessage('Saved to My Reports.');
     } catch (error) {
+      setSaveState('failed');
       setSaveMessage(error.code ? 'Could not save the report. Try again.' : error.message);
     } finally {
       setSaving(false);
@@ -312,7 +371,8 @@ function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
           <div className="report-preview"><ReportPreview file={file} candidates={candidates} fields={fields} selectedPage={page} onPage={setPage}/></div>
           {stored ? <p>This report is in your private library. <a href={appPath('/account?view=reports')}>Open My Reports</a></p>
             : canSave ? <><p>Save a private copy only if you want to keep this file. You can delete it from My Reports.</p>
-              <button type="button" disabled={saving} onClick={saveOriginal}>Save to My Reports</button></>
+              <span className="report-save-row"><button type="button" disabled={saving} onClick={saveOriginal}>Save to My Reports</button>
+                <CallChip state={saveState} pending="Saving…" success="Saved" failure="Not saved"/></span></>
             : <p>{pagesPreview ? 'This preview reads the report in your browser. Saving to My Reports is unavailable here.'
               : /\.csv$/i.test(file.name) ? 'CSV imports measurements for this assessment.'
               : 'Sign in and verify your email to save a private copy in My Reports.'}</p>}
@@ -357,6 +417,8 @@ export function Assessment() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [user, setUser] = useState(undefined);
+  const sweepManual = useOnceWhenEnabled(true); // Enter manually is the selected mode: one sweep when the page opens
+  const sweepReview = useOnceWhenEnabled(!busy); // Review values: one sweep each time it becomes enabled
   const openingSavedReport = useRef(Boolean(reportId));
   const missingMeasurements = preview ? fields.filter(([key]) => preview[key] === undefined) : [];
   const modelRangeIssues = preview ? fields.filter(([key]) => preview[key] !== undefined
@@ -387,7 +449,7 @@ export function Assessment() {
     }
     openingSavedReport.current = false;
     setMessage('');
-    setReport({ file, key: crypto.randomUUID(), saved: false });
+    setReport({ file, key: newId(), saved: false });
   }
 
   useEffect(() => watchAccount(setUser), []);
@@ -483,20 +545,8 @@ export function Assessment() {
     } finally { setBusy(false); }
   }
 
-  return <main className={report ? 'assessment assessment-review' : 'assessment'}>
-    <aside className="assessment-sidebar">
-      <div className="brand"><Icon name="imgMedLinkBrandMark"/>MedLink</div>
-      <nav aria-label="MedLink">
-        <a style={{ '--nav-index': 0 }} href={appPath('/account')}><Icon name="imgHouse"/>Home</a>
-        <a style={{ '--nav-index': 1 }} href={appPath('/assessment')} aria-current="page"><Icon name="imgHeart"/>AI Assessment</a>
-        <a style={{ '--nav-index': 2 }} href={appPath('/account?view=profile')}><Icon name="imgUserRound"/>Medical Profile</a>
-        <span style={{ '--nav-index': 3 }}><Icon name="imgNfc"/>NFC &amp; Emergency</span>
-        <a style={{ '--nav-index': 4 }} href={appPath('/account?view=settings')}><Icon name="imgSettings"/>Settings</a>
-      </nav>
-      <FadeContent className="assessment-waves" disabled={reducedMotion}>
-        <WavyBackground paused={Boolean(reducedMotion)}/>
-      </FadeContent>
-    </aside>
+  return <main className={report ? 'assessment dashboard assessment-review' : 'assessment dashboard'}>
+    <DashboardNav active="AI Assessment" move={goTo}/>
     <div className="assessment-body">
       <div className="assessment-top">
         {report && !reportId ? <button className="star-border" type="button" onClick={cancelReview}>Back</button>
@@ -512,7 +562,7 @@ export function Assessment() {
       <p>Enter clinical values manually or import them from a medical report.</p>
       <p className="assessment-note">Research demo · Use sample or synthetic records. The output describes a pattern learned from historical data.</p>
       <div className="assessment-sources">
-        <BackgroundBox className="assessment-card manual"><h2><span><Icon name="imgLucidePencil"/></span>Enter Manually</h2><p>Enter values from your clinical records.</p></BackgroundBox>
+        <BackgroundBox className={`assessment-card manual${sweepManual ? ' motion-sweep-card' : ''}`}><h2><span><Icon name="imgLucidePencil"/></span>Enter Manually</h2><p>Enter values from your clinical records.</p></BackgroundBox>
         <BackgroundBox className="assessment-card">
           <h2><span><Icon name="imgLucideFileText"/></span>Use Medical Report (OCR)</h2>
           <p>Read a file in your browser. Saving a private copy to My Reports is optional.</p>
@@ -533,7 +583,7 @@ export function Assessment() {
           </BackgroundBox>
         </div>
         <div className="workflow-actions">
-          <button className="assessment-primary" disabled={busy}>Review values</button>
+          <button className={`assessment-primary${sweepReview ? ' motion-sweep-btn' : ''}`} disabled={busy}>Review values <svg className="cta-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg></button>
           <HoldButton disabled={busy} className="assessment-sample-hold"
           backgroundColor="#e3edfb" fillColor="#1262e5" textColor="#0055b8" fillTextColor="#ffffff"
             size="md" radius={999} holdTime={900} resetAfter={1400}

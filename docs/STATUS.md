@@ -184,3 +184,42 @@ Owner approved Phase 4 today. Implemented on `feat/p4-nfc-management` from `main
 - **Hover lift removed** on desktop nav items and Manage Visibility buttons, so they no longer shift by 1 px.
 - **Tests:** 133 passed, 4 skipped, 0 failed. Review: CHANGES REQUIRED (Medium: no active indicator after a mobile-to-desktop resize), then APPROVED.
 - **Clips:** before and after videos at 1440×900 and 1280×680, kept locally in `.data/demo-videos/`.
+
+## Demo and 360° turntable · 2026-12-13
+
+- **Branch and PR:** `feat/design-motion-pass` in `.worktrees/design`, uncommitted. PR #16 now also contains the items below.
+- **Owner constraint (zero budget through the presentation):** staging `medlink-staging-a90e4b` stays on Spark. No Blaze, billing, payment, billable services or paid tools/assets. HTTPS staging is a UI preview only (no Storage bucket, no Flask). The complete demo is local emulators plus Flask: [DEMO](DEMO.md) and `scripts/demo.sh`.
+- **360° Home turntable:** 48 owner-approved WebP frames adapted from BodyParts3D (© DBCLS, CC BY 4.0). Attribution is in `frontend/THIRD-PARTY-NOTICES.md` and the Landing footer. The OBJ/MTL sources stay outside the repo in the owner's Codex package. The earlier procedural mannequin was superseded and removed at the owner's request. Frame weight was reduced to about 2 MB, with a Save-Data and narrow-screen release.
+- **Mobile shell:** simulated iPhone status bars and phone shell removed; safe-area insets, web app manifest and Home Screen icons added.
+- **Demo tooling:** `scripts/demo.sh` (`--lan` for same-Wi-Fi devices); seed `scripts/demo/seed.mjs` (requires `MEDLINK_DEMO_WIPE=1`); automated rehearsal `scripts/demo/rehearse.mjs` (`OFFLINE=1` blocks external requests).
+- **Tests (development laptop only, 2026-12-13):** full Playwright suite 194 passed, 1 failed, 4 skipped. The failure is `demo.spec.js:363` (image/scanned-PDF OCR); it passes 3 of 3 alone and downloads tesseract data from a CDN. An earlier same-day run before the asset swap was 195 passed, 0 failed, 4 skipped.
+- **Rehearsal:** 11 of 11 passed locally and on the LAN address with external requests blocked. Covered: sign-in; Home "Ready to share"; 360° turn and drag across the wrap; assessment via Flask (HTTP 200); report save, refresh and reopen; PDF denied to a second account and when signed out (403); photo add, failed replacement keeps the old photo, replace and persist after sign-in; signed-out emergency link shows shared fields with no photo and no motion; old link unavailable after replacement and after stop sharing.
+- **Flask direct:** 200 with valid JSON; 422 out of range; 400 missing field.
+- **LAN plain HTTP** (insecure context, `crypto.randomUUID` undefined, separate Chrome session on the same laptop): PDF and photo uploads work.
+- **Network limits:** the agent did not switch Wi-Fi off (it would cut its own connection). A brief real Wi-Fi drop showed the LAN address becomes unreachable, so offline presentations must use local mode. Internet is needed only for image and scanned-PDF OCR (tesseract.js fetches engine and `eng` data from a CDN; text-layer PDFs such as the demo sample work offline), first-time setup (npm ci, pip, emulator jars), and GitHub/staging.
+- **Not verified:** real iPhone Safari and Home Screen standalone mode (no device access; no full Xcode for the Simulator), and a physical second device on the LAN. Owner checklist needed.
+- **Review (Sub-Brain 04):** `5b339fd` APPROVED. Two Medium findings fixed in `87c8100` (LAN warning; frame weight). Review of `87c8100` pending.
+- **Next:** owner phone checks; merge decision on PR #16; optional approval to vendor tesseract language data for fully offline OCR.
+
+## Design and motion pass · 2026-12-12
+
+- **Branch:** `feat/design-motion-pass` (worktree `.worktrees/design`). It equals `main` plus open PRs #12–#15 and the bug fixes below. Nothing is committed in this entry.
+- **Owner decision:** "Not assessed yet" must be completely still. This reverses PR #12's once-per-visit entrance: the badge is static text with no dot.
+- **Fixes:**
+  - CTA label stays white on hover and press.
+  - Single search focus outline.
+  - Shared sidebar on AI Assessment.
+  - Stable waves.
+  - Compact Home and AI Assessment design.
+  - Settings mobile tabs at 46 px.
+  - LAN HTTP upload fix: `src/ids.js` `newId` falls back when `crypto.randomUUID` is unavailable.
+- **Home sharing state:** "Ready to share" appears only with consent, a token and a live, current published copy. Otherwise the card shows "Sharing on".
+- **Motion:** 20 effects in `frontend/src/ui/motion`. They are our own implementations inspired by React Bits and use only installed dependencies. Older React Bits-derived files are listed in `THIRD-PARTY-NOTICES.md`. The owner must confirm that the Commons Clause licence term is acceptable.
+- **Tests:** full suite 181 passed, 0 failed, 4 skipped (Chrome and emulators). The implementer saw one intermittent failure at `demo.spec.js:363` (OCR) once; it passed 3 of 3 runs alone.
+- **Review:** Sub-Brain 04 returned CHANGES REQUIRED once (Ready to share overclaim; RTL carousel), then APPROVED.
+- **Recordings (local only, not in Git):** `.data/demo-videos/design-motion-pass-desktop.mp4` and `.data/demo-videos/design-motion-pass-mobile.mp4`.
+- **Blocked or needs owner:**
+  - (a) HTTPS staging Storage needs Blaze. The reports list (GET) and save (POST) both return 404 because the bucket is missing. Photos are affected the same way.
+  - (b) HTTPS staging assessment: Firebase Hosting serves `index.html` for `POST /api/assessment` because no Flask backend is deployed. Flask was verified locally (200 for valid input, 422 out of range, 400 missing). Hosting options need approval; Cloud Run behind a Hosting rewrite requires Blaze.
+  - (c) 360° character rotation needs a 3D model or a turntable of at least 24 frames in `public/design/anatomy-turntable/` for the AnatomyTurntable hook.
+- **Next:** owner review of the preview; merge decision (this branch supersedes PRs #12–#15 if merged); staging billing decision.
