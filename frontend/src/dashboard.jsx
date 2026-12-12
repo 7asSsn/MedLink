@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { animate, motion, useReducedMotion } from 'motion/react';
 import { appPath } from './paths';
 import { pagesPreview } from './auth';
 import { readProfile } from './patient-data';
@@ -28,7 +28,63 @@ function Art({ name, mobileName, extension = 'svg', className }) {
   </picture>;
 }
 
+// Each screen mounts its own DashboardNav, so the previous indicator position lives at module level
+// and the pill glides from it on the next screen (decorative only; aria-current stays on the item).
+let lastIndicatorTop = null;
+
+// Two horizontally periodic waves (period = half the SVG width) so a -50% translate loops seamlessly.
+const wavePaths = [
+  'M0 70C200 20 300 20 500 70S800 120 1000 70S1300 20 1500 70S1800 120 2000 70V302H0Z',
+  'M0 96C250 140 250 140 500 96S750 52 1000 96S1250 140 1500 96S1750 52 2000 96V302H0Z',
+];
+
+function SidebarWaves() {
+  return <div className="dashboard-sidebar-waves" aria-hidden="true">
+    <svg className="sidebar-wave sidebar-wave-1" viewBox="0 0 2000 300" preserveAspectRatio="none" focusable="false">
+      <defs><linearGradient id="sidebar-wave-fill" x1="0" y1="1" x2="1" y2="0">
+        <stop stopColor="#BDDCF6" stopOpacity=".62"/><stop offset="1" stopColor="#C7E2FA" stopOpacity=".25"/>
+      </linearGradient></defs>
+      <path d={wavePaths[0]} fill="url(#sidebar-wave-fill)"/>
+    </svg>
+    <svg className="sidebar-wave sidebar-wave-2" viewBox="0 0 2000 300" preserveAspectRatio="none" focusable="false">
+      <path d={wavePaths[1]} fill="#E6F2FF" fillOpacity=".45"/>
+    </svg>
+  </div>;
+}
+
 export function DashboardNav({ active, move }) {
+  const reduceMotion = useReducedMotion();
+  const desktop = useRef(null);
+  const indicator = useRef(null);
+  const activeIndex = navItems.findIndex(([label]) => label === active);
+  useLayoutEffect(() => {
+    const nav = desktop.current;
+    const pill = indicator.current;
+    if (!nav || !pill) return undefined;
+    let run;
+    // Re-measure whenever the nav's box changes: mounted below the desktop breakpoint the nav is display:none (0 height).
+    const place = glide => {
+      run?.stop();
+      const item = nav.querySelectorAll(':scope > a, :scope > button')[activeIndex];
+      const box = item?.getBoundingClientRect();
+      if (!box || !box.height) { pill.style.opacity = '0'; nav.classList.remove('has-pill'); return; }
+      // Exact (fractional) offset inside the nav; offsetTop is rounded and can sit up to 1px off the item.
+      const to = box.top - nav.getBoundingClientRect().top;
+      const from = glide && lastIndicatorTop !== null ? lastIndicatorTop : to;
+      lastIndicatorTop = to;
+      pill.style.height = box.height + 'px';
+      pill.style.opacity = '1';
+      nav.classList.add('has-pill');
+      // Always go through motion so its transform state and the element never disagree.
+      run = animate(pill, { y: reduceMotion || from === to ? to : [from, to] },
+        { duration: reduceMotion || from === to ? 0 : .28, ease: 'easeOut' });
+    };
+    place(true);
+    let observed = false; // the first callback just reports the initial size
+    const observer = new ResizeObserver(() => { if (observed) place(false); observed = true; });
+    observer.observe(nav);
+    return () => { observer.disconnect(); run?.stop(); };
+  }, [activeIndex, reduceMotion]);
   const renderItem = ([label, shortLabel, icon, phoneIcon, destination]) => {
     const content = <><Art name={icon} mobileName={phoneIcon}/><span>{label}</span><small>{shortLabel}</small></>;
     const current = label === active ? 'page' : undefined;
@@ -38,11 +94,12 @@ export function DashboardNav({ active, move }) {
           onClick={() => move(destination)}>{content}</button>;
   };
   return <aside className="dashboard-nav">
+    <SidebarWaves/>
     <div className="dashboard-brand"><Art name="MedLinkBrandMark" mobileName="MedLinkBrandMark"/>MedLink</div>
-    <div className="dashboard-sidebar-waves" aria-hidden="true">
-      <Art name="Vector"/><Art name="Vector1"/>
-    </div>
-    <nav className="dashboard-nav-desktop" aria-label="MedLink">{navItems.map(renderItem)}</nav>
+    <nav className="dashboard-nav-desktop" aria-label="MedLink" ref={desktop}>
+      <span className="dashboard-nav-indicator" ref={indicator} aria-hidden="true"/>
+      {navItems.map(renderItem)}
+    </nav>
     <nav className="dashboard-nav-mobile" aria-label="MedLink">
       {[navItems[0], navItems[2], navItems[1], navItems[3], navItems[4]].map(renderItem)}
     </nav>

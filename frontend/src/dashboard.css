@@ -1,38 +1,63 @@
 .dashboard {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: clamp(210px, 16.2vw, 272px) minmax(0, 1fr);
+  --sidebar-width: clamp(210px, 16.2vw, 272px);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   color: var(--medlink-heading);
-  background: linear-gradient(90deg, #f6f8fc, #e4effe);
+  /* The first layer is the sidebar's base colour behind the whole column: a fractional page height can leave the sticky aside up to 1px short at the bottom. */
+  background: linear-gradient(#ddeafa, #ddeafa) 0 0 / var(--sidebar-width) 100% no-repeat, linear-gradient(90deg, #f6f8fc, #e4effe);
 }
 .dashboard img, .dashboard-nav img { display: block; }
 .dashboard-content { min-width: 0; padding: 24px 24px 48px 4vw; }
 .dashboard-nav {
   display: block;
-  position: relative;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
   isolation: isolate;
   min-width: 0;
-  overflow: hidden;
+  overflow: hidden auto;
   padding: 38px 12px 22px 18px;
   color: var(--medlink-heading);
-  background: linear-gradient(#f2f6fc, #ddeafa);
+  /* Opaque base equals the gradient's bottom colour, so what sits under the waves never changes. */
+  background: linear-gradient(#f2f6fc, #ddeafa) #ddeafa;
 }
-.dashboard-sidebar-waves { position: absolute; z-index: -1; inset: auto 0 0; pointer-events: none; }
-.dashboard-sidebar-waves picture + picture { position: absolute; inset: 0; }
-.dashboard-sidebar-waves img { max-width: 100%; }
+.dashboard-sidebar-waves {
+  position: absolute; z-index: -1; inset: auto 0 0; overflow: hidden; pointer-events: none;
+  height: clamp(0px, calc(100dvh - 470px), 300px);
+}
+.sidebar-wave { position: absolute; left: 0; bottom: -1px; width: 200%; height: calc(100% + 1px); will-change: transform; }
+.sidebar-wave-1 { animation: sidebar-wave-left 31s linear infinite; }
+.sidebar-wave-2 { height: 78%; animation: sidebar-wave-right 22s linear infinite; }
+@keyframes sidebar-wave-left { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@keyframes sidebar-wave-right { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@media (prefers-reduced-motion: reduce) { .sidebar-wave { animation: none; } }
+.dashboard-nav-indicator { position: absolute; z-index: 0; top: 0; left: 0; right: 0; opacity: 0; border-radius: 40px; background: #bce2f4; pointer-events: none; will-change: transform; }
 .dashboard-brand { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 700; }
 .dashboard-nav > .dashboard-brand { padding-left: 20px; }
 .dashboard-brand picture { display: grid; place-items: center; width: 40px; height: 40px; }
 .dashboard-brand img { max-width: 100%; max-height: 100%; }
 .dashboard-nav nav.dashboard-nav-mobile { display: none; }
 .dashboard-nav nav { display: grid; gap: 8px; margin-top: 43px; }
+.dashboard-nav nav.dashboard-nav-desktop { position: relative; }
 .dashboard-nav :is(nav a, nav button, .dashboard-logout) {
   display: flex; align-items: center; gap: 16px; min-height: 48px; width: 100%;
   padding: 8px 18px; border-radius: 40px; background: transparent; color: inherit;
   text-decoration: none; font-size: 14px; font-weight: 600; text-align: left;
 }
-.dashboard-nav nav button[aria-current] { color: #075dc3; background: #bce2f4; }
-.dashboard-nav nav :is(a, button):hover { background: #dbeafb; }
+.dashboard-nav-desktop :is(a, button) { position: relative; z-index: 1; }
+/* No hover lift: the pill sits exactly behind its item. */
+.dashboard-nav-desktop :is(a, button):is(:hover, :active) { transform: none; }
+.dashboard-nav nav button[aria-current] { color: #075dc3; }
+/* Fallback until the gliding pill is placed (e.g. mounted while the desktop nav was hidden). */
+.dashboard-nav nav.dashboard-nav-desktop:not(.has-pill) button[aria-current] { background: #bce2f4; }
+.dashboard-nav nav.dashboard-nav-desktop button[aria-current] { transition: none; }
+@media (forced-colors: active) {
+  .dashboard-nav nav button[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; text-decoration: underline; }
+  .dashboard-nav-indicator { display: none; }
+}
+.dashboard-nav nav :is(a, button):not([aria-current]):hover { background: #dbeafb; }
 .dashboard-nav nav picture { flex: none; width: 24px; }
 .dashboard-nav nav img { max-width: 100%; }
 .dashboard-nav nav small, .dashboard-mobile-header, .assessment-mobile-state, .dashboard-greeting p span + span { display: none; }
@@ -136,11 +161,11 @@
   .dashboard-mobile-header { display: flex; align-items: center; justify-content: space-between; height: 64px; margin-inline: -16px; padding: 14px 16px; color: var(--medlink-text); background: white; font-weight: 600; }
   .dashboard-mobile-header .dashboard-brand { color: var(--medlink-heading); font-size: 21px; }
   .dashboard-brand picture { width: 20px; height: 20px; }
-  .dashboard-toolbar, .dashboard-nav > .dashboard-brand, .dashboard-sidebar-waves, .dashboard-nav nav span,
+  .dashboard-toolbar, .dashboard-nav > .dashboard-brand, .dashboard-sidebar-waves, .dashboard-nav-indicator, .dashboard-nav nav span,
   .dashboard-greeting h1 picture, .dashboard-greeting p span:first-child, .assessment-badge,
   .assessment-figure, .assessment-wave, .emergency-connection, .emergency-art, .emergency-patient,
   .dashboard-shortcuts .dashboard-completion, .dashboard-cta picture { display: none; }
-  .dashboard-nav { display: block; position: fixed; inset: auto 0 0; z-index: 5; padding: 8px 16px max(8px, env(safe-area-inset-bottom)); background: white; }
+  .dashboard-nav { display: block; position: fixed; inset: auto 0 0; height: auto; align-self: auto; overflow: visible; z-index: 5; padding: 8px 16px max(8px, env(safe-area-inset-bottom)); background: white; }
   .dashboard-nav nav.dashboard-nav-desktop { display: none; }
   .dashboard-nav nav.dashboard-nav-mobile { display: grid; }
   .dashboard-nav nav { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 2px; margin-top: 0; }
