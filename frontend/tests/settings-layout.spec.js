@@ -60,11 +60,6 @@ test('desktop: nav and content share a top edge, card height follows content, Se
   const first = await box(rows.nth(0)), second = await box(rows.nth(1));
   expect(second.top).toBeGreaterThan(first.top);
   expect((await box(content)).height).toBeLessThan(900 - 100);
-  await page.screenshot({ animations: 'disabled', path: '/private/tmp/claude-501/s/089692390147/scratchpad/shots/settings/after-security-desktop.png' });
-  for (const [name, file] of [['My Account', 'account'], ['Privacy & Access', 'privacy'], ['Preferences', 'preferences']]) {
-    await tab(page, name).click();
-    await page.screenshot({ animations: 'disabled', path: `/private/tmp/claude-501/s/089692390147/scratchpad/shots/settings/after-${file}-desktop.png` });
-  }
 });
 
 test('keyboard reaches both Security actions with visible focus; actions behave', async ({ page, request }) => {
@@ -141,9 +136,7 @@ for (const width of [320, 402, 768, 1440]) {
     }
     if (width === 402) {
       await tab(page, 'Security').click();
-      await page.screenshot({ animations: 'disabled', path: '/private/tmp/claude-501/s/089692390147/scratchpad/shots/settings/after-security-mobile.png' });
       await tab(page, 'My Account').click();
-      await page.screenshot({ animations: 'disabled', path: '/private/tmp/claude-501/s/089692390147/scratchpad/shots/settings/after-account-mobile.png' });
     }
   });
 }
