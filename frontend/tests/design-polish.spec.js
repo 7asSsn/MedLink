@@ -1,0 +1,178 @@
+// Design polish: CTA colour in every state, one search focus indicator, one shared sidebar on all five screens.
+// Local emulators and synthetic data only.
+import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
+const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const password = 'SyntheticDesign8!';
+const str = stringValue => ({ stringValue });
+
+async function signIn(page, request) {
+  const email = `design-${randomUUID()}@example.test`;
+  const { localId: uid } = await (await request.post(`${accounts}:signUp?key=demo-key`, { data: { email, password, returnSecureToken: true } })).json();
+  await request.post(`${accounts}:update?key=demo-key`, { headers: { Authorization: 'Bearer owner' }, data: { localId: uid, emailVerified: true } });
+  const { idToken } = await (await request.post(`${accounts}:signInWithPassword?key=demo-key`, { data: { email, password, returnSecureToken: true } })).json();
+  const seeded = await request.patch(`${documents}/patients/${uid}`, { headers: { Authorization: `Bearer ${idToken}` }, data: { fields: {
+    position: { integerValue: '9' }, values: { mapValue: { fields: { name: str('Synthetic Patient'), allergiesAnswer: str('No'), medicationsAnswer: str('No') } } } } } });
+  expect(seeded.ok()).toBeTruthy();
+  await page.goto('/login');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.locator('#password').fill(password);
+  await page.getByRole('button', { name: /^(Log in|Sign In)$/ }).click();
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+}
+
+const channel = value => { const v = value / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+const luminance = ([r, g, b]) => .2126 * channel(r) + .7152 * channel(g) + .0722 * channel(b);
+const rgb = css => css.match(/[\d.]+/g).slice(0, 3).map(Number);
+const ratio = (a, b) => { const [x, y] = [luminance(rgb(a)), luminance(rgb(b))].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+const paint = el => el.evaluate(node => { const s = getComputedStyle(node); return { color: s.color, background: s.backgroundColor }; });
+
+async function expectReadableInEveryState(page, cta, { solid = true } = {}) {
+  await cta.scrollIntoViewIfNeeded();
+  const states = {};
+  states.rest = await paint(cta);
+  await cta.hover();
+  states.hover = await paint(cta);
+  const box = await cta.boundingBox();
+  await page.mouse.down();
+  states.active = await paint(cta);
+  await page.mouse.move(box.x - 40, box.y - 40); // release elsewhere: no click
+  await page.mouse.up();
+  await page.mouse.move(0, 0);
+  await page.keyboard.press('Shift');
+  await cta.focus();
+  states.focus = await paint(cta);
+  for (const [state, { color, background }] of Object.entries(states)) {
+    expect(color, `${state} label stays white`).toBe('rgb(255, 255, 255)');
+    if (solid) expect(ratio(color, background), `${state} contrast`).toBeGreaterThanOrEqual(4.5);
+  }
+}
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`approved CTAs keep a white readable label on hover, focus and press at ${width}x${height}`, async ({ page, request }) => {
+    await page.setViewportSize({ width, height });
+    await signIn(page, request);
+    await expectReadableInEveryState(page, page.getByRole('link', { name: 'Continue assessment' }));
+    if (width > 720) {
+      const box = await page.getByRole('link', { name: 'Continue assessment' }).boundingBox();
+      expect(box.width, 'sized to its label, not full width').toBeLessThan(320);
+    }
+    await page.getByRole('link', { name: 'Continue assessment' }).click();
+    await expect(page.getByRole('heading', { name: 'Clinical Information' })).toBeVisible();
+    const review = page.getByRole('button', { name: 'Review values' });
+    await expectReadableInEveryState(page, review);
+    if (width > 720) expect((await review.boundingBox()).width, 'Review values is not full width').toBeLessThan(260);
+    expect(await review.evaluate(el => getComputedStyle(el).borderRadius)).toMatch(/^(999|[1-9]\d{3,})/);
+    for (const input of await page.locator('.assessment-field input').all()) {
+      expect(await input.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(24);
+    }
+  });
+}
+
+test('landing and login CTAs keep a white label on hover and press', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expectReadableInEveryState(page, page.locator('.landing-cta-hero'), { solid: false });
+  await page.goto('/login');
+  await expectReadableInEveryState(page, page.getByRole('button', { name: 'Log in', exact: true }));
+});
+
+test('Home search shows exactly one keyboard focus indicator on the pill', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, request);
+  await page.keyboard.press('Control+k');
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeFocused();
+  const state = await page.evaluate(() => {
+    const input = document.querySelector('.dashboard-search input');
+    const pill = document.querySelector('.dashboard-search');
+    const draws = el => { const s = getComputedStyle(el); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; };
+    const ring = el => getComputedStyle(el).boxShadow !== 'none';
+    const chain = []; for (let el = input; el && el !== document.body; el = el.parentElement) chain.push(el);
+    return { indicators: chain.filter(el => draws(el) || (el !== input && ring(el) && el.matches(':focus-within'))).map(el => el.className || el.tagName),
+      pillOutline: getComputedStyle(pill).outlineWidth, pillRadius: getComputedStyle(pill).borderTopLeftRadius };
+  });
+  expect(state.indicators).toEqual(['dashboard-search']);
+  expect(state.pillOutline).toBe('3px');
+  expect(parseFloat(state.pillRadius)).toBeGreaterThanOrEqual(25);
+  await page.screenshot({ path: test.info().outputPath('search-focus.png'), clip: { x: 300, y: 30, width: 640, height: 90 } });
+});
+
+const screens = [
+  ['Home', null], ['AI Assessment', 'Clinical Information'], ['Medical Profile', null], ['NFC & Emergency', null], ['Settings', null],
+];
+const sidebar = page => page.evaluate(() => {
+  const nav = document.querySelector('nav.dashboard-nav-desktop');
+  const rect = el => { const r = el.getBoundingClientRect(); return [r.x, r.width, r.height].map(n => Math.round(n * 10) / 10); };
+  const items = [...nav.querySelectorAll(':scope > a, :scope > button')];
+  const pill = document.querySelector('.dashboard-nav-indicator');
+  const active = nav.querySelector('[aria-current]');
+  const waves = document.querySelector('.dashboard-sidebar-waves');
+  return {
+    aside: rect(document.querySelector('.dashboard-nav')),
+    brand: rect(document.querySelector('.dashboard-nav > .dashboard-brand')),
+    brandTop: Math.round(document.querySelector('.dashboard-nav > .dashboard-brand').getBoundingClientRect().top),
+    labels: items.map(i => i.querySelector('span').textContent.trim()),
+    icons: items.map(i => i.querySelector('img').getAttribute('src')),
+    iconSizes: items.map(i => rect(i.querySelector('img'))),
+    itemBoxes: items.map(rect),
+    itemTops: items.map(i => Math.round(i.getBoundingClientRect().top)),
+    active: active?.querySelector('span').textContent.trim(),
+    pillOffset: Math.round((pill.getBoundingClientRect().top - active.getBoundingClientRect().top) * 10) / 10,
+    pillBox: rect(pill),
+    pillBar: getComputedStyle(pill, '::before').backgroundColor,
+    waves: rect(waves),
+    waveFills: [...waves.querySelectorAll('svg')].map(svg => svg.outerHTML.match(/fill(?:-opacity)?="[^"]+"|stop-color="[^"]+"|stop-opacity="[^"]+"/g).join()),
+    base: getComputedStyle(document.querySelector('.dashboard-nav')).backgroundColor,
+  };
+});
+
+test('all five screens share one sidebar: same icons, sizes, active indicator and waves', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, request);
+  const nav = page.locator('nav.dashboard-nav-desktop');
+  const seen = {};
+  for (const [name] of screens) {
+    if (name !== 'Home' || page.url().includes('assessment')) await nav.getByRole(name === 'AI Assessment' ? 'link' : 'button', { name }).click();
+    await expect(nav.locator('[aria-current="page"] > span')).toHaveText(name);
+    await expect.poll(async () => (await sidebar(page)).pillOffset).toBe(0); // the gliding pill has landed
+    seen[name] = await sidebar(page);
+    await page.screenshot({ path: `${test.info().outputPath(name.replace(/\W+/g, '-'))}.png` });
+  }
+  const reference = seen.Home;
+  expect(reference.labels).toEqual(['Home', 'AI Assessment', 'Medical Profile', 'NFC & Emergency', 'Settings']);
+  for (const [name, got] of Object.entries(seen)) {
+    const { active, pillOffset, ...stable } = got; const { active: _a, pillOffset: _p, ...ref } = reference;
+    expect(stable, `${name} sidebar matches Home`).toEqual(ref);
+    expect(active).toBe(name);
+    expect(pillOffset).toBe(0);
+  }
+  expect(reference.icons).toHaveLength(5);
+  expect(new Set(reference.iconSizes.map(String)).size).toBe(1);
+  expect(reference.pillBar).toBe('rgb(10, 99, 223)');
+});
+
+test('waves keep their base colour and position through scroll, page changes and resizing', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, request);
+  const sample = () => page.evaluate(() => {
+    const nav = document.querySelector('.dashboard-nav'); const w = document.querySelector('.dashboard-sidebar-waves').getBoundingClientRect();
+    const s = getComputedStyle(nav);
+    return { base: s.backgroundColor, image: s.backgroundImage, bottom: Math.round(w.bottom), top: Math.round(w.top) };
+  });
+  const home = await sample();
+  expect(home.base).toBe('rgb(221, 234, 250)'); // stable pale-blue base under the translucent waves
+  await page.evaluate(() => scrollTo(0, 99999));
+  expect(await sample()).toEqual(home);
+  await page.locator('nav.dashboard-nav-desktop').getByRole('link', { name: 'AI Assessment' }).click();
+  await expect(page.getByRole('heading', { name: 'Clinical Information' })).toBeVisible();
+  expect(await sample()).toEqual(home);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(await sample()).toEqual(home);
+  // The wave animation phase follows the wall clock, so a new page does not restart it from zero.
+  const delays = await page.evaluate(() => [...document.querySelectorAll('.sidebar-wave')].map(el => el.style.animationDelay));
+  expect(delays.every(d => /^-\d/.test(d))).toBe(true);
+});

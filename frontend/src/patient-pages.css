@@ -58,8 +58,8 @@
 .settings-tabs button:hover { background: #eef5fe; }
 .settings-tabs button[aria-current] { color: #0066e7; background: #e4f0ff; font-weight: 600; }
 .settings-tabs img { display: none; }
-.settings-content { display: grid; align-content: start; gap: 20px; padding: 24px 27px 22px; color: var(--medlink-heading); }
-.settings-fields { display: grid; gap: 18px; }
+.settings-content { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; padding: 24px 27px 22px; color: var(--medlink-heading); }
+.settings-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .settings-fields h2, .settings-other h2 { font-size: 28px; font-weight: 600; letter-spacing: 0; }
 .settings-content p { margin: 5px 0 0; color: var(--medlink-text); font-size: 15px; }
 .settings-account { display: flex; align-items: center; gap: 20px; padding: 18px 22px; border-radius: 16px; background: #edf4fc; }
@@ -91,7 +91,7 @@
   .profile-section-icon { width: 48px; height: 48px; }
   .profile-section-icon img { width: 24px; }
   .settings-layout { grid-template-columns: 150px minmax(0,1fr); }
-  .settings-inputs { grid-template-columns: 1fr; }
+  .settings-inputs { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 720px) {
@@ -146,7 +146,7 @@
   .settings-account p.mobile { display: block; margin-top: 1px; }
   .settings-account strong.mobile { display: block; font-weight: 600; }
   .settings-inputs .workflow-field input { height: 43px; min-height: 43px; padding: 0 12px; background: #f1f6fd; }
-  .settings-inputs { grid-template-columns: 1fr; gap: 10px; }
+  .settings-inputs { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .settings-controls { margin-top: 14px; }
   .settings-controls button[type="submit"] { width: 100%; min-height: 46px; text-align: center; border-radius: 32px; font-size: 14px; }
   .settings-controls button[type="submit"] { background: #0864d6; }

@@ -201,7 +201,7 @@ test.describe('states without hardware', () => {
     await expect(page.getByRole('heading', { name: 'NFC & Emergency', level: 1 })).toBeVisible();
     await publish(request, owner);
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(page.locator('.emergency-connection')).toHaveText('Sharing on');
+    await expect(page.locator('.emergency-connection')).toHaveText('Ready to share');
   });
 
   test('load failure shows Retry and recovers', async ({ page, request }) => {

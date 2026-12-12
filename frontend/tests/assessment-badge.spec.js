@@ -1,4 +1,4 @@
-// Latest Assessment badge: one short entrance per page visit, then completely still (emulators, synthetic data).
+// Latest Assessment badge: completely still from the first render, no entrance and no status dot (emulators, synthetic data).
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
@@ -29,13 +29,17 @@ const settled = page => badge(page).evaluate(el => {
 });
 const nav = page => page.getByRole('navigation', { name: 'MedLink' }).filter({ visible: true });
 
-test('enters once per visit, then stays still through hover, scroll and re-render; replays on return', async ({ page, request }) => {
+test('is completely still from the first render, with no status dot, through hover, scroll, re-render and return visits', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, request);
   await expect(badge(page)).toContainText('Not assessed yet');
-  const [animation] = await badge(page).evaluate(el => el.getAnimations().map(a => ({ name: a.animationName, iterations: a.effect.getTiming().iterations, duration: a.effect.getTiming().duration })));
-  expect(animation).toEqual({ name: 'assessment-badge-enter', iterations: 1, duration: 420 });
-  await expect.poll(() => settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
+  // No entrance animation at all, from the very first frame.
+  expect(await badge(page).evaluate(el => ({ name: getComputedStyle(el).animationName, running: el.getAnimations().length }))).toEqual({ name: 'none', running: 0 });
+  expect(await settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
+  // The label is plain text: no status dot, icon or extra child element.
+  await expect(badge(page)).toHaveText('Not assessed yet');
+  await expect(badge(page).locator('img, svg, picture, strong, span')).toHaveCount(0);
+  expect(await badge(page).evaluate(el => ['::before', '::after'].map(p => getComputedStyle(el, p).content))).toEqual(['none', 'none']);
 
   // Completely still: no movement over two seconds, and nothing restarts it.
   const box = await badge(page).boundingBox();
@@ -49,13 +53,12 @@ test('enters once per visit, then stays still through hover, scroll and re-rende
   expect(await running(page)).toBe(0);
   expect(await settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
 
-  // Leave and come back: the entrance replays once.
+  // Leave and come back: still no entrance.
   await nav(page).getByRole('button', { name: /Medical Profile/ }).click();
   await expect(badge(page)).toHaveCount(0);
   await nav(page).getByRole('button', { name: /Home/ }).click();
   await expect(badge(page)).toBeVisible();
-  expect(await badge(page).evaluate(el => el.getAnimations().map(a => a.animationName))).toEqual(['assessment-badge-enter']);
-  await expect.poll(() => settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
+  expect(await settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
 });
 
 test('reduced motion shows the badge immediately with no animation', async ({ page, request }) => {

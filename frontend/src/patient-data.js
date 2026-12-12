@@ -1,3 +1,4 @@
+import { newId } from './ids';
 import { connectFirestoreEmulator, deleteField, doc, getDocFromServer, getFirestore, setDoc } from 'firebase/firestore';
 import { connectStorageEmulator, deleteObject, getBlob, getMetadata, getStorage, listAll, ref, uploadBytes, uploadBytesResumable } from 'firebase/storage';
 import { pagesPreview, firebaseApp, useEmulators, emulatorHost, emulatorPort } from './auth';
@@ -59,7 +60,7 @@ export async function readReports(uid) {
   return listing.items.map(item => ({ id: item.name, name: item.name.slice(37) }));
 }
 
-export async function uploadReport(uid, file, uploadId = crypto.randomUUID()) {
+export async function uploadReport(uid, file, uploadId = newId()) {
   const types = { 'application/pdf': '%PDF-', 'image/png': '\x89PNG\r\n\x1a\n', 'image/jpeg': '\xff\xd8\xff' };
   const signature = types[file.type];
   const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
@@ -100,7 +101,7 @@ export async function checkPhotoFile(file) {
 /** Starts a resumable upload to a new unique object; resolves with its path once the upload has finished. */
 export function uploadProfilePhoto(uid, file, onProgress) {
   if (!storage) throw firebaseNotConfigured();
-  const path = photoPathOf(uid, 'photo-' + crypto.randomUUID());
+  const path = photoPathOf(uid, 'photo-' + newId());
   return new Promise((resolve, reject) => {
     const task = uploadBytesResumable(ref(storage, path), file, { contentType: file.type });
     // Photo-only stall guard (the SDK would retry for 10 minutes): cancel if no progress for 30 s. Reports are unaffected.

@@ -1,92 +1,5 @@
-main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280px) minmax(0, 1fr); align-items: stretch; background: #f0f5fc; color: var(--medlink-heading); }
-.assessment-sidebar {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 520px;
-  overflow: hidden;
-  isolation: isolate;
-  justify-content: flex-start;
-  background: linear-gradient(155deg, #f5f9ff 0%, #e7f2fc 48%, #d5eafd 100%);
-  color: inherit;
-  padding: 24px 16px;
-}
-.assessment-sidebar::before, .assessment-sidebar::after { position: absolute; z-index: 0; content: ""; pointer-events: none; }
-.assessment-sidebar::before {
-  inset: -22% -35%;
-  background: radial-gradient(ellipse at 74% 28%, rgb(88 165 255 / 24%), transparent 34%), radial-gradient(ellipse at 14% 74%, rgb(0 95 203 / 10%), transparent 34%);
-  animation: assessment-sidebar-glow 16s ease-in-out infinite alternate;
-}
-.assessment-sidebar::after {
-  inset-inline-start: -43%;
-  bottom: -18%;
-  width: 420px;
-  height: 420px;
-  border: 1px solid rgb(88 165 255 / 18%);
-  border-radius: 50%;
-  box-shadow: 0 0 0 24px rgb(88 165 255 / 4%), 0 0 0 58px rgb(88 165 255 / 3%);
-  animation: assessment-sidebar-orbit 22s ease-in-out infinite alternate;
-}
-.assessment-sidebar .brand { position: relative; margin: 0 8px 38px; }
-.assessment-sidebar nav { position: relative; z-index: 2; display: grid; gap: 8px; }
-.assessment-sidebar nav > * {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 50px;
-  overflow: hidden;
-  padding: 8px 16px;
-  color: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: 18px;
-  animation: assessment-nav-enter 560ms cubic-bezier(.2,.8,.2,1) both;
-  animation-delay: calc(var(--nav-index, 0) * 55ms);
-}
-.assessment-sidebar nav > * > * { position: relative; z-index: 1; }
-.assessment-sidebar nav a { transition: transform var(--medlink-motion-medium) var(--medlink-motion-ease), background var(--medlink-motion-medium) var(--medlink-motion-ease), box-shadow var(--medlink-motion-medium) var(--medlink-motion-ease), color var(--medlink-motion-medium) var(--medlink-motion-ease); }
-.assessment-sidebar nav a:hover, .assessment-sidebar nav a:focus-visible {
-  transform: translateX(5px);
-  background: rgb(255 255 255 / 68%);
-  box-shadow: 0 8px 22px rgb(1 58 103 / 9%);
-}
-.assessment-sidebar nav a:focus-visible { outline: 2px solid #2979c1; outline-offset: 2px; }
-.assessment-sidebar nav svg { flex: 0 0 24px; width: 24px; height: 24px; transition: transform var(--medlink-motion-medium) var(--medlink-motion-ease), color var(--medlink-motion-fast) var(--medlink-motion-ease); }
-.assessment-sidebar nav a:hover svg, .assessment-sidebar nav a:focus-visible svg { transform: scale(1.1) rotate(-4deg); }
-.assessment-sidebar nav [aria-current] {
-  color: #0055b8;
-  background: linear-gradient(105deg, #d7f0ff, #bee0f3 74%, #c9eaff);
-  box-shadow: 0 10px 26px rgb(0 95 203 / 12%), inset 0 0 0 1px rgb(88 165 255 / 12%);
-}
-.assessment-sidebar nav [aria-current]::before {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(112deg, transparent 18%, rgb(255 255 255 / 42%) 46%, transparent 68%);
-  content: "";
-  pointer-events: none;
-  animation: assessment-active-shine 5.5s ease-in-out infinite;
-}
-.assessment-sidebar nav [aria-current]::after {
-  position: absolute;
-  inset-inline-start: 7px;
-  top: 50%;
-  width: 3px;
-  height: 22px;
-  border-radius: 999px;
-  background: #0a63df;
-  box-shadow: 0 0 12px rgb(10 99 223 / 55%);
-  content: "";
-  z-index: 2;
-  transform: translateY(-50%);
-  animation: assessment-active-pulse 2.8s ease-in-out infinite;
-}
-.assessment-sidebar nav [aria-current] svg { animation: assessment-active-icon 2.8s ease-in-out infinite; }
-.assessment-waves { position: absolute; inset: clamp(300px, 38vh, 440px) 0 0; z-index: 1; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 100%); mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 100%); }
-.assessment-sidebar > :not(.assessment-waves) { position: relative; z-index: 2; }
-.assessment-wave-canvas { display: block; width: 100%; height: 100%; }
+/* Shares the Home shell (sidebar column and background come from .dashboard). */
+main.assessment { align-items: stretch; color: var(--medlink-heading); }
 .assessment-body { min-width: 0; padding: 28px clamp(20px, 2.1vw, 40px); font-size: 16px; line-height: 1.55; }
 .assessment-body > p, .assessment-card p, .assessment-field small { color: var(--medlink-text); }
 .assessment-body h1 { font-size: clamp(30px, 2.4vw, 36px); font-weight: 600; line-height: 1.2; letter-spacing: -.45px; }
@@ -222,12 +135,6 @@ main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280
 .assessment-outcome h3 { margin-block: 6px; font-size: clamp(20px, 3vw, 28px); line-height: 1.25; }
 .assessment-outcome .assessment-outcome-notice { color: #daebff; font-size: 13px; font-weight: 700; }
 .assessment-outcome .assessment-outcome-benchmark { margin-top: 12px; padding-top: 10px; border-top: 1px solid #ffffff4d; font-size: 13px; }
-@keyframes assessment-sidebar-glow { from { transform: translate3d(-2%, -1%, 0) scale(1); } to { transform: translate3d(3%, 2%, 0) scale(1.06); } }
-@keyframes assessment-sidebar-orbit { from { transform: translate3d(-3%, 1%, 0) scale(.92); } to { transform: translate3d(8%, -8%, 0) scale(1.08); } }
-@keyframes assessment-nav-enter { from { opacity: 0; translate: -12px 0; } to { opacity: 1; translate: 0 0; } }
-@keyframes assessment-active-shine { 0%, 56%, 100% { transform: translateX(-120%); opacity: 0; } 66% { opacity: 1; } 80% { transform: translateX(120%); opacity: 0; } }
-@keyframes assessment-active-pulse { 0%, 100% { opacity: .65; box-shadow: 0 0 7px rgb(10 99 223 / 32%); } 50% { opacity: 1; box-shadow: 0 0 14px rgb(10 99 223 / 65%); } }
-@keyframes assessment-active-icon { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 @keyframes assessment-spin { to { transform: rotate(360deg); } }
 @media (max-width: 420px) {
   .assessment-result { padding: 14px; }
@@ -235,19 +142,12 @@ main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280
   .assessment-result-values > div { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .assessment-result-spinner { display: none; }
-  .assessment-sidebar::before, .assessment-sidebar::after,
-  .assessment-sidebar nav > *, .assessment-sidebar nav [aria-current]::before,
-  .assessment-sidebar nav [aria-current]::after, .assessment-sidebar nav [aria-current] svg {
-    animation: none !important;
-  }
-  .assessment-sidebar nav a, .assessment-sidebar nav svg, .assessment .measurement-scrubber {
+  .assessment-result-spinner { display: none; } .assessment .measurement-scrubber {
     transition: none !important;
   }
 }
 @media (max-width: 850px) {
-  main.assessment, .assessment-sources, .assessment-grid { display: block; }
-  .assessment-sidebar, .assessment-sources .manual, .assessment-guidance { display: none; }
+  .assessment-sources, .assessment-grid { display: block; } .assessment-sources .manual { display: none; }
   .assessment-body { padding: 14px 16px 24px; }
   .assessment-body h1 { text-align: left; }
   .assessment-field { grid-template-columns: 38px minmax(0, 1fr) 104px; }
@@ -336,45 +236,6 @@ main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280
   .assessment-review-steps .review-step-short { display: inline; }
   .report-review-actions { display: grid; }
   .report-review-actions > button { min-height: 44px; }
-  .assessment-review .assessment-sidebar {
-    display: block;
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 2;
-    align-self: auto;
-    height: auto;
-    min-height: 0;
-    overflow: visible;
-    isolation: auto;
-    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
-    background: white;
-  }
-  .assessment-review .assessment-sidebar::before, .assessment-review .assessment-sidebar::after { display: none; }
-  .assessment-review .assessment-sidebar :is(.brand, .assessment-waves) { display: none; }
-  .assessment-review .assessment-sidebar nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
-  .assessment-review .assessment-sidebar nav > * {
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    min-height: 48px;
-    padding: 4px;
-    border-radius: 20px;
-    text-align: center;
-    font-size: 11px;
-    line-height: 1.12;
-  }
-  .assessment-review .assessment-sidebar nav img { width: 20px; height: 20px; }
-  .assessment-review .assessment-sidebar nav svg { width: 20px; height: 20px; }
-  .assessment-review .assessment-sidebar nav a:hover, .assessment-review .assessment-sidebar nav a:focus-visible { transform: translateY(-2px); }
-  .assessment-review .assessment-sidebar nav [aria-current]::after {
-    inset-inline-start: 50%;
-    top: auto;
-    bottom: 2px;
-    width: 22px;
-    height: 3px;
-    transform: translateX(-50%);
-  }
-  .assessment-review .assessment-body { padding-bottom: 100px; }
   .assessment-review .assessment-top { justify-content: space-between; }
 }
 
@@ -578,21 +439,7 @@ main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280
 .assessment button.assessment-primary:focus-visible { outline: 3px solid #58a5ff; outline-offset: 3px; }
 .assessment button.assessment-primary:disabled { border-color: transparent; background: #dce7f3; box-shadow: none; color: #47627e; cursor: not-allowed; transform: none; }
 
-.assessment-sidebar nav svg { flex: 0 0 28px; width: 28px; height: 28px; overflow: visible; }
-.assessment-sidebar nav svg .nav-icon-orbit { opacity: .52; stroke-dasharray: 2 2; transition: opacity 180ms ease, stroke-dashoffset 250ms ease; }
-.assessment-sidebar nav svg .nav-icon-signal { stroke-dasharray: 2.4 1.7; animation: assessment-signal-flow 3.4s linear infinite; }
-.assessment-sidebar nav svg .nav-icon-pulse { stroke-dasharray: 26; stroke-dashoffset: 0; transition: stroke-dashoffset 240ms ease; }
-.assessment-sidebar nav [aria-current] svg .nav-icon-pulse { animation: assessment-heart-scan 2.2s ease-in-out infinite; }
-.assessment-sidebar nav a:hover svg .nav-icon-pulse { stroke-dashoffset: -18; }
-.assessment-sidebar nav svg .nav-icon-beacon { transform-box: fill-box; transform-origin: center; }
-.assessment-sidebar nav [aria-current] svg .nav-icon-beacon { animation: assessment-node-glow 1.8s ease-in-out infinite; }
-.assessment-sidebar nav a[href*="settings"]:hover svg { transform: rotate(20deg) scale(1.08); }
-.assessment-sidebar nav a[href*="profile"]:hover svg .nav-icon-orbit { opacity: 1; stroke-dashoffset: -6; }
-
 @keyframes assessment-accuracy-orbit { to { transform: rotate(360deg); } }
-@keyframes assessment-node-glow { 0%, 100% { opacity: .76; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.22); } }
-@keyframes assessment-signal-flow { to { stroke-dashoffset: -22; } }
-@keyframes assessment-heart-scan { 0%, 12% { stroke-dashoffset: 28; opacity: .5; } 48%, 78% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: -26; opacity: .65; } }
 @media (max-width: 600px) {
   .assessment-outcome { grid-template-columns: minmax(0, 1fr); row-gap: 22px; }
   .assessment-outcome-content, .assessment-accuracy { grid-column: 1; grid-row: auto; }
@@ -600,10 +447,7 @@ main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280
   .assessment-outcome > button { grid-column: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .assessment-accuracy-ticks, .assessment-accuracy-node,
-  .assessment-sidebar nav svg .nav-icon-signal,
-  .assessment-sidebar nav [aria-current] svg .nav-icon-beacon,
-  .assessment-sidebar nav [aria-current] svg .nav-icon-pulse { animation: none !important; }
+  .assessment-accuracy-ticks, .assessment-accuracy-node{ animation: none !important; }
   .assessment button.assessment-primary { transition: none; }
 }
 @keyframes assessment-running-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(18 98 229 / 10%); transform: scale(1); } 50% { box-shadow: 0 0 0 7px rgb(18 98 229 / 8%); transform: scale(1.04); } }
@@ -622,4 +466,31 @@ main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280
 .assessment .assessment-card:hover,
 .assessment button:hover {
   transform: none !important;
+}
+
+@media (max-width: 720px) { .assessment-body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); } }
+
+/* Compact design pass: source cards hug their content, guidance sits beside the inputs, Review values sits right under them. */
+.assessment-body h1 { font-size: clamp(30px, 2.4vw, 36px); }
+.assessment-sources { grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: start; align-items: start; gap: 12px; margin: 14px 0; }
+.assessment-sources .assessment-card { gap: 6px; padding: 14px 16px; border-radius: 18px; }
+.assessment-sources .assessment-card h2 { gap: 10px; font-size: 17px; }
+.assessment-sources .assessment-card h2 > span { width: 36px; height: 36px; border-radius: 10px; }
+.assessment-sources .assessment-card h2 > span svg { width: 19px; height: 19px; }
+.assessment-sources .assessment-card p { margin: 0; font-size: 14px; line-height: 1.45; }
+.assessment-sources .manual { border: 2px solid #58a5ff; background: #e6f1fd; }
+.assessment-sources .assessment-card button { margin-top: 4px; padding: 8px 16px; font-size: 14px; }
+.assessment-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 14px; margin: 14px 0 16px; }
+.assessment-guidance { align-self: start; gap: 6px; padding: 16px 18px; border-radius: 18px; background: #eef5fe; }
+.assessment-guidance > span { width: 36px; height: 36px; border-radius: 10px; }
+.assessment-guidance p { margin: 0; font-size: 14px; line-height: 1.5; }
+.assessment-guidance h2 { font-size: 17px; }
+.assessment-card.assessment-guidance { grid-auto-flow: row; }
+.assessment .workflow-actions { margin-top: 0; }
+.assessment .workflow-actions > button.assessment-primary { width: auto; min-width: 0; padding-inline: 28px; border-radius: 999px; }
+.assessment .workflow-actions > button.assessment-primary .cta-chevron { flex: none; }
+@media (max-width: 850px) {
+  .assessment-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .assessment-guidance { margin-top: 0; }
+  .assessment-sources { display: grid; grid-template-columns: minmax(0, 1fr); }
 }

@@ -1,9 +1,9 @@
+import { newId } from './ids';
 import { appPath } from './paths';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { FadeContent } from './ui/fade-content';
-import { WavyBackground } from './ui/wavy-background';
+import { DashboardNav } from './dashboard';
 import { BackgroundBox } from './ui/background-box';
 import { MaskedHeading } from './ui/masked-heading';
 import Ferrofluid from './ui/ferrofluid';
@@ -56,19 +56,17 @@ function confirmMeasurements(values, setErrors, onConfirm) {
   onConfirm(parsed.data);
 }
 
+// The shared sidebar moves between screens by step number; Assessment is its own page, so map each step to its address.
+const screenPaths = { 9: '/account', 12: '/account?view=profile', 15: '/account?view=nfc', 11: '/account?view=settings' };
+const goTo = step => { location.href = appPath(screenPaths[step] ?? '/account'); };
+
 function Icon({ name }) {
-  if (name === 'imgMedLinkBrandMark') return <img src={appPath('/design/assessment-' + name + '.svg')} alt=""/>;
   const common = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false };
   if (name === 'imgLucideUserRound' || name === 'imgUserRound') return <svg {...common}><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>;
   if (name === 'imgLucideHeartPulse' || name === 'imgLucideHeartPulse1') return <svg {...common}><path d="M20.8 8.6c0 5.4-8.8 11.4-8.8 11.4S3.2 14 3.2 8.6A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.8 2.2Z"/><path d="M4 12h4l2-3 3.2 6 2-3H20"/></svg>;
   if (name === 'imgLucideDroplet') return <svg {...common}><path d="M12 3.2S5.5 10.4 5.5 14.1a6.5 6.5 0 0 0 13 0C18.5 10.4 12 3.2 12 3.2Z"/><path d="M9 15.2a3.2 3.2 0 0 0 3.1 2.5"/></svg>;
   if (name === 'imgLucideFileText') return <svg {...common}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>;
   if (name === 'imgLucidePencil') return <svg {...common}><path d="m15 5 4 4M4 20l4.4-1 10.8-10.8a2.1 2.1 0 0 0-3-3L5.4 16 4 20Z"/></svg>;
-  if (name === 'imgHouse') return <svg {...common} viewBox="0 0 32 32" strokeWidth="2.1"><path d="m5 14 11-9 11 9v12a2 2 0 0 1-2 2h-6v-9h-6v9H7a2 2 0 0 1-2-2Z"/><path d="M11 13.5 16 9l5 4.5"/><circle className="nav-icon-beacon" cx="24" cy="8" r="1.5" fill="currentColor" stroke="none"/></svg>;
-  if (name === 'imgHeart') return <svg {...common} viewBox="0 0 32 32" strokeWidth="2.1"><path d="M27 13.1C27 21 16 28 16 28S5 21 5 13.1C5 6.7 13.5 4.3 16 10c2.5-5.7 11-3.3 11 3.1Z"/><path className="nav-icon-pulse" d="M7.5 16h5l2.2-4 3.2 8 2.2-4H25"/><circle className="nav-icon-beacon" cx="26" cy="7" r="1.3" fill="currentColor" stroke="none"/></svg>;
-  if (name === 'imgNfc') return <svg {...common} viewBox="0 0 32 32" strokeWidth="2.1"><circle className="nav-icon-beacon" cx="6" cy="16" r="1.7" fill="currentColor" stroke="none"/><path className="nav-icon-signal" d="M11 10a8.5 8.5 0 0 1 0 12M15 6a14 14 0 0 1 0 20M19 3a18 18 0 0 1 0 26"/></svg>;
-  if (name === 'imgUserRound') return <svg {...common} viewBox="0 0 32 32" strokeWidth="2.1"><path className="nav-icon-orbit" d="M5.5 12a10.5 10.5 0 0 1 4-8M26.5 12a10.5 10.5 0 0 0-4-8"/><circle cx="16" cy="12" r="4.3"/><path d="M6 28c.7-5.9 4.2-9 10-9s9.3 3.1 10 9"/><path className="nav-icon-orbit" d="M3 18v4m26-4v4"/></svg>;
-  if (name === 'imgSettings') return <svg {...common} viewBox="0 0 32 32" strokeWidth="2.1"><path d="M13.4 3.5h5.2l1 3.2 2.7 1.6 3.2-.9 2.6 4.5-2.4 2.3v3.6l2.4 2.3-2.6 4.5-3.2-.9-2.7 1.6-1 3.2h-5.2l-1-3.2-2.7-1.6-3.2.9-2.6-4.5 2.4-2.3v-3.6l-2.4-2.3 2.6-4.5 3.2.9 2.7-1.6Z"/><circle cx="16" cy="16" r="4.1"/><circle className="nav-icon-beacon" cx="26" cy="6" r="1.3" fill="currentColor" stroke="none"/></svg>;
   if (name === 'imgLucideInfo') return <svg {...common}><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>;
   if (name === 'imgLucideCircleCheck') return <svg {...common}><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>;
   if (name === 'imgLucideMinus') return <svg {...common}><path d="M5 12h14"/></svg>;
@@ -440,7 +438,7 @@ export function Assessment() {
     }
     openingSavedReport.current = false;
     setMessage('');
-    setReport({ file, key: crypto.randomUUID(), saved: false });
+    setReport({ file, key: newId(), saved: false });
   }
 
   useEffect(() => watchAccount(setUser), []);
@@ -536,20 +534,8 @@ export function Assessment() {
     } finally { setBusy(false); }
   }
 
-  return <main className={report ? 'assessment assessment-review' : 'assessment'}>
-    <aside className="assessment-sidebar">
-      <div className="brand"><Icon name="imgMedLinkBrandMark"/>MedLink</div>
-      <nav aria-label="MedLink">
-        <a style={{ '--nav-index': 0 }} href={appPath('/account')}><Icon name="imgHouse"/>Home</a>
-        <a style={{ '--nav-index': 1 }} href={appPath('/assessment')} aria-current="page"><Icon name="imgHeart"/>AI Assessment</a>
-        <a style={{ '--nav-index': 2 }} href={appPath('/account?view=profile')}><Icon name="imgUserRound"/>Medical Profile</a>
-        <span style={{ '--nav-index': 3 }}><Icon name="imgNfc"/>NFC &amp; Emergency</span>
-        <a style={{ '--nav-index': 4 }} href={appPath('/account?view=settings')}><Icon name="imgSettings"/>Settings</a>
-      </nav>
-      <FadeContent className="assessment-waves" disabled={reducedMotion}>
-        <WavyBackground paused={Boolean(reducedMotion)}/>
-      </FadeContent>
-    </aside>
+  return <main className={report ? 'assessment dashboard assessment-review' : 'assessment dashboard'}>
+    <DashboardNav active="AI Assessment" move={goTo}/>
     <div className="assessment-body">
       <div className="assessment-top">
         {report && !reportId ? <button className="star-border" type="button" onClick={cancelReview}>Back</button>
@@ -586,7 +572,7 @@ export function Assessment() {
           </BackgroundBox>
         </div>
         <div className="workflow-actions">
-          <button className="assessment-primary" disabled={busy}>Review values</button>
+          <button className="assessment-primary" disabled={busy}>Review values <svg className="cta-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg></button>
           <HoldButton disabled={busy} className="assessment-sample-hold"
           backgroundColor="#e3edfb" fillColor="#1262e5" textColor="#0055b8" fillTextColor="#ffffff"
             size="md" radius={999} holdTime={900} resetAfter={1400}

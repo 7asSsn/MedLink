@@ -1,3 +1,4 @@
+import { newId } from './ids';
 import { appPath } from './paths';
 import React, { useEffect, useRef, useState } from 'react';
 import { readReports, removeReport, uploadReport } from './patient-data';
@@ -57,7 +58,7 @@ export function MedicalReports({ uid, duringSetup = false }) {
     event.currentTarget.value = '';
     if (file) {
       setMessage('');
-      setPendingUpload({ file, id: crypto.randomUUID() });
+      setPendingUpload({ file, id: newId() });
     }
   }
 

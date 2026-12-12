@@ -32,6 +32,9 @@ function Art({ name, mobileName, extension = 'svg', className }) {
 // Each screen mounts its own DashboardNav, so the previous indicator position lives at module level
 // and the pill glides from it on the next screen (decorative only; aria-current stays on the item).
 let lastIndicatorTop = null;
+// Every screen mounts a fresh sidebar (Assessment is even a separate page load); the waves take their phase from the wall clock,
+// so they resume where they were instead of restarting from zero.
+const waveDelay = period => ({ animationDelay: `-${((Date.now() / 1000) % period).toFixed(3)}s` });
 
 // Two horizontally periodic waves (period = half the SVG width) so a -50% translate loops seamlessly.
 const wavePaths = [
@@ -41,16 +44,21 @@ const wavePaths = [
 
 function SidebarWaves() {
   return <div className="dashboard-sidebar-waves" aria-hidden="true">
-    <svg className="sidebar-wave sidebar-wave-1" viewBox="0 0 2000 300" preserveAspectRatio="none" focusable="false">
+    <svg className="sidebar-wave sidebar-wave-1" style={waveDelay(31)} viewBox="0 0 2000 300" preserveAspectRatio="none" focusable="false">
       <defs><linearGradient id="sidebar-wave-fill" x1="0" y1="1" x2="1" y2="0">
         <stop stopColor="#BDDCF6" stopOpacity=".62"/><stop offset="1" stopColor="#C7E2FA" stopOpacity=".25"/>
       </linearGradient></defs>
       <path d={wavePaths[0]} fill="url(#sidebar-wave-fill)"/>
     </svg>
-    <svg className="sidebar-wave sidebar-wave-2" viewBox="0 0 2000 300" preserveAspectRatio="none" focusable="false">
+    <svg className="sidebar-wave sidebar-wave-2" style={waveDelay(22)} viewBox="0 0 2000 300" preserveAspectRatio="none" focusable="false">
       <path d={wavePaths[1]} fill="#E6F2FF" fillOpacity=".45"/>
     </svg>
   </div>;
+}
+
+// Small decorative chevron for pill CTAs.
+function Chevron() {
+  return <svg className="cta-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg>;
 }
 
 export function DashboardNav({ active, move }) {
@@ -90,7 +98,7 @@ export function DashboardNav({ active, move }) {
     const content = <><Art name={icon} mobileName={phoneIcon}/><span>{label}</span><small>{shortLabel}</small></>;
     const current = label === active ? 'page' : undefined;
     return typeof destination === 'string'
-      ? <a key={label} href={appPath(destination)}>{content}</a>
+      ? <a key={label} href={appPath(destination)} aria-current={current}>{content}</a>
       : <button key={label} type="button" aria-current={current}
           onClick={() => move(destination)}>{content}</button>;
   };
@@ -122,7 +130,7 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
     return () => { active = false; };
   }, [uid]);
   const reduceMotion = useReducedMotion();
-  const linkText = { on: 'Sharing on', off: 'Sharing off', checking: 'Checking sharing…',
+  const linkText = { on: 'Ready to share', off: 'Sharing off', checking: 'Checking sharing…',
     unknown: 'Sharing status unavailable', preview: 'Preview only' }[link];
   const normalized = query.trim().toLowerCase();
   const matches = shortcuts.filter(([label]) => label.toLowerCase().includes(normalized));
@@ -181,32 +189,18 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
         <p><span>Your health, always connected.</span><span>Your MedLink overview</span></p>
       </header>
       <div className="dashboard-hero">
-        <section className="dashboard-assessment">
+        <section className="dashboard-assessment" aria-labelledby="home-assessment">
           <Art name="BackgroundWave" className="assessment-wave"/>
           <Art name="AnatomyIllustration" extension="png" className="assessment-figure"/>
           <div className="assessment-hero-copy">
-            <h2><Art name="Heart" mobileName="LucideHeartPulse"/>Latest assessment</h2>
-            <div className="assessment-badge"><span>AI assessment</span>
-              <strong><Art name="StatusDot"/>{latest ? 'Research result saved' : 'Not assessed yet'}</strong>
-            </div>
+            <h2 id="home-assessment"><Art name="Heart" mobileName="LucideHeartPulse"/>Latest assessment</h2>
+            <p className="assessment-badge">{latest ? 'Research result saved' : 'Not assessed yet'}</p>
             <p className="assessment-mobile-state">{latest ? 'Research result saved' : 'Information needed'}</p>
             <p>{latest ? (latest.disease_pattern ? 'Research result: disease-present pattern' : 'Research result: disease-absent pattern') : 'Add the clinical values needed for assessment.'}</p>
             {latest && <p>Informational assessment only. This is not a diagnosis.</p>}
-            <a className="dashboard-cta" href={appPath('/assessment')}>Continue assessment <Art name="ArrowRight"/></a>
-            {latest && <button className="dashboard-cta" disabled={removing} type="button" onClick={removeAssessment}>Remove saved assessment</button>}
-          </div>
-        </section>
-        <section className="dashboard-emergency">
-          <Art name="NfcTagArtwork" extension="png" className="emergency-art"/>
-          <p className="emergency-connection"><Art name="Nfc1"/>
-            <motion.span key={link} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>{linkText}</motion.span></p>
-          <h2><Art name="Nfc" mobileName="LucideNfc"/>Emergency Medical ID</h2>
-          <p>Review what your NFC tag opens.</p>
-          <div className="emergency-footer">
-            <div className="emergency-patient"><span className="dashboard-avatar">{initials}</span><div>{fullName}<small>{blood}</small></div></div>
-            <div className="emergency-actions">
-              <button type="button" onClick={() => move(14)}><Art name="Nfc" mobileName="LucideEye"/>Preview Emergency Profile</button>
-              <button type="button" onClick={() => move(15)}>Manage NFC Tag</button>
+            <div className="assessment-hero-actions">
+              <a className="dashboard-cta" href={appPath('/assessment')}>Continue assessment <Chevron/></a>
+              {latest && <button className="dashboard-cta dashboard-cta-quiet" disabled={removing} type="button" onClick={removeAssessment}>Remove saved assessment</button>}
             </div>
           </div>
         </section>
@@ -230,6 +224,23 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
           </button>}
         </div>
         {!normalized && <div className="dashboard-utility"><button type="button" onClick={() => move(10)}>Medical Reports</button></div>}
+      </section>
+      <section className="dashboard-emergency" aria-labelledby="home-emergency">
+        <span className="emergency-shield" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M12 3 5 5.8v5.6c0 4.4 2.8 7.8 7 9.6 4.2-1.8 7-5.2 7-9.6V5.8Z"/><path d="m8.8 12.2 2.4 2.4 4.2-4.6"/></svg>
+        </span>
+        <div className="emergency-copy">
+          <h2 id="home-emergency">Emergency Sharing</h2>
+          {/* "Ready to share" only when the private profile confirms consent and an active link; every other state keeps its own plain wording. */}
+          <p className="emergency-connection" data-state={link}>
+            <motion.span key={link} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>{linkText}</motion.span></p>
+          <p>Review what your NFC tag opens.</p>
+          <p className="emergency-patient">{fullName}<small>{blood}</small></p>
+        </div>
+        <div className="emergency-actions">
+          <button type="button" onClick={() => move(14)}><Art name="Nfc" mobileName="LucideEye"/>Preview Emergency Profile</button>
+          <button type="button" onClick={() => move(15)}>Manage NFC Tag <Chevron/></button>
+        </div>
       </section>
     </div>
   </main>;
