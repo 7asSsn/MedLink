@@ -184,3 +184,26 @@ Owner approved Phase 4 today. Implemented on `feat/p4-nfc-management` from `main
 - **Hover lift removed** on desktop nav items and Manage Visibility buttons, so they no longer shift by 1 px.
 - **Tests:** 133 passed, 4 skipped, 0 failed. Review: CHANGES REQUIRED (Medium: no active indicator after a mobile-to-desktop resize), then APPROVED.
 - **Clips:** before and after videos at 1440×900 and 1280×680, kept locally in `.data/demo-videos/`.
+
+## Design and motion pass · 2026-12-12
+
+- **Branch:** `feat/design-motion-pass` (worktree `.worktrees/design`). It equals `main` plus open PRs #12–#15 and the bug fixes below. Nothing is committed in this entry.
+- **Owner decision:** "Not assessed yet" must be completely still. This reverses PR #12's once-per-visit entrance: the badge is static text with no dot.
+- **Fixes:**
+  - CTA label stays white on hover and press.
+  - Single search focus outline.
+  - Shared sidebar on AI Assessment.
+  - Stable waves.
+  - Compact Home and AI Assessment design.
+  - Settings mobile tabs at 46 px.
+  - LAN HTTP upload fix: `src/ids.js` `newId` falls back when `crypto.randomUUID` is unavailable.
+- **Home sharing state:** "Ready to share" appears only with consent, a token and a live, current published copy. Otherwise the card shows "Sharing on".
+- **Motion:** 20 effects in `frontend/src/ui/motion`. They are our own implementations inspired by React Bits and use only installed dependencies. Older React Bits-derived files are listed in `THIRD-PARTY-NOTICES.md`. The owner must confirm that the Commons Clause licence term is acceptable.
+- **Tests:** full suite 181 passed, 0 failed, 4 skipped (Chrome and emulators). The implementer saw one intermittent failure at `demo.spec.js:363` (OCR) once; it passed 3 of 3 runs alone.
+- **Review:** Sub-Brain 04 returned CHANGES REQUIRED once (Ready to share overclaim; RTL carousel), then APPROVED.
+- **Recordings (local only, not in Git):** `.data/demo-videos/design-motion-pass-desktop.mp4` and `.data/demo-videos/design-motion-pass-mobile.mp4`.
+- **Blocked or needs owner:**
+  - (a) HTTPS staging Storage needs Blaze. The reports list (GET) and save (POST) both return 404 because the bucket is missing. Photos are affected the same way.
+  - (b) HTTPS staging assessment: Firebase Hosting serves `index.html` for `POST /api/assessment` because no Flask backend is deployed. Flask was verified locally (200 for valid input, 422 out of range, 400 missing). Hosting options need approval; Cloud Run behind a Hosting rewrite requires Blaze.
+  - (c) 360° character rotation needs a 3D model or a turntable of at least 24 frames in `public/design/anatomy-turntable/` for the AnatomyTurntable hook.
+- **Next:** owner review of the preview; merge decision (this branch supersedes PRs #12–#15 if merged); staging billing decision.

@@ -292,3 +292,4 @@ Owner approved Phase 4 today. Branch `feat/p4-nfc-management` from `main` `cd2ca
   - Production `medlink-78a7e` and GitHub Pages are untouched.
   - Waiting for the owner's Google sign-in in the browser pane to enable Firestore (eur3) and email/password sign-in; nothing has been deployed yet.
 - **LAN staging:** restarted from `main` `7d92db5`; the medication autocomplete checks passed (8/8, phone-sized Chrome).
+- [2026-12-12 · Design and motion pass](2026-12-12_design-motion-pass.md)
