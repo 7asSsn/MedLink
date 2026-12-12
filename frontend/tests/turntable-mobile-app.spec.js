@@ -56,7 +56,6 @@ test('turntable: 48 frames load, one 2.4s turn visits many frames and rests on f
   const loaded = await page.evaluate(async () => (await Promise.all(Array.from({ length: 48 }, (_, i) => fetch(`/design/anatomy-turntable/frame-${String(i).padStart(3, '0')}.webp`).then(r => r.ok && r.headers.get('content-type') === 'image/webp')))).every(Boolean));
   expect(loaded).toBe(true);
   expect(await turntable(page).locator('img').getAttribute('src')).toContain('frame-000.webp');
-  await page.screenshot({ path: '/private/tmp/claude-501/s/089692390147/scratchpad/shots/final/turntable-rest-1440.png' });
 });
 
 test('turntable: mouse drag right and left rotate in opposite directions and wrap across 047/000', async ({ page, request }) => {
@@ -87,7 +86,6 @@ test('turntable: mouse drag right and left rotate in opposite directions and wra
   seamless((await drag(250)).seen); // 000 -> 047 -> ... downwards
   seamless((await drag(-250)).seen); // back up across 047 -> 000
   await expect(turntable(page).locator('img')).toHaveAttribute('src', /frame-\d{3}\.webp$/);
-  await page.screenshot({ path: '/private/tmp/claude-501/s/089692390147/scratchpad/shots/final/turntable-dragged-1440.png' });
 });
 
 test('turntable: arrow keys rotate with a visible focus ring and an accessible name', async ({ page, request }) => {
@@ -146,7 +144,6 @@ for (const width of [320, 390]) {
     const top = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, document.querySelector('.dashboard-cta').getBoundingClientRect().y + 20).closest('.dashboard-cta') !== null);
     expect(top).toBe(true);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: `/private/tmp/claude-501/s/089692390147/scratchpad/shots/final/home-${width}-final.png` });
   });
 }
 
@@ -203,7 +200,6 @@ for (const width of [320, 390]) {
     const setup = await page.evaluate(() => ({ head: document.querySelector('.workflow-heading').getBoundingClientRect().top, back: document.querySelector('.setup-mobile-header button').getBoundingClientRect().top, radius: getComputedStyle(document.querySelector('.workflow-heading')).borderTopLeftRadius }));
     expect(setup.head).toBe(0); expect(setup.back).toBeLessThan(30); expect(setup.radius).toBe('0px');
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.screenshot({ path: `/private/tmp/claude-501/s/089692390147/scratchpad/shots/final/setup-${width}-final.png` });
     await page.context().clearCookies();
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); indexedDB.deleteDatabase('firebaseLocalStorageDb'); });
     await signIn(page, await makeAccount(request, 9));
