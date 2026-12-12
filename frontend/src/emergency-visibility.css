@@ -38,6 +38,8 @@
 .ev-content :is(.ev-primary, .ev-secondary, .ev-danger):disabled { opacity: 1; cursor: not-allowed; color: var(--ev-disabled-text); background: var(--ev-disabled-bg); }
 
 .ev-save { min-width: 11.5rem; }
+/* The global 1px hover lift would move action buttons under the pointer when the card state changes. */
+.ev-content :is(.ev-primary, .ev-secondary, .ev-danger):not(:disabled):is(:hover, :active) { transform: none; }
 .ev-danger--solid { min-width: 9.5rem; }
 .ev-content .ev-save.is-busy:disabled { cursor: progress; color: white; background: var(--ev-action); }
 .ev-spinner { flex: none; width: 16px; height: 16px; border: 2px solid #ffffff55; border-block-start-color: white; border-radius: 50%;
