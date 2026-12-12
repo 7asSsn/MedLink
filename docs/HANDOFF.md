@@ -94,3 +94,6 @@ Next: owner review and approval to commit and push, then a stacked PR into `feat
 
 
 **2026-12-12 · Medication catalog:** 5,904 ingredients and 12,140 clinical drugs; 894 INN mappings (71 differ from the US name); 23 WHO INN Arabic names and 1,651 Wikidata Arabic labels shown as unverified. Index 1.42 MB, lazy-loaded, not in the JS bundle. Tests: 119 passed, 4 skipped, 0 failed; both builds pass. Details: [MEDICATION-CATALOG](03-Architecture/MEDICATION-CATALOG.md).
+
+
+**2026-12-12 · Concept A motion:** PR open on `feat/visibility-motion` (review APPROVED; not merged). HTTPS staging project `medlink-staging-a90e4b` is created but not deployed; it needs the owner's console sign-in to enable Firestore and email sign-in.

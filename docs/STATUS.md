@@ -160,3 +160,17 @@ Owner approved Phase 4 today. Implemented on `feat/p4-nfc-management` from `main
 - **Privacy:** the catalog link (rxcui) stays in the private profile and is never published.
 - **Tests:** 119 passed, 4 skipped, 0 failed. Review: CHANGES REQUIRED (1 High: brand look-alikes; 2 Medium), then APPROVED.
 - **Open:** Egyptian brand names (D1); OCR medication extraction (BL-02); missing INN pairs such as adrenaline/epinephrine.
+
+## Visibility motion (Concept A) · 2026-12-12
+
+- **Branch:** `feat/visibility-motion`. The owner chose "You decide what's shared".
+- **What moves:** on Manage Visibility, enabled fields move into a live emergency card that uses the existing `describeField` preview data.
+- **States:** "Ready to share · Emergency link on" appears only after a confirmed, server-read save; "Switched off — your link shows nothing" only after a confirmed stop. When the published copy can't be read, the card says so.
+- **Stability:** fixed-size Save button.
+- **Reduced motion:** instant.
+- **RTL:** logical CSS and `<bdi>` values.
+- **Responder page:** unchanged and instant.
+- **Unchanged:** sharing, consent and publish logic, rules and the emergency contract.
+- **Tests:** 128 passed, 4 skipped, 0 failed.
+- **Review:** Sub-Brain 04 (Opus) returned CHANGES REQUIRED (1 Medium: the card claimed the published version was live when it couldn't be read), then APPROVED.
+- **Demo videos:** recorded from the synthetic demo tab only (CDP screencast frames assembled with AVFoundation; no downloads). Kept locally in `.data/demo-videos/`, not committed.
