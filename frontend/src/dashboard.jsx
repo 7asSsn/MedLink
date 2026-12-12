@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { appPath } from './paths';
 import { pagesPreview } from './auth';
 import { readProfile } from './patient-data';
@@ -62,6 +63,7 @@ export function Dashboard({ uid, name, shortcuts, latest, completeness, move, si
       .catch(() => { if (active) setLink('unknown'); });
     return () => { active = false; };
   }, [uid]);
+  const reduceMotion = useReducedMotion();
   const linkText = { on: 'Sharing on', off: 'Sharing off', checking: 'Checking sharing…',
     unknown: 'Sharing status unavailable', preview: 'Preview only' }[link];
   const normalized = query.trim().toLowerCase();
@@ -132,7 +134,8 @@ export function Dashboard({ uid, name, shortcuts, latest, completeness, move, si
         </section>
         <section className="dashboard-emergency">
           <Art name="NfcTagArtwork" extension="png" className="emergency-art"/>
-          <p className="emergency-connection"><Art name="Nfc1"/>{linkText}</p>
+          <p className="emergency-connection"><Art name="Nfc1"/>
+            <motion.span key={link} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>{linkText}</motion.span></p>
           <h2><Art name="Nfc" mobileName="LucideNfc"/>Emergency Medical ID</h2>
           <p>Review what your NFC tag opens.</p>
           <div className="emergency-footer">
