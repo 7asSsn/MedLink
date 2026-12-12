@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { appPath } from './paths';
 import { DashboardNav } from './dashboard';
+import { Avatar, EditPhotoButton, usePhotoEditor } from './profile-photo';
 import { bloodLabel, conditionsSummary } from './conditions';
 import './patient-pages.css';
 
@@ -82,13 +83,15 @@ export function ProfileOverview({ values, completeness, move }) {
   </main>;
 }
 
-export function AccountSettings({ user, name, move, signOut, onSave }) {
+export function AccountSettings({ user, name, photo, onPhotoChange, move, signOut, onSave }) {
   const [tab, setTab] = useState('My Account');
   const [draft, setDraft] = useState(name ?? '');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const display = name || user.displayName || 'Patient';
   const initials = display.split(/\s+/).slice(0, 2).map(part => part[0].toUpperCase()).join('');
+
+  const editor = usePhotoEditor({ uid: user.uid, photo, initials, onChange: onPhotoChange });
 
   async function save(event) {
     event.preventDefault();
@@ -118,9 +121,10 @@ export function AccountSettings({ user, name, move, signOut, onSave }) {
         {tab === 'My Account' ? <form className="settings-content" onSubmit={save}>
           <div className="settings-fields">
             <header><h2>My Account</h2><p>Manage the information associated with your MedLink account.</p></header>
-            <div className="settings-account"><span className="settings-initials">{initials}</span><Icon asset="settings-mobile-LucideUserRound"/>
+            <div className="settings-account"><Avatar uid={user.uid} photo={photo} initials={initials} className="settings-initials"/>
               <div><strong className="desktop">{display}</strong><strong className="mobile">Patient account</strong>
                 <p className="desktop">Patient account</p><p className="mobile">{display}</p></div>
+              <EditPhotoButton editor={editor} className="photo-edit-button settings-photo-button"/>
             </div>
             <div className="settings-inputs">
               <label className="workflow-field">Full name<input required value={draft} onChange={e => setDraft(e.target.value)}/></label>
@@ -139,5 +143,6 @@ export function AccountSettings({ user, name, move, signOut, onSave }) {
         </div>}
       </div>
     </div>
+    {editor.dialogs}
   </main>;
 }

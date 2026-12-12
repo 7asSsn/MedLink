@@ -56,7 +56,8 @@ test('PROF-01 verified new owner opens Personal Information, saves, resumes and 
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await save.click();
-  await expect(page.getByRole('heading', { name: 'Emergency Contacts', exact: true })).toBeVisible();
+  // After the channel was aborted, the SDK reconnects with backoff; slow CI runners can need > 10 s.
+  await expect(page.getByRole('heading', { name: 'Emergency Contacts', exact: true })).toBeVisible({ timeout: 30000 });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Emergency Contacts', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '← Back', exact: true }).click();
@@ -121,7 +122,8 @@ test('PROF-01 interrupted save offers retry, preserves inputs and resumes only a
   await expect(save).toBeEnabled();
   await page.unroute(channel);
   await save.click();
-  await expect(page.getByRole('heading', { name: 'Emergency Contacts', exact: true })).toBeVisible();
+  // After the channel was aborted, the SDK reconnects with backoff; slow CI runners can need > 10 s.
+  await expect(page.getByRole('heading', { name: 'Emergency Contacts', exact: true })).toBeVisible({ timeout: 30000 });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Emergency Contacts', exact: true })).toBeVisible();
 });

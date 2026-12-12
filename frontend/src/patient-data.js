@@ -1,5 +1,5 @@
-import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, setDoc } from 'firebase/firestore';
-import { connectStorageEmulator, deleteObject, getBlob, getMetadata, getStorage, listAll, ref, uploadBytes } from 'firebase/storage';
+import { connectFirestoreEmulator, deleteField, doc, getDocFromServer, getFirestore, setDoc } from 'firebase/firestore';
+import { connectStorageEmulator, deleteObject, getBlob, getMetadata, getStorage, listAll, ref, uploadBytes, uploadBytesResumable } from 'firebase/storage';
 import { pagesPreview, firebaseApp, useEmulators, emulatorHost, emulatorPort } from './auth';
 import { readPreviewProfile, savePreviewProfile } from './preview-profile';
 
@@ -79,3 +79,47 @@ export async function uploadReport(uid, file, uploadId = crypto.randomUUID()) {
 
 export const removeReport = (uid, id) => deleteObject(ref(reports(uid), id));
 export const loadReport = (uid, id) => getBlob(ref(reports(uid), id));
+
+// Profile photo: private, owner-only object plus a pointer in the private profile (values.photo). Never public.
+const PHOTO_FILE = /^photo-[A-Za-z0-9-]{8,64}$/;
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const photoPathOf = (uid, file) => 'patients/' + uid + '/profile/' + file;
+export const isOwnPhotoPath = (uid, path) => typeof path === 'string'
+  && path.startsWith('patients/' + uid + '/profile/') && PHOTO_FILE.test(path.slice(('patients/' + uid + '/profile/').length));
+
+export async function checkPhotoFile(file) {
+  const types = { 'image/png': '\x89PNG\r\n\x1a\n', 'image/jpeg': '\xff\xd8\xff' };
+  const signature = types[file.type];
+  if (!signature) return 'Choose a JPG or PNG photo.';
+  if (file.size > PHOTO_MAX_BYTES) return 'That photo is larger than 5 MB. Choose a smaller one.';
+  const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  if (!String.fromCharCode(...header).startsWith(signature)) return 'That file is not a valid JPG or PNG photo.';
+  return '';
+}
+
+/** Starts a resumable upload to a new unique object; resolves with its path once the upload has finished. */
+export function uploadProfilePhoto(uid, file, onProgress) {
+  if (!storage) throw firebaseNotConfigured();
+  const path = photoPathOf(uid, 'photo-' + crypto.randomUUID());
+  return new Promise((resolve, reject) => {
+    const task = uploadBytesResumable(ref(storage, path), file, { contentType: file.type });
+    // Photo-only stall guard (the SDK would retry for 10 minutes): cancel if no progress for 30 s. Reports are unaffected.
+    let stall;
+    const arm = () => { clearTimeout(stall); stall = setTimeout(() => task.cancel(), 30_000); };
+    arm();
+    task.on('state_changed', snap => { arm(); onProgress?.(snap.totalBytes ? snap.bytesTransferred / snap.totalBytes : 0); },
+      error => { clearTimeout(stall); reject(error); }, () => { clearTimeout(stall); resolve(path); });
+  });
+}
+
+export const loadProfilePhoto = (uid, path) => {
+  if (!isOwnPhotoPath(uid, path)) return Promise.reject(new Error('Invalid photo path.'));
+  return getBlob(ref(storage, path));
+};
+export const deleteProfilePhoto = (uid, path) => isOwnPhotoPath(uid, path) ? deleteObject(ref(storage, path)) : Promise.resolve();
+
+/** Writes only values.photo (acknowledged by the server); null clears it. Other profile values are untouched. */
+export async function saveProfilePhotoPointer(uid, photo) {
+  if (!db) throw firebaseNotConfigured();
+  return withProfileTimeout(setDoc(patient(uid), { values: { photo: photo ?? deleteField() } }, { mergeFields: ['values.photo'] }), 'save');
+}
