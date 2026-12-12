@@ -78,7 +78,7 @@
 .dashboard-account > div { position: absolute; right: 0; top: 100%; display: grid; min-width: 145px; margin-top: 8px; padding: 8px; border-radius: 12px; background: white; box-shadow: 0 8px 18px #23568933; }
 .dashboard-account button { min-height: 40px; text-align: left; border-radius: 8px; padding: 0 12px; }
 .dashboard-account button:hover { background: #e4f0ff; }
-.dashboard-avatar { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; color: #173c5f; background: #dfecfb; font-size: 16px; }
+.dashboard-avatar { position: relative; overflow: hidden; display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; color: #173c5f; background: #dfecfb; font-size: 16px; }
 .dashboard-greeting { margin: 22px 0; }
 .dashboard-greeting h1 { display: flex; align-items: center; gap: 10px; font-size: clamp(24px, 2.1vw, 36px); font-weight: 700; line-height: 1.17; letter-spacing: -.035em; }
 .dashboard-greeting p { margin-top: 5px; color: var(--medlink-text); }
@@ -153,12 +153,19 @@
   .dashboard-shortcuts button { padding: 12px; }
   .dashboard-shortcuts .shortcut-arrow { right: 4px; }
   .dashboard-avatar { width: 36px; height: 36px; }
+  /* Room for the Edit photo control beside the account menu. */
+  .dashboard-toolbar { gap: 10px; }
+  .dashboard-search { flex: 1 1 0; width: auto; min-width: 0; }
+  .dashboard-search kbd { display: none; }
+  .dashboard-account-actions { flex: none; gap: 4px; }
+  .dashboard-account summary { max-width: 210px; font-size: 14px; }
 }
 
 @media (max-width: 720px) {
   .dashboard { display: block; background: #eff5fd; color: var(--medlink-heading); }
   .dashboard-content { padding: 0 16px calc(84px + env(safe-area-inset-bottom)); }
   .dashboard-mobile-header { display: flex; align-items: center; justify-content: space-between; height: 64px; margin-inline: -16px; padding: 14px 16px; color: var(--medlink-text); background: white; font-weight: 600; }
+  .dashboard-mobile-title { display: flex; align-items: center; gap: 12px; }
   .dashboard-mobile-header .dashboard-brand { color: var(--medlink-heading); font-size: 21px; }
   .dashboard-brand picture { width: 20px; height: 20px; }
   .dashboard-toolbar, .dashboard-nav > .dashboard-brand, .dashboard-sidebar-waves, .dashboard-nav-indicator, .dashboard-nav nav span,
