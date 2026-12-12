@@ -94,11 +94,12 @@
 .dashboard-hero h2 { font-size: clamp(23px, 2.2vw, 37px); line-height: 1.06; font-weight: 700; letter-spacing: -.035em; }
 .dashboard-hero h2 picture { display: none; }
 .assessment-hero-copy p { color: var(--medlink-text); }
-.assessment-badge { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; border: 1px solid #456483; border-radius: 32px; padding: 6px 9px; color: #e5f4ff; background: #1d3853; font-size: 11px; animation: assessment-status 2s linear infinite; }
+.assessment-badge { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; border: 1px solid #456483; border-radius: 32px; padding: 6px 9px; color: #e5f4ff; background: #1d3853; font-size: 11px; animation: assessment-badge-enter 420ms cubic-bezier(.22, .8, .3, 1) backwards; }
 .assessment-badge strong { display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 22px; background: #304f68; font-weight: 500; }
-@keyframes assessment-status {
-  0% { opacity: .45; transform: translateY(4px); animation-timing-function: ease-out; }
-  22.5%, 100% { opacity: 1; transform: translateY(0); }
+/* One short entrance per mount (each visit to the page), then still. Re-renders, scroll and hover do not replay it. */
+@keyframes assessment-badge-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .assessment-badge { animation: none; } }
 .dashboard-cta { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border-radius: 40px; padding: 8px 20px; background: #00335d; color: white; text-decoration: none; font-size: 14px; font-weight: 600; }
