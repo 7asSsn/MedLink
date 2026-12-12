@@ -269,3 +269,13 @@ Owner approved Phase 4 today. Branch `feat/p4-nfc-management` from `main` `cd2ca
   - Both builds pass.
 - **Not verified:** a real screen reader; Arabic in the patient app (none exists); OCR and AI result states were not re-walked (unchanged, covered by existing specs).
 - **Next:** owner PR review; medication catalog decisions D1 and D2.
+
+## 2026-12-12 · Medication catalog
+
+- **Work:**
+  - Main Brain: PR #8 merge and Pages check, RxNorm download and MD5 check, MD5 verification added to the build, docs.
+  - Sub-Brain 03 (Sonnet): index build script, Wikidata query, search module.
+  - Sub-Brain 01 (Sonnet): combobox UI. It hit a network failure and was resumed.
+  - Sub-Brain 04 (Opus): CHANGES REQUIRED (High: brand names matched unrelated drugs through fuzzy search; Medium: mid-word truncation; Medium: US names on products), all fixed, then APPROVED; follow-ups on shortening and source labels done before commit.
+- **Tests actually run:** full suite 119 passed, 4 skipped, 0 failed (Master Brain run); both builds pass; the index rebuild was byte-identical.
+- **Not verified:** real devices or a screen reader; Arabic labels are unverified Wikidata content (labelled as such in the app).

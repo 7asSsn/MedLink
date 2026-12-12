@@ -151,3 +151,12 @@ Owner approved Phase 4 today. Implemented on `feat/p4-nfc-management` from `main
 - **Tests:** 93 passed, 4 skipped, 0 failed. Default and Pages builds pass. The Phase 1 contract, rules and responder files are unchanged.
 - **Review:** Sub-Brain 04 (Opus) returned CHANGES REQUIRED (4 Medium), then APPROVED after fixes.
 - **Open:** medication catalog decisions D1 and D2; the [backlog](10-Decisions/BACKLOG.md); physical NFC; Arabic in the patient app.
+
+## Medication catalog · 2026-12-12
+
+- **Branch:** `feat/medication-catalog`.
+- **Built:** a local RxNorm + Wikidata catalog and an accessible medication combobox in onboarding and Medical Profile editing.
+- **Behaviour:** the patient confirms every selection; "use as typed" is always available; dose and schedule are always typed by the patient; duplicates are warned about, not blocked.
+- **Privacy:** the catalog link (rxcui) stays in the private profile and is never published.
+- **Tests:** 119 passed, 4 skipped, 0 failed. Review: CHANGES REQUIRED (1 High: brand look-alikes; 2 Medium), then APPROVED.
+- **Open:** Egyptian brand names (D1); OCR medication extraction (BL-02); missing INN pairs such as adrenaline/epinephrine.

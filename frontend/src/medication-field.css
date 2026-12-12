@@ -1,0 +1,33 @@
+.med-combo-box { position: relative; min-width: 0; }
+.med-pop { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); max-height: min(340px, 50dvh); overflow-y: auto; background: #fff; border: 1px solid #b9d0f3; border-radius: 12px; box-shadow: 0 6px 18px rgba(12, 52, 105, .14); font-weight: 400; }
+.med-list { margin: 0; padding: 4px; list-style: none; }
+.med-fuzzy { color: #7a3a05; font-size: 12.5px; }
+.med-option { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 12px; border-radius: 8px; cursor: pointer; color: var(--medlink-heading); font-size: 15px; overflow-wrap: anywhere; }
+.med-option.is-active { background: #e4effd; outline: 2px solid #0b5ebd; outline-offset: -2px; }
+.med-option-typed { border-top: 1px solid #d3e3fb; border-radius: 0 0 8px 8px; margin-top: 4px; font-weight: 600; color: #005aba; }
+.med-name { font-weight: 600; }
+.med-name small, .med-source { font-weight: 400; color: #4a5f7a; font-size: 12.5px; }
+.med-product { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; color: var(--medlink-text); }
+.med-product span + span::before { content: '·'; margin-right: 8px; color: #6b7f99; }
+.med-note { padding: 8px 12px; font-size: 13px; color: #4a5f7a; }
+.workflow-hint, .med-status, .med-selected, .med-warning { margin: 0; font-size: 13px; font-weight: 400; color: #4a5f7a; line-height: 1.4; }
+.med-selected { color: #0b4a96; }
+.med-warning { padding: 8px 10px; border-left: 4px solid #b45309; background: #fff7ed; color: #7a3a05; border-radius: 4px; }
+.med-status { color: #7a3a05; }
+.med-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.med-attribution { font-size: 13px; color: #4a5f7a; }
+.med-attribution summary { cursor: pointer; width: fit-content; }
+.med-attribution p { margin: 6px 0 0; line-height: 1.4; }
+.med-attribution summary:focus-visible, .med-combo input:focus-visible { outline: 2px solid #0b5ebd; outline-offset: 2px; }
+.workflow-field-group { display: grid; gap: 4px; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) { .med-option { transition: background-color .08s linear; } }
+.med-option > * { display: block; min-width: 0; width: auto; }
+.med-option .med-product { display: flex; }
+.med-name bdi, .med-name small, .med-option-typed bdi { display: inline; }
+/* styles.css styles every `li span` as a 44px circle; reset it for suggestion text. */
+.med-option span { width: auto; height: auto; border-radius: 0; background: none; place-items: initial; }
+.med-name { display: block; }
+.med-option .med-product > span { display: inline; }
+.med-option { line-height: 1.35; } .med-option .med-source { line-height: 1.3; }
+.med-option-typed:first-child { border-top: 0; margin-top: 0; }
+.med-option { gap: 0; } .med-option small { margin: 0; padding: 0; line-height: 1.3; }

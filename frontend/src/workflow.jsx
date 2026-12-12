@@ -1,5 +1,5 @@
 import { appPath } from './paths';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { pagesPreview, initialVerificationFailed, leaveAccount, refreshAccount, resendVerification } from './auth';
 import './workflow.css';
@@ -13,6 +13,7 @@ import { SelectionMenu } from './selection-menu';
 import { EmergencyVisibility } from './emergency-visibility';
 import { NfcEmergency } from './nfc-screen';
 import { BloodTypeField, ConditionsField } from './blood-conditions';
+import { MedicationName, MedicationAttribution, useMedicationCatalog, CATALOG_KEYS, normalizedName } from './medication-field';
 import { bloodLabel, cleanConditionText, conditionsAnswerOf, customConditionsOf } from './conditions';
 
 const steps = ['Personal Information', 'Emergency Contacts', 'Blood Type & Conditions', 'Allergies', 'Medications', 'Additional Information', 'Finish Setup'];
@@ -61,13 +62,15 @@ function VerifyEmail({ user, onVerified }) {
 const changesNotice = 'Changes reach your emergency profile only after you save in Manage Visibility.';
 const countLabel = (answer, items) => answer === 'Yes' ? (items?.length ?? 0) || 'Not recorded' : answer === 'No' ? 'None known' : 'Not recorded';
 
-function Field({ label, value = '', change, options, type = 'text', required = false, placeholder, multiline = false, pattern, maxLength }) {
-  return <label className="workflow-field">{label}
+function Field({ label, value = '', change, options, type = 'text', required = false, placeholder, multiline = false, pattern, maxLength, hint }) {
+  const hintId = useId();
+  const control = <label className="workflow-field">{label}
     {options ? <select required={required} value={value} onChange={e => change(e.target.value)}>
       <option value="">{placeholder ?? 'Select an option'}</option>
       {options.map(option => <option key={option}>{option}</option>)}
-    </select> : multiline ? <textarea required={required} maxLength={maxLength} value={value} onChange={e => change(e.target.value)} placeholder={placeholder}/> : <input required={required} type={type} pattern={pattern} maxLength={maxLength} value={value} placeholder={placeholder} onChange={e => change(e.target.value)}/>}
+    </select> : multiline ? <textarea required={required} maxLength={maxLength} value={value} onChange={e => change(e.target.value)} placeholder={placeholder}/> : <input required={required} type={type} pattern={pattern} maxLength={maxLength} value={value} placeholder={placeholder} onChange={e => change(e.target.value)} aria-describedby={hint ? hintId : undefined}/>}
   </label>;
+  return hint ? <div className="workflow-field-group">{control}<small id={hintId} className="workflow-hint">{hint}</small></div> : control;
 }
 
 function Choices({ label, options, selected, choose }) {
@@ -91,9 +94,27 @@ function Entries({ step, values, change }) {
     if (answer === 'No') change(key, []);
     if (answer === 'Yes' && !items.length) change(key, [{}]);
   }
+  const catalog = useMedicationCatalog();
   function edit(index, property, value) {
     change(key, items.map((item, i) => i === index ? { ...item, [property]: value } : item));
   }
+  // Typing a name always saves exactly that text; it also drops any catalog link so metadata never disagrees with it.
+  function typeName(index, name) {
+    change(key, items.map((item, i) => {
+      if (i !== index) return item;
+      const rest = { ...item, name };
+      CATALOG_KEYS.forEach(k => delete rest[k]);
+      return rest;
+    }));
+  }
+  const pickName = (index, patch) => change(key, items.map((item, i) => i === index ? { ...item, ...patch } : item));
+  function duplicateOf(index) {
+    const item = items[index];
+    const norm = normalizedName(item.name);
+    const other = items.findIndex((o, j) => j !== index && (item.rxcui && o.rxcui === item.rxcui || norm && normalizedName(o.name) === norm));
+    return other < 0 ? '' : `Medication ${other + 1}${items[other].name ? ` (${items[other].name})` : ''}`;
+  }
+  const remove = index => change(key, items.length > 1 ? items.filter((_, i) => i !== index) : [{}]);
   return <>
     <Choices label={allergy ? 'Do you have any allergies?' : 'Are you currently taking any medications?'}
       options={['No', 'Yes']} selected={[values[key + 'Answer']]} choose={answer => changeEntriesAnswer(answer)}/>
@@ -101,14 +122,17 @@ function Entries({ step, values, change }) {
       {items.map((item, i) => <fieldset className="workflow-entry" key={i}><legend>{label} {i + 1}</legend>
         {allergy && <SelectionMenu label="Allergy Type" placeholder="Select type" value={item.type}
           options={allergyTypes} onChange={value => edit(i, 'type', value)}/>}
-        <Field label={label + ' Name'} value={item.name} change={v => edit(i, 'name', v)} required maxLength={60}/>
+        {allergy ? <Field label="Allergy Name" value={item.name} change={v => edit(i, 'name', v)} required maxLength={60}/>
+          : <MedicationName value={item.name} rxcui={item.rxcui} catalog={catalog} duplicateOf={duplicateOf(i)}
+            onType={name => typeName(i, name)} onPick={patch => pickName(i, patch)}/>}
         {allergy ? <Field label="Severity" value={item.severity} change={v => edit(i, 'severity', v)} options={['Mild', 'Moderate', 'Severe']} required/> : <>
-          <Field label="Dosage" value={item.dose} change={v => edit(i, 'dose', v)} required maxLength={40}/>
-          <Field label="Time / Schedule" value={item.schedule} change={v => edit(i, 'schedule', v)} required maxLength={60}/>
+          <Field label="Dosage" value={item.dose} change={v => edit(i, 'dose', v)} required maxLength={40} hint="Dose you take, as prescribed."/>
+          <Field label="Time / Schedule" value={item.schedule} change={v => edit(i, 'schedule', v)} required maxLength={60} hint="When you take it, as prescribed."/>
         </>}
-        {i > 0 && <button type="button" onClick={() => change(key, items.filter((_, index) => index !== i))}>Remove</button>}
+        {(i > 0 || !allergy) && <button type="button" onClick={() => allergy ? change(key, items.filter((_, index) => index !== i)) : remove(i)}>{items.length === 1 ? 'Clear' : 'Remove'}</button>}
       </fieldset>)}
       <button type="button" onClick={() => change(key, [...items, {}])}>Add another {label.toLowerCase()}</button>
+      {!allergy && <MedicationAttribution catalog={catalog}/>}
     </>}
   </>;
 }
