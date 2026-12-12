@@ -279,3 +279,16 @@ Owner approved Phase 4 today. Branch `feat/p4-nfc-management` from `main` `cd2ca
   - Sub-Brain 04 (Opus): CHANGES REQUIRED (High: brand names matched unrelated drugs through fuzzy search; Medium: mid-word truncation; Medium: US names on products), all fixed, then APPROVED; follow-ups on shortening and source labels done before commit.
 - **Tests actually run:** full suite 119 passed, 4 skipped, 0 failed (Master Brain run); both builds pass; the index rebuild was byte-identical.
 - **Not verified:** real devices or a screen reader; Arabic labels are unverified Wikidata content (labelled as such in the app).
+
+## 2026-12-12 · Concept A motion and HTTPS staging setup
+
+- **Motion:**
+  - Sub-Brain 01 (Sonnet) implemented it.
+  - Sub-Brain 04 (Opus): CHANGES REQUIRED, all fixed, then APPROVED.
+  - Master Brain: full suite 128 passed, 4 skipped, 0 failed.
+  - Videos come from the demo tab only, without ffmpeg (the download was not approved).
+- **HTTPS staging (owner-approved, free plan):**
+  - Firebase project `medlink-staging-a90e4b` and a web app created; a staging build (git-ignored env) is ready.
+  - Production `medlink-78a7e` and GitHub Pages are untouched.
+  - Waiting for the owner's Google sign-in in the browser pane to enable Firestore (eur3) and email/password sign-in; nothing has been deployed yet.
+- **LAN staging:** restarted from `main` `7d92db5`; the medication autocomplete checks passed (8/8, phone-sized Chrome).

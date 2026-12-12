@@ -2,6 +2,7 @@
 // Data flows through the Phase 1 contract (emergency-data.js); values come from a freshly read
 // Medical Profile, mapped by emergency-mapping.js. Never logs tokens or medical values.
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { appPath } from './paths';
 import { pagesPreview } from './auth';
 import { DashboardNav } from './dashboard';
@@ -85,23 +86,83 @@ function emptyReason(field, answers = {}) {
   return text ? `You answered “${text}”, so there is nothing to share.` : 'Nothing saved yet. Add it in your Medical Profile.';
 }
 
-function PhonePreview({ data, badge, badgeKind, emptyText }) {
+/** Presentation only: the count is derived from the same data the card rows render. */
+function ShareCount({ count, tense, reduce }) {
+  const previous = useRef(count);
+  const direction = count >= previous.current ? 1 : -1;
+  useEffect(() => { previous.current = count; }, [count]);
+  const move = reduce ? 0 : 8 * direction;
+  return <p className="ev-count">
+    <span className="ev-count-num"><AnimatePresence initial={false}>
+      <motion.span key={count} initial={{ opacity: 0, y: move }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -move }}
+        transition={{ duration: reduce ? 0 : 0.18, ease: [0.2, 0.8, 0.2, 1] }}>{count}</motion.span>
+    </AnimatePresence></span>
+    {count === 1 ? ' field ' : ' fields '}{tense}
+  </p>;
+}
+
+const STATE_LINES = {
+  pending: ['Waiting for confirmation…', ''],
+  ready: ['Ready to share', ' · Emergency link on'],
+  off: ['Switched off', ' — your link shows nothing'],
+};
+function stateLine(state, { publishing, stale, liveMissing }) {
+  if (STATE_LINES[state]) return STATE_LINES[state];
+  if (publishing && liveMissing) return ['Published version unavailable', ' · Save to publish again'];
+  if (stale) return ['Published version is out of date', ''];
+  return [publishing ? 'Your link still shows the published version' : 'Private until you save', ''];
+}
+
+/**
+ * Read-only emergency card shared by Manage Visibility and Emergency Profile Preview.
+ * `state` is never decided here: "ready" and "off" are passed in only after the owning screen has
+ * read the confirmed state back, so no animation can claim an outcome before it is acknowledged.
+ */
+function PhonePreview({ data, badge, badgeKind, emptyText, state = 'draft', publishing = false, stale = false, liveMissing = false }) {
+  const reduce = useReducedMotion();
   const shown = PREVIEW_FIELDS.filter(([field]) => data?.[field] !== undefined);
-  return <div className="ev-phone">
-    <p className={'ev-badge ev-badge--' + badgeKind}>{badge}</p>
+  const count = FIELDS.filter(([field]) => data?.[field] !== undefined).length;
+  const [headline, detail] = stateLine(state, { publishing, stale, liveMissing });
+  const settle = { duration: reduce ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] };
+  return <div className={'ev-phone ev-phone--' + state} data-share-state={state}>
+    {!(state === 'ready' && badgeKind === 'same') && <p className={'ev-badge ev-badge--' + badgeKind}>{badge}</p>}
+    <ShareCount count={count} tense={state === 'ready' ? 'shared' : state === 'off' ? 'shared' : 'to share'} reduce={reduce}/>
+    <div className="ev-share-state">
+      <AnimatePresence initial={false} mode="wait">
+        <motion.p key={state} className={'ev-share-line ev-share-line--' + state}
+          initial={{ opacity: 0, y: reduce ? 0 : 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+          transition={{ duration: reduce ? 0 : 0.12 }}>
+          {state === 'ready' && <svg className="ev-check-mark" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+            <circle cx="10" cy="10" r="9" fill="currentColor" opacity=".16"/>
+            <motion.path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+              initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduce ? 0 : 0.26, delay: reduce ? 0 : 0.06 }}/>
+          </svg>}
+          <span><strong>{headline}</strong>{detail}</span>
+        </motion.p>
+      </AnimatePresence>
+    </div>
     <p className="ev-phone-brand">MedLink</p>
     <p className="ev-phone-title">Patient Medical ID</p>
     <p className="ev-phone-name">
       <span className="ev-mobile-icon"><Icon asset="home-mobile-LucideUserRound"/></span>
-      <span>{data?.fullName ?? <span className="ev-muted">Name hidden</span>}
+      <span><motion.span key={data?.fullName === undefined ? 'hidden' : 'name'} className="ev-name-text"
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduce ? 0 : 0.15 }}>
+        {data?.fullName ?? <span className="ev-muted">Name hidden</span>}</motion.span>
         <small className="mobile">Emergency profile</small></span>
     </p>
-    {shown.length ? <ul className="ev-phone-rows">
-      {shown.map(([field, label, icon]) => <li key={field}>
-        <span className="ev-tile"><Icon asset={icon}/></span>
-        <span><strong>{label}</strong><small>{describeField(field, data[field])}</small></span>
-      </li>)}
-    </ul> : <p className="ev-phone-empty">{emptyText}</p>}
+    <ul className="ev-phone-rows">
+      <AnimatePresence initial={false} mode="popLayout">
+        {shown.map(([field, label, icon]) => <motion.li key={field} layout={reduce ? false : 'position'}
+          initial={{ opacity: 0, scale: reduce ? 1 : 0.96, y: reduce ? 0 : -8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: reduce ? 1 : 0.96 }} transition={settle}>
+          <span className="ev-tile"><Icon asset={icon}/></span>
+          <span><strong>{label}</strong><small><bdi>{describeField(field, data[field])}</bdi></small></span>
+        </motion.li>)}
+      </AnimatePresence>
+    </ul>
+    {!shown.length && <motion.p className="ev-phone-empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+      transition={{ duration: reduce ? 0 : 0.18, delay: reduce ? 0 : 0.1 }}>{emptyText}</motion.p>}
   </div>;
 }
 
@@ -139,6 +200,9 @@ export function EmergencyVisibility({ user, page, move }) {
   const [view, setView] = useState(page === 'preview' ? 'live' : 'draft');
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState('');
+  const [confirmedKind, setConfirmedKind] = useState(null);
+  const [announce, setAnnounce] = useState('');
+  const touched = useRef(false);
   const [failure, setFailure] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [leaving, setLeaving] = useState(null);
@@ -212,6 +276,7 @@ export function EmergencyVisibility({ user, page, move }) {
     setSlow(false);
     setStalled(false);
     setMessage('');
+    setConfirmedKind(null);
     setFailure('');
     const slowTimer = setTimeout(() => setSlow(true), SLOW_WRITE_MS);
     const stalledTimer = setTimeout(() => setStalled(true), STALLED_WRITE_MS);
@@ -237,7 +302,7 @@ export function EmergencyVisibility({ user, page, move }) {
         setFailure(text);
         return;
       }
-      if (await load({ keepMessage: true })) setMessage(success);
+      if (await load({ keepMessage: true })) { touched.current = false; setAnnounce(''); setConfirmedKind(kind); setMessage(success); }
       else setFailure('Your change was sent, but the result could not be confirmed. Retry to check the current state.');
     } finally {
       inFlight.current = false;
@@ -285,6 +350,31 @@ export function EmergencyVisibility({ user, page, move }) {
     : ['same', 'Draft matches the published version'];
   const blockedDraft = draft.filter(field => !shareable(field));
   const canSave = ready && consent && enabled.length > 0 && blockedDraft.length === 0 && !busy;
+  // Card state is derived from the state read back after a write, never from the click: "ready"
+  // needs a confirmed live read, "off" needs a confirmed stop, and any pending write or error clears both.
+  const settled = state.status === 'ready' && !busy && !failure;
+  const liveReady = settled && publishing && !liveMissing && !stale;
+  const stoppedConfirmed = settled && !publishing && confirmedKind === 'stop' && Boolean(message);
+  const draftCardState = busy ? 'pending' : stoppedConfirmed ? 'off' : liveReady && !unsaved ? 'ready' : 'draft';
+  const liveCardState = busy ? 'pending' : liveReady ? 'ready' : 'draft';
+  // Polite announcement of the field count, only after the owner changed a switch and after a pause.
+  const sharedCount = enabled.length;
+  useEffect(() => {
+    if (!touched.current) return undefined;
+    const timer = setTimeout(() => inFlight.current || setAnnounce(sharedCount
+      ? `${sharedCount} ${sharedCount === 1 ? 'field' : 'fields'} will be shared once you save.` : 'No fields will be shared.'), 600);
+    return () => clearTimeout(timer);
+  }, [sharedCount]);
+  // After a confirmed ready/off result, keep the card visible without moving focus.
+  const settledState = useRef('draft');
+  useEffect(() => {
+    const was = settledState.current;
+    settledState.current = draftCardState;
+    if (was !== 'pending' || !['ready', 'off'].includes(draftCardState) || page === 'preview') return;
+    const node = document.querySelector('.ev-preview-card .ev-phone');
+    const rect = node?.getBoundingClientRect();
+    if (rect && (rect.top < 0 || rect.bottom > window.innerHeight)) node.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+  }, [draftCardState]);
   const nothingToShare = ready && !publishing && FIELDS.every(([field]) => mapped.emergency[field] === undefined && !mapped.issues[field]);
 
   // Warn before the tab is closed or reloaded while a write is pending or changes are unsaved.
@@ -310,6 +400,7 @@ export function EmergencyVisibility({ user, page, move }) {
 
   function toggle(field) {
     if (busy || !shareable(field)) return;
+    touched.current = true;
     setMessage('');
     setDraft(previous => orderedFields(previous.includes(field) ? previous.filter(f => f !== field) : [...previous, field]));
   }
@@ -403,10 +494,12 @@ export function EmergencyVisibility({ user, page, move }) {
     {showingLive
       ? state.liveError ? <p className="ev-phone-empty ev-live-missing" role="alert">Could not load the published version. Retry to check it.</p>
         : !state.live ? <p className="ev-phone-empty ev-live-missing" role="alert">The published profile is not available, so your emergency link may show nothing. Save to publish it again, or stop sharing.</p>
-        : <PhonePreview data={state.live} badgeKind="live" badge="Currently published · what responders see"
-            emptyText="The emergency link is not showing any information."/>
-      : <PhonePreview data={draftData} badgeKind={draftBadge[0]} badge={draftBadge[1]}
-          emptyText="Nothing is turned on yet."/>}
+        : <PhonePreview key="live" data={state.live} badgeKind="live" badge="Currently published · what responders see"
+            emptyText="The emergency link is not showing any information." state={liveCardState} publishing stale={stale}/>
+      : <PhonePreview key="draft" data={draftData} badgeKind={draftBadge[0]} badge={draftBadge[1]}
+          emptyText="Nothing is turned on yet." state={draftCardState} publishing={publishing} stale={stale && !unsaved} liveMissing={liveMissing}/>}
+
+    {page !== 'preview' && <p className="ev-sr" role="status" aria-live="polite" aria-atomic="true">{announce}</p>}
   </div>;
 
   let body;
@@ -480,8 +573,10 @@ export function EmergencyVisibility({ user, page, move }) {
             without signing in. Stop sharing turns it off immediately.</p>
         </div>
         <div className="ev-actions ev-main-actions">
-          <button type="button" className="ev-primary" disabled={!canSave} aria-describedby={ids + 'savehint'}
-            onClick={save}>{busy === 'save' ? 'Saving…' : 'Save Changes'}</button>
+          <button type="button" className={'ev-primary ev-save' + (busy === 'save' ? ' is-busy' : '')} disabled={!canSave}
+            aria-describedby={ids + 'savehint'} onClick={save}>
+            {busy === 'save' && <span className="ev-spinner" aria-hidden="true"/>}
+            {busy === 'save' ? 'Saving…' : 'Save Changes'}</button>
           <button type="button" className="ev-secondary" onClick={() => go(14)}>
             <Icon asset="home-mobile-LucideEye"/>Preview Emergency Profile</button>
         </div>
@@ -493,7 +588,7 @@ export function EmergencyVisibility({ user, page, move }) {
     </div></>;
   }
 
-  return <main className="dashboard patient-pages ev-page">
+  return <MotionConfig reducedMotion="user"><main className="dashboard patient-pages ev-page">
     <DashboardNav active="NFC & Emergency" move={go}/>
     <div className="ev-content">
       <div className="ev-topnav">
@@ -524,5 +619,5 @@ export function EmergencyVisibility({ user, page, move }) {
           : 'Your visibility changes are not saved. Nothing changes on your emergency link until you save.'}</p>
       </ConfirmDialog>
     </div>
-  </main>;
+  </main></MotionConfig>;
 }

@@ -134,7 +134,8 @@ test('publish, draft vs live preview, field removal and stop sharing', async ({ 
 
   // Draft vs live: an unsaved change is labelled as a draft; the published view is unchanged.
   const preview = page.locator('.ev-preview-card');
-  await expect(preview).toContainText('Draft matches the published version');
+  await expect(preview).toContainText('Ready to share');
+  await expect(preview).not.toContainText('Draft matches the published version');
   await sw(page, 'Current medications').click();
   await sw(page, 'Blood type').click();
   await expect(preview).toContainText('Unsaved changes · draft, not published');
@@ -321,7 +322,7 @@ test('a changed Medical Profile marks the published profile out of date until sa
   await saveButton(page).click();
   await expect(status(page)).toContainText('Saved.');
   await expect(page.locator('.ev-stale')).toHaveCount(0);
-  await expect(page.locator('.ev-preview-card')).toContainText('Draft matches the published version');
+  await expect(page.locator('.ev-preview-card')).toContainText('Ready to share');
   expect((await publicKeys(request, await sharingToken(request, owner.uid))).body).toContain('A+');
 });
 
