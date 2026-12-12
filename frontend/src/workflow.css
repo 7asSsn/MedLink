@@ -503,3 +503,8 @@
 .workflow-form .condition-list button[aria-pressed="true"] { background: #0a62c6; color: #fff; }
 .workflow-form .condition-list button[aria-pressed="true"]::before { content: '✓' / ''; margin-inline-end: 6px; font-size: 13px; }
 .workflow-form .condition-list button[aria-pressed="true"]:hover { background: #0a55ad; }
+
+/* Motion pass: My Reports */
+.reports-folder-row { position: relative; display: flex; align-items: center; min-height: 34px; }
+.reports-folder-glyph { width: 40px; height: 35px; }
+.report-save-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }

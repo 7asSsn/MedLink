@@ -82,9 +82,12 @@ test('landing and login CTAs keep a white label on hover and press', async ({ pa
 test('Home search shows exactly one keyboard focus indicator on the pill', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, request);
-  await page.keyboard.press('Control+k');
   const search = page.getByRole('searchbox');
-  await expect(search).toBeFocused();
+  // The shortcut listener attaches after the first render: retry until it takes effect.
+  await expect(async () => {
+    await page.keyboard.press('Control+k');
+    await expect(search).toBeFocused({ timeout: 500 });
+  }).toPass({ timeout: 10000 });
   const state = await page.evaluate(() => {
     const input = document.querySelector('.dashboard-search input');
     const pill = document.querySelector('.dashboard-search');
@@ -103,7 +106,10 @@ test('Home search shows exactly one keyboard focus indicator on the pill', async
 const screens = [
   ['Home', null], ['AI Assessment', 'Clinical Information'], ['Medical Profile', null], ['NFC & Emergency', null], ['Settings', null],
 ];
-const sidebar = page => page.evaluate(() => {
+const sidebar = async page => {
+  // Measure only once every sidebar icon has loaded: an unloaded <img> reports a different size.
+  await page.waitForFunction(() => { const imgs = [...document.querySelectorAll('nav.dashboard-nav-desktop img')]; return imgs.length === 5 && imgs.every(i => i.complete && i.naturalWidth > 0); });
+  return page.evaluate(() => {
   const nav = document.querySelector('nav.dashboard-nav-desktop');
   const rect = el => { const r = el.getBoundingClientRect(); return [r.x, r.width, r.height].map(n => Math.round(n * 10) / 10); };
   const items = [...nav.querySelectorAll(':scope > a, :scope > button')];
@@ -128,6 +134,7 @@ const sidebar = page => page.evaluate(() => {
     base: getComputedStyle(document.querySelector('.dashboard-nav')).backgroundColor,
   };
 });
+};
 
 test('all five screens share one sidebar: same icons, sizes, active indicator and waves', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

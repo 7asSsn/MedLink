@@ -11,6 +11,8 @@ import HoldButton from './ui/hold-button';
 import { z } from 'zod';
 import { readReport, reportSizeLimit } from './report';
 import { ReportPreview } from './report-preview';
+import { CallChip } from './ui/motion/reports-effects';
+import { useOnceWhenEnabled } from './ui/motion/use-motion';
 import './assessment.css';
 import { pagesPreview, watchAccount } from './auth';
 import { loadReport, saveProfile, uploadReport } from './patient-data';
@@ -222,6 +224,7 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
         event.preventDefault();
         event.currentTarget.focus({ preventScroll: true });
         event.currentTarget.setPointerCapture(event.pointerId);
+        event.currentTarget.dataset.dragging = 'true';
         drag.current = { pointerId: event.pointerId, x: event.clientX, value: Number(value), step: 0 };
       }}
       onPointerMove={event => {
@@ -229,12 +232,13 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
         if (!active || active.pointerId !== event.pointerId) return;
         const step = Math.trunc((event.clientX - active.x) / 10);
         if (step === active.step) return;
+        event.currentTarget.dataset.dir = step > active.step ? '1' : '-1';
         active.step = step;
         onChange(String(clamp(active.value + step)));
       }}
-      onPointerUp={event => { pointerFocus.current = false; if (drag.current?.pointerId === event.pointerId) drag.current = null; }}
-      onPointerCancel={() => { pointerFocus.current = false; drag.current = null; }}
-      onLostPointerCapture={() => { drag.current = null; }}>
+      onPointerUp={event => { pointerFocus.current = false; delete event.currentTarget.dataset.dragging; if (drag.current?.pointerId === event.pointerId) drag.current = null; }}
+      onPointerCancel={event => { pointerFocus.current = false; delete event.currentTarget.dataset.dragging; drag.current = null; }}
+      onLostPointerCapture={event => { delete event.currentTarget.dataset.dragging; drag.current = null; }}>
       <Icon name="imgLucideGripHorizontal"/>
     </button>
     {!tipOpen && <span className="assessment-sr-only" id={`${tipId}-hint`}>{tipText}</span>}
@@ -298,6 +302,7 @@ function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
   const [page, setPage] = useState(1);
   const [saving, setSaving] = useState(false);
   const [stored, setStored] = useState(saved);
+  const [saveState, setSaveState] = useState(saved ? 'success' : 'idle');
   const [saveMessage, setSaveMessage] = useState('');
   const heading = useRef(null);
   const canSave = !pagesPreview && user?.emailVerified && /\.(pdf|jpe?g|png)$/i.test(file.name);
@@ -319,12 +324,15 @@ function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
   async function saveOriginal() {
     if (!canSave || stored || saving) return;
     setSaving(true);
+    setSaveState('pending');
     setSaveMessage('Saving to My Reports…');
     try {
       await uploadReport(user.uid, file, report.key);
       setStored(true);
+      setSaveState('success'); // only after the upload promise resolved
       setSaveMessage('Saved to My Reports.');
     } catch (error) {
+      setSaveState('failed');
       setSaveMessage(error.code ? 'Could not save the report. Try again.' : error.message);
     } finally {
       setSaving(false);
@@ -363,7 +371,8 @@ function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
           <div className="report-preview"><ReportPreview file={file} candidates={candidates} fields={fields} selectedPage={page} onPage={setPage}/></div>
           {stored ? <p>This report is in your private library. <a href={appPath('/account?view=reports')}>Open My Reports</a></p>
             : canSave ? <><p>Save a private copy only if you want to keep this file. You can delete it from My Reports.</p>
-              <button type="button" disabled={saving} onClick={saveOriginal}>Save to My Reports</button></>
+              <span className="report-save-row"><button type="button" disabled={saving} onClick={saveOriginal}>Save to My Reports</button>
+                <CallChip state={saveState} pending="Saving…" success="Saved" failure="Not saved"/></span></>
             : <p>{pagesPreview ? 'This preview reads the report in your browser. Saving to My Reports is unavailable here.'
               : /\.csv$/i.test(file.name) ? 'CSV imports measurements for this assessment.'
               : 'Sign in and verify your email to save a private copy in My Reports.'}</p>}
@@ -408,6 +417,8 @@ export function Assessment() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [user, setUser] = useState(undefined);
+  const sweepManual = useOnceWhenEnabled(true); // Enter manually is the selected mode: one sweep when the page opens
+  const sweepReview = useOnceWhenEnabled(!busy); // Review values: one sweep each time it becomes enabled
   const openingSavedReport = useRef(Boolean(reportId));
   const missingMeasurements = preview ? fields.filter(([key]) => preview[key] === undefined) : [];
   const modelRangeIssues = preview ? fields.filter(([key]) => preview[key] !== undefined
@@ -551,7 +562,7 @@ export function Assessment() {
       <p>Enter clinical values manually or import them from a medical report.</p>
       <p className="assessment-note">Research demo · Use sample or synthetic records. The output describes a pattern learned from historical data.</p>
       <div className="assessment-sources">
-        <BackgroundBox className="assessment-card manual"><h2><span><Icon name="imgLucidePencil"/></span>Enter Manually</h2><p>Enter values from your clinical records.</p></BackgroundBox>
+        <BackgroundBox className={`assessment-card manual${sweepManual ? ' motion-sweep-card' : ''}`}><h2><span><Icon name="imgLucidePencil"/></span>Enter Manually</h2><p>Enter values from your clinical records.</p></BackgroundBox>
         <BackgroundBox className="assessment-card">
           <h2><span><Icon name="imgLucideFileText"/></span>Use Medical Report (OCR)</h2>
           <p>Read a file in your browser. Saving a private copy to My Reports is optional.</p>
@@ -572,7 +583,7 @@ export function Assessment() {
           </BackgroundBox>
         </div>
         <div className="workflow-actions">
-          <button className="assessment-primary" disabled={busy}>Review values <svg className="cta-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg></button>
+          <button className={`assessment-primary${sweepReview ? ' motion-sweep-btn' : ''}`} disabled={busy}>Review values <svg className="cta-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg></button>
           <HoldButton disabled={busy} className="assessment-sample-hold"
           backgroundColor="#e3edfb" fillColor="#1262e5" textColor="#0055b8" fillTextColor="#ffffff"
             size="md" radius={999} holdTime={900} resetAfter={1400}

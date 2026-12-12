@@ -255,3 +255,27 @@ body:has(.landing) { margin: 0; }
   .landing-feature-grid { grid-template-columns: 1fr; }
   .landing-feature-grid article { min-height: 0; }
 }
+
+/* Motion pass additions */
+.landing-hero-art { position: relative; display: grid; place-items: center; width: 233px; height: 157px; }
+.landing-hero-art .landing-nfc-art { position: relative; z-index: 1; }
+.landing-spark { display: inline-flex; }
+.landing-demo-ring { margin-top: 36px; }
+.landing-demo-card { display: grid; gap: 4px; padding: 20px 22px; border: 1px solid #cfe1f6; border-radius: 18px; background: white; box-shadow: 0 8px 20px #23568922; }
+.landing-demo-card small { color: var(--medlink-text); font-size: 14px; }
+.landing-demo-card strong { font-size: 19px; color: var(--medlink-heading); }
+.landing-ready .motion-swarm { z-index: -1; }
+.motion-carousel-controls { display: none; }
+.landing-features .motion-carousel-track { display: grid; }
+.motion-ring .motion-carousel-controls { display: flex; }
+@media (max-width: 720px) {
+  .landing-hero-art { justify-self: center; }
+  .landing-features .motion-carousel-controls { display: flex; }
+  .landing-features .motion-carousel-track.landing-feature-grid { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; scrollbar-width: none; }
+  .landing-features .motion-carousel-track.landing-feature-grid > * { flex: 0 0 86%; scroll-snap-align: start; }
+}
+.landing-hero { overflow-x: clip; }
+@media (max-width: 720px) { .landing-hero .motion-ferro { inset: -60px -40px; } }
+.landing-features .motion-carousel { min-width: 0; max-width: 100%; }
+.landing-features .motion-carousel-track { min-width: 0; max-width: 100%; }
+.landing-features { grid-template-columns: minmax(0, 1fr); } .landing-features > .landing-wrap { min-width: 0; }

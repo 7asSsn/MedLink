@@ -3,7 +3,13 @@ import { animate, motion, useReducedMotion } from 'motion/react';
 import { appPath } from './paths';
 import { pagesPreview } from './auth';
 import { readProfile } from './patient-data';
+import { readEmergencyProfile } from './emergency-data';
+import { mapProfileToEmergency, sameValue } from './emergency-mapping';
 import { Avatar, EditPhotoButton, usePhotoEditor } from './profile-photo';
+import { AnimatedContent } from './ui/motion/animated-content';
+import { DitherVeil, GradientAscii } from './ui/motion/canvas-effects';
+import { FolderGlyph } from './ui/motion/reports-effects';
+import { AnatomyTurntable, SloshGauge } from './ui/motion/misc-effects';
 import './dashboard.css';
 
 const navItems = [
@@ -120,17 +126,26 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
   const [status, setStatus] = useState('');
   const [removing, setRemoving] = useState(false);
   const search = useRef(null);
-  // Private sharing state only (not a public read): never claims a card is linked or the link works.
+  // Read-only reuse of the NFC / Manage Visibility rules for "ready": consent and a token are not enough. The live public copy must be
+  // readable and the published values must still match the Medical Profile (not stale). Anything less shows plain "Sharing on".
   const [link, setLink] = useState(pagesPreview ? 'preview' : 'checking');
   useEffect(() => {
     if (pagesPreview) return undefined;
     let active = true;
-    readProfile(uid).then(data => { if (active) setLink(data?.sharing?.consent && data.sharing.token ? 'on' : 'off'); })
-      .catch(() => { if (active) setLink('unknown'); });
+    (async () => {
+      const data = await readProfile(uid);
+      const sharing = data?.sharing;
+      if (!sharing?.consent || !sharing.token) return 'off';
+      let live = false;
+      try { live = Boolean((await readEmergencyProfile(sharing.token))?.profile); } catch { live = false; }
+      const mapped = mapProfileToEmergency(data?.values).emergency;
+      const stale = (sharing.enabledFields ?? []).some(field => !sameValue(mapped[field], data.emergency?.[field]));
+      return live && !stale ? 'ready' : 'on';
+    })().then(next => { if (active) setLink(next); }).catch(() => { if (active) setLink('unknown'); });
     return () => { active = false; };
   }, [uid]);
   const reduceMotion = useReducedMotion();
-  const linkText = { on: 'Ready to share', off: 'Sharing off', checking: 'Checking sharing…',
+  const linkText = { ready: 'Ready to share', on: 'Sharing on', off: 'Sharing off', checking: 'Checking sharing…',
     unknown: 'Sharing status unavailable', preview: 'Preview only' }[link];
   const normalized = query.trim().toLowerCase();
   const matches = shortcuts.filter(([label]) => label.toLowerCase().includes(normalized));
@@ -191,7 +206,10 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
       <div className="dashboard-hero">
         <section className="dashboard-assessment" aria-labelledby="home-assessment">
           <Art name="BackgroundWave" className="assessment-wave"/>
-          <Art name="AnatomyIllustration" extension="png" className="assessment-figure"/>
+          <div className="assessment-figure" aria-hidden="true">
+            <GradientAscii/>
+            <DitherVeil><AnatomyTurntable src={src('AnatomyIllustration') + '.png'}/></DitherVeil>
+          </div>
           <div className="assessment-hero-copy">
             <h2 id="home-assessment"><Art name="Heart" mobileName="LucideHeartPulse"/>Latest assessment</h2>
             <p className="assessment-badge">{latest ? 'Research result saved' : 'Not assessed yet'}</p>
@@ -199,7 +217,7 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
             <p>{latest ? (latest.disease_pattern ? 'Research result: disease-present pattern' : 'Research result: disease-absent pattern') : 'Add the clinical values needed for assessment.'}</p>
             {latest && <p>Informational assessment only. This is not a diagnosis.</p>}
             <div className="assessment-hero-actions">
-              <a className="dashboard-cta" href={appPath('/assessment')}>Continue assessment <Chevron/></a>
+              <a className="dashboard-cta motion-pass" href={appPath('/assessment')}>Continue assessment <Chevron/></a>
               {latest && <button className="dashboard-cta dashboard-cta-quiet" disabled={removing} type="button" onClick={removeAssessment}>Remove saved assessment</button>}
             </div>
           </div>
@@ -210,20 +228,20 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
       <section className="dashboard-quick">
         <h2><span className="desktop">Quick Access</span><span className="mobile">Quick access</span></h2>
         <div className="dashboard-shortcuts">
-          {cards.map(([label, value, target]) => {
+          {cards.map(([label, value, target], index) => {
             const icons = shortcutIcons[label];
-            return <button key={label} type="button" className={target === 2 ? 'blood-card' : ''} onClick={() => move(target)}>
+            return <AnimatedContent as="button" delay={index * 60} key={label} type="button" className={target === 2 ? 'blood-card' : ''} onClick={() => move(target)}>
               {icons && <Art name={icons[0]} mobileName={icons[1]}/>}
               <span>{label}{value !== '' && <strong data-text={String(value).length > 4 || undefined}>{value}</strong>}</span>
               <Art className="shortcut-arrow" name={target === 2 ? 'ChevronRight1' : 'ChevronRight'} mobileName="LucideChevronRight"/>
-            </button>;
+            </AnimatedContent>;
           })}
           {!cards.length && <p>No matching sections.</p>}
-          {!normalized && <button className="dashboard-completion" type="button" onClick={() => move(12)}>
-            <Art name="Layers"/><span>Profile Completion <span>{completeness}%</span><progress max={100} value={completeness} aria-label="Profile completion"/><strong>Review medical profile</strong></span><Art name="ChevronRight2"/>
-          </button>}
+          {!normalized && <AnimatedContent as="button" delay={cards.length * 60} className="dashboard-completion" type="button" onClick={() => move(12)}>
+            <Art name="Layers"/><span>Profile Completion <SloshGauge value={completeness} label="Profile completion"/><strong>Review medical profile</strong></span><Art name="ChevronRight2"/>
+          </AnimatedContent>}
         </div>
-        {!normalized && <div className="dashboard-utility"><button type="button" onClick={() => move(10)}>Medical Reports</button></div>}
+        {!normalized && <div className="dashboard-utility"><button type="button" className="dashboard-folder" onClick={() => move(10)}><FolderGlyph/>Medical Reports</button></div>}
       </section>
       <section className="dashboard-emergency" aria-labelledby="home-emergency">
         <span className="emergency-shield" aria-hidden="true">
@@ -231,7 +249,7 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
         </span>
         <div className="emergency-copy">
           <h2 id="home-emergency">Emergency Sharing</h2>
-          {/* "Ready to share" only when the private profile confirms consent and an active link; every other state keeps its own plain wording. */}
+          {/* "Ready to share" only when consent, a token, a readable live published copy and up-to-date values are all confirmed (effect above). */}
           <p className="emergency-connection" data-state={link}>
             <motion.span key={link} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>{linkText}</motion.span></p>
           <p>Review what your NFC tag opens.</p>

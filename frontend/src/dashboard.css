@@ -116,7 +116,7 @@
 .emergency-connection { font-weight: 600; }
 .dashboard-emergency .emergency-patient { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--medlink-heading); font-size: 13px; font-weight: 600; }
 .emergency-patient small { padding: 1px 8px; border-radius: 999px; background: #e1edfb; color: #163d67; font-size: 12px; font-weight: 600; }
-.emergency-connection[data-state="on"] { color: #0a5c2f; }
+.emergency-connection[data-state="ready"] { color: #0a5c2f; }
 .emergency-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .emergency-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1px solid #b7d3f2; background: white; color: #0b4ea6; font-size: 14px; font-weight: 600; }
 .emergency-actions button:last-child { border-color: transparent; background: #0a63df; color: #fff; }
@@ -143,6 +143,8 @@
 .dashboard-notifications p { position: absolute; right: 0; width: max-content; z-index: 3; margin: 8px 0 0; padding: 12px; border-radius: 12px; background: white; box-shadow: 0 8px 18px #23568933; }
 .dashboard-search input { height: auto; padding: 0; border: 0; }
 .dashboard-shortcuts .dashboard-completion span { width: 100%; }
+.dashboard-shortcuts .dashboard-completion .motion-slosh { margin-top: 9px; width: 100%; }
+.dashboard-folder { display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px 6px 12px; border: 1px solid #cfe1f6; border-radius: 16px; background: #f6faff; }
 .dashboard-completion progress { display: block; margin-top: 9px; width: 100%; height: 13px; appearance: none; border: none; border-radius: 9px; overflow: hidden; color: #00335d; background: #c9ddf4; }
 .dashboard-completion progress::-webkit-progress-bar { background: #c9ddf4; }
 .dashboard-completion progress::-webkit-progress-value { background: #00335d; border-radius: 9px; }
@@ -208,7 +210,7 @@
   .emergency-shield, .dashboard-emergency .emergency-patient { display: none; }
   .dashboard-emergency h2 { font-size: 20px; font-weight: 600; }
   .dashboard-emergency p { margin-top: 4px; }
-  .emergency-connection[data-state="on"] { color: #0a5c2f; }
+  .emergency-connection[data-state="ready"] { color: #0a5c2f; }
   .emergency-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; margin-top: 12px; }
   .emergency-actions :is(button, button:last-child) { display: flex; justify-content: center; align-items: center; gap: 8px; height: 46px; background: #e4f0ff; color: #0065df; font-size: 14px; border: none; font-weight: 600; }
   .emergency-actions picture { display: block; }
@@ -222,3 +224,5 @@
   .dashboard-shortcuts strong { font-size: 14px; font-weight: 400; margin-top: 1px; color: var(--medlink-text); }
   .dashboard-shortcuts .shortcut-arrow { position: static; }
 }
+.dashboard-shortcuts .dashboard-completion .motion-slosh-text { display: inline; margin: 0; font-size: 14px; font-weight: 700; color: var(--medlink-heading); }
+.dashboard-shortcuts .dashboard-completion .motion-slosh-bar, .dashboard-shortcuts .dashboard-completion .motion-slosh-fill { width: auto; }
