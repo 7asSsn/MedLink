@@ -52,3 +52,10 @@ EGM bootstrap, brainstorm, draft, review, resolve, lite and drift-report are ava
 1. **Definition of done** (owner): stored in AGENTS.md. A feature is complete only when it is correct, logically complete, polished, accessible, responsive, secure, appropriate for healthcare and independently reviewed.
 2. **Custom conditions without a contract change:** the private profile stores `conditionsAnswer` and custom entries. They map to the existing emergency schema `{name:'Other', detail}` (1–60 characters, at most 7 conditions in total). No rules or schema change. They are published only through Manage Visibility.
 3. **Medication catalog sources:** the two community Egyptian datasets are rejected (their provenance is unproven, and one has machine-transliterated Arabic names). The EDA site is not scraped. RxNorm Current Prescribable Content is the proposed base for generic names, with an international-name synonym layer. Pending owner decisions D1 and D2 in [MEDICATION-CATALOG](../03-Architecture/MEDICATION-CATALOG.md).
+
+## Medication catalog decisions · 2026-12-12
+
+1. **D2 approved and implemented:** RxNorm Current Prescribable Content (2026-12-07, MD5 verified), with the NLM acknowledgement shown in the app.
+2. **INN and Arabic names come from Wikidata (CC0):** P2275 WHO INN values matched by RxNorm CUI. Arabic Wikidata labels that are not WHO INN are shown as "Arabic name unverified". Aliases are excluded because they include brand names.
+3. **D1 deferred:** no Egyptian brand names until a source with documented EDA permission exists. Community datasets and scraping remain rejected. The help text tells patients to type brand names as written.
+4. **Search safety:** typo tolerance requires the same first letter and is limited to 1 edit for 4–8 characters and 2 from 9; fuzzy matches are labelled; nothing is auto-selected.

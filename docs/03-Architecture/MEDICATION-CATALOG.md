@@ -1,6 +1,6 @@
 # Medication catalog: source research and plan (2026-12-11)
 
-**Status: research complete; implementation waits for owner decisions D1–D2 below.** No dataset has been downloaded or added to the repository.
+**Status (2026-12-12): D2 approved and implemented; D1 deferred.** The catalog covers generic (active ingredient) names from RxNorm plus WHO INN and Arabic names from Wikidata. Egyptian brand names are not included because no source with documented permission is available.
 
 ## Goal
 
@@ -33,3 +33,17 @@ Let patients record the medicines they already take accurately: brand or generic
 - **D2:** Approve downloading `RxNorm_full_prescribe_12072026.zip` from nlm.nih.gov (its size is not published; the download will be checked against the MD5 listed on the NLM page) and committing the derived JSON index, size-capped, with NLM attribution.
 
 Sources: [RxNorm files](https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html), [RxNorm terms of service](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html), [EDA formulary PDFs](https://www.edaegypt.gov.eg/), [free757/egyptian-drug-database](https://github.com/free757/egyptian-drug-database), [abduallahJamal/eg-drugs](https://github.com/abduallahJamal/eg-drugs), [mahmagha/eda-viewer](https://github.com/mahmagha/eda-viewer), [WHO ATC/DDD](https://www.who.int/tools/atc-ddd-toolkit/methodology).
+
+## Implementation (2026-12-12, `feat/medication-catalog`)
+
+- **Source file:** `RxNorm_full_prescribe_12072026.zip`, 75,153,777 bytes, downloaded from download.nlm.nih.gov. The MD5 `39d54c59bc981c02b063b8f053d0bcc4` matched the value on the NLM page. The raw files are kept outside Git (`.data/`, excluded).
+- **Build:** `node tools/catalog/build-medication-index.mjs --fetch-wikidata`, then `--rrf <dir> --zip <zip>`. Passing `--zip` makes the build verify the MD5. Output is deterministic; a rebuild was byte-identical.
+- **Index:** `frontend/public/catalog/medications.v1.json`, 1.42 MB raw and about 300 KB gzip, lazy-loaded on first focus of a medication field. It is not part of the JS bundle.
+  - 5,904 ingredients and 12,140 clinical drugs (strength and dose form kept as separate structured fields). RxNorm sources only (SAB=RXNORM), with suppressed and branded concepts excluded.
+  - 894 WHO INN English mappings from Wikidata P2275, of which 71 differ from the US name (for example paracetamol/acetaminophen, salbutamol/albuterol, glibenclamide/glyburide). Epinephrine/adrenaline is **not** mapped because Wikidata has no P2275 for it.
+  - Arabic: 23 official WHO INN Arabic names (P2275). 1,651 further Arabic names are Wikidata labels and are shown to the patient as "Arabic name unverified". Arabic aliases are excluded because they mix in brand names.
+- **Search:** `frontend/src/medication-search.js` runs entirely on the device: Arabic normalisation, prefix then token-prefix matching, then bounded typo tolerance limited to the same first letter. Nothing is auto-selected, "use as typed" is always offered, and dose and schedule are never prefilled.
+- **Privacy:** the private profile stores `rxcui`, `catalogSource` and `catalogKind`. `emergency-mapping.js` publishes only `name`, `dose` and `schedule`.
+- **Attribution:** the NLM acknowledgement and Wikidata CC0 credit are shown in the app's medication field note, read from the index metadata.
+- **Not covered:** Egyptian brand names (D1), OCR medication extraction (OCR reads lab values only; backlog BL-02), and adrenaline/epinephrine and other INN pairs missing from Wikidata.
+- **Updates:** RxNorm publishes monthly. To update, re-download, verify the MD5, rebuild and review the diff.

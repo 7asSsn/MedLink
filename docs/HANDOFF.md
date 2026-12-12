@@ -1,6 +1,6 @@
 # Next session
 
-**Current phase · 2026-12-11:** Product-quality initiative (`feat/product-quality`, from `main` `d5b2aee`; Phase 4 merged as PR #7). Onboarding Blood Type & Conditions rebuilt, a full walkthrough audit done ([findings](09-Testing/PRODUCT-AUDIT-2026-12-11.md)) and P1/P2 fixes made; Sub-Brain 04 re-review APPROVED. Next: the owner reviews the PR (no merge without approval) and decides the medication catalog sources ([D1/D2](03-Architecture/MEDICATION-CATALOG.md)) and the backlog approvals ([BACKLOG](10-Decisions/BACKLOG.md)). Physical NFC is still pending hardware. Phase 5 needs owner approval. PR #4 stays open until the Codex usage limit resets (after 2026-12-12 22:50).
+**Current phase · 2026-12-12:** Medication catalog and autocomplete (`feat/medication-catalog`, from `main` `e3c90eb`; product quality merged as PR #8). Generic names come from RxNorm (2026-12-07, MD5 verified), with WHO INN and Arabic names from Wikidata (CC0). The search runs on the device, never auto-selects and never prefills dose or schedule. Sub-Brain 04 re-review: APPROVED. Next: the owner reviews the PR (no merge without approval). Egyptian brand names are deferred (D1) until a source with documented permission exists. Physical NFC is still pending hardware. Phase 5 needs approval. PR #4 stays open until the Codex limit resets (after 2026-12-12 22:50).
 
 Review [current status](STATUS.md), the [drift report](2026-12-07_DRIFT_REPORT.md) and the [roadmap](../PLANS.md). The active implementation is in `frontend/`.
 
@@ -91,3 +91,6 @@ Next: owner review and approval to commit and push, then a stacked PR into `feat
 
 
 **2026-12-11 · Product quality:** Definition of done and product principles were added to AGENTS.md. Blood type now shows all 8 types plus "I don't know", with "Not recorded" kept separate from "Unknown". Conditions take Yes, No known or Not sure, multi-select and multiple custom "Other" entries, mapped to the existing contract `{name:'Other', detail}` and published only through Manage Visibility. Counts now show None known vs Not recorded, forgot-password is visible on mobile, Log out is labelled, and field limits match the contract. Tests: 93 passed, 4 skipped, 0 failed; both builds pass. Medication catalog: research only; no dataset was added.
+
+
+**2026-12-12 · Medication catalog:** 5,904 ingredients and 12,140 clinical drugs; 894 INN mappings (71 differ from the US name); 23 WHO INN Arabic names and 1,651 Wikidata Arabic labels shown as unverified. Index 1.42 MB, lazy-loaded, not in the JS bundle. Tests: 119 passed, 4 skipped, 0 failed; both builds pass. Details: [MEDICATION-CATALOG](03-Architecture/MEDICATION-CATALOG.md).
