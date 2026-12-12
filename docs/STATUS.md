@@ -174,3 +174,13 @@ Owner approved Phase 4 today. Implemented on `feat/p4-nfc-management` from `main
 - **Tests:** 128 passed, 4 skipped, 0 failed.
 - **Review:** Sub-Brain 04 (Opus) returned CHANGES REQUIRED (1 Medium: the card claimed the published version was live when it couldn't be read), then APPROVED.
 - **Demo videos:** recorded from the synthetic demo tab only (CDP screencast frames assembled with AVFoundation; no downloads). Kept locally in `.data/demo-videos/`, not committed.
+
+## Desktop sidebar polish · 2026-12-12
+
+- **Cause of the colour shift:** the sidebar stretched to the page height and its gradient spanned that height, with static translucent waves pinned to its bottom. Page length or scroll therefore moved the waves and changed the colour behind them.
+- **Sidebar:** now sticky at the viewport height (100dvh), with an opaque base reaching the bottom edge.
+- **Waves:** two seamless inline-SVG loops (31 s and 22 s, opposite directions) behind the nav; they stop under reduced motion.
+- **Active indicator:** glides between items. It re-measures on resize, has a CSS fallback and a forced-colors outline.
+- **Hover lift removed** on desktop nav items and Manage Visibility buttons, so they no longer shift by 1 px.
+- **Tests:** 133 passed, 4 skipped, 0 failed. Review: CHANGES REQUIRED (Medium: no active indicator after a mobile-to-desktop resize), then APPROVED.
+- **Clips:** before and after videos at 1440×900 and 1280×680, kept locally in `.data/demo-videos/`.
