@@ -143,9 +143,10 @@ export function AnatomyTurntable({ src, frames, children }) {
     move(wrap(Math.round(posRef.current)));
   };
   const onKeyDown = e => {
-    if (!wanted) setWanted(true);
     const step = { ArrowLeft: 1, ArrowRight: -1 }[e.key];
     if (step === undefined && e.key !== 'Home') return;
+    if (!wanted) setWanted(true);
+    if (!ready) { e.preventDefault(); return; } // frames still loading: the still stays and nothing is announced as rotated
     e.preventDefault(); stopSpin();
     move(e.key === 'Home' ? 0 : wrap(Math.round(posRef.current) + step));
   };

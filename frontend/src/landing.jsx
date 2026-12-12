@@ -237,7 +237,7 @@ function Landing() {
         <div className="landing-footer-bottom">
           <div className="landing-social" aria-hidden="true"><Art name="IcBaselineFacebook"/><Art name="MdiLinkedin"/><Art name="MdiYoutube"/></div>
           <p>{translate('MedLink 2026 © All Rights Reserved')}</p>
-          <p className="landing-credit">3D anatomy adapted from <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" rel="noopener noreferrer">BodyParts3D</a> © DBCLS, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a></p>
+          <p className="landing-credit">3D anatomy adapted from <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" rel="noopener noreferrer">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC Attribution 4.0 International</a></p>
         </div>
       </div>
     </footer>
