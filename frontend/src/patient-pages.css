@@ -63,9 +63,10 @@
 .settings-fields h2, .settings-other h2 { font-size: 28px; font-weight: 600; letter-spacing: 0; }
 .settings-content p { margin: 5px 0 0; color: var(--medlink-text); font-size: 15px; }
 .settings-account { display: flex; align-items: center; gap: 20px; padding: 18px 22px; border-radius: 16px; background: #edf4fc; }
-.settings-initials { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: #dceafa; color: #1461c4; font-size: 28px; font-weight: 600; }
+.settings-initials { position: relative; overflow: hidden; flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: #dceafa; color: #1461c4; font-size: 28px; font-weight: 600; }
 .settings-account > img { display: none; }
 .settings-account strong { font-size: 19px; }
+.settings-photo-button { margin-left: auto; }
 .settings-inputs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
 .settings-profile-button, .settings-controls button, .settings-other button { justify-self: start; min-height: 44px; padding: 9px 16px; border-radius: 12px; background: #f1f6fd; font-weight: 600; text-align: left; }
 .settings-controls { display: flex; justify-content: flex-end; gap: 16px; }
@@ -90,7 +91,7 @@
   .patient-mobile-bar span img { width: 20px; }
   .patient-mobile-bar button { border-radius: 30px; background: #e4f0ff; color: #0966e6; padding: 10px; min-height: 46px; }
   .profile-toolbar, .profile-hero-icon, .profile-progress p, .profile-section-text small.desktop, .profile-section-text > span,
-  .profile-visibility > span, .settings-toolbar, .settings-hero, .settings-fields header, .settings-initials, .settings-tabs p { display: none; }
+  .profile-visibility > span, .settings-toolbar, .settings-hero, .settings-fields header, .settings-tabs p { display: none; }
   .profile-hero { display: block; min-height: 0; margin: 16px 0 16px; padding: 0; border-radius: 0; background: transparent; color: var(--medlink-heading); }
   .profile-hero h1, .settings-page .settings-mobile-title { text-align: left; font-size: 29px; font-weight: 600; line-height: 1.3; }
   .profile-hero p, .settings-page .settings-mobile-description { color: var(--medlink-text); font-size: 14px; line-height: 1.4; }
@@ -124,7 +125,8 @@
   .settings-fields, .settings-other { padding: 16px; border: 1px solid #dbe8f9; border-radius: 16px; background: white; gap: 12px; }
   .settings-other { display: grid; }
   .settings-account { padding: 0; background: transparent; gap: 10px; }
-  .settings-account > img { display: block; width: 20px; }
+  .settings-account > img { display: none; }
+  .settings-initials { width: 48px; height: 48px; font-size: 18px; }
   .settings-account strong { font-size: 15px; }
   .settings-account p.mobile { display: block; margin-top: 1px; }
   .settings-account strong.mobile { display: block; font-weight: 600; }

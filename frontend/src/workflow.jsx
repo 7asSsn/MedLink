@@ -8,6 +8,7 @@ import { MedicalReports } from './medical-reports';
 import { clearPreviewProfile } from './preview-profile';
 import { Dashboard, DashboardNav } from './dashboard';
 import { AccountSettings, ProfileOverview } from './patient-pages';
+import { clearPhotoCache } from './profile-photo';
 import { ContactPhone, contactPhoneDisplay, normalizeContactPhone } from './contact-phone';
 import { SelectionMenu } from './selection-menu';
 import { EmergencyVisibility } from './emergency-visibility';
@@ -21,6 +22,7 @@ const relationships = ['Parent', 'Spouse', 'Sibling', 'Child', 'Friend', 'Other'
 const extra = ['Medical Reports', 'Surgical History', 'Note for Responders'];
 
 async function signOut() {
+  clearPhotoCache();
   await leaveAccount();
   if (pagesPreview) clearPreviewProfile();
   location.replace(appPath('/login'));
@@ -175,6 +177,8 @@ function Setup({ user, saved }) {
     setValues(previous => ({ ...previous, [key]: value }));
     setMessage(current => current === 'Choose Yes or No to continue.' ? '' : current);
   };
+  // The profile pointer was already acknowledged by the server; mirror it so later whole-values saves keep it.
+  const changePhoto = photo => setValues(({ photo: _previous, ...rest }) => photo ? { ...rest, photo } : rest);
   const patch = changes => setValues(previous => ({ ...previous, ...changes }));
   function removeSecondary() {
     setInvalidPhone(previous => previous === 'secondPhone' ? null : previous);
@@ -302,13 +306,13 @@ function Setup({ user, saved }) {
   if (position === 15) return <NfcEmergency user={user} move={move}/>;
   if (position === 13 || position === 14) return <EmergencyVisibility user={user} page={position === 14 ? 'preview' : 'manage'} move={move}/>;
   if (position === 12) return <ProfileOverview values={values} completeness={completeness} move={move}/>;
-  if (position === 11) return <AccountSettings user={user} name={values.name} move={move} signOut={signOut}
+  if (position === 11) return <AccountSettings user={user} name={values.name} photo={values.photo} onPhotoChange={changePhoto} move={move} signOut={signOut}
     onSave={async name => {
       await saveProfile(user.uid, { position: 9, values: { ...values, name } });
       change('name', name);
       move(9);
     }}/>;
-  if (position === 9) return <Dashboard uid={user.uid} name={values.name} shortcuts={shortcuts} latest={latest} completeness={completeness}
+  if (position === 9) return <Dashboard uid={user.uid} name={values.name} photo={values.photo} onPhotoChange={changePhoto} shortcuts={shortcuts} latest={latest} completeness={completeness}
     move={move} signOut={signOut} onRemoveAssessment={async () => {
       await saveProfile(user.uid, { assessment: null });
       setLatest(null);

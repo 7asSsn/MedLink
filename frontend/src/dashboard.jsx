@@ -3,6 +3,7 @@ import { animate, motion, useReducedMotion } from 'motion/react';
 import { appPath } from './paths';
 import { pagesPreview } from './auth';
 import { readProfile } from './patient-data';
+import { Avatar, EditPhotoButton, usePhotoEditor } from './profile-photo';
 import './dashboard.css';
 
 const navItems = [
@@ -106,7 +107,7 @@ export function DashboardNav({ active, move }) {
   </aside>;
 }
 
-export function Dashboard({ uid, name, shortcuts, latest, completeness, move, signOut, onRemoveAssessment }) {
+export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, completeness, move, signOut, onRemoveAssessment }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [removing, setRemoving] = useState(false);
@@ -130,6 +131,8 @@ export function Dashboard({ uid, name, shortcuts, latest, completeness, move, si
   const firstName = fullName.split(/\s+/)[0];
   const initials = fullName.split(/\s+/).slice(0, 2).map(part => part[0].toUpperCase()).join('');
   const blood = shortcuts[0][1];
+  const editor = usePhotoEditor({ uid, photo, initials, onChange: onPhotoChange });
+  const mobileAvatar = useRef(null);
 
   useEffect(() => {
     function focusSearch(event) {
@@ -152,7 +155,10 @@ export function Dashboard({ uid, name, shortcuts, latest, completeness, move, si
   return <main className="dashboard">
     <DashboardNav active="Home" move={move}/>
     <div className="dashboard-content">
-      <div className="dashboard-mobile-header"><div className="dashboard-brand"><Art name="MedLinkBrandMark" mobileName="MedLinkBrandMark"/>MedLink</div>Home</div>
+      <div className="dashboard-mobile-header"><div className="dashboard-brand"><Art name="MedLinkBrandMark" mobileName="MedLinkBrandMark"/>MedLink</div><span className="dashboard-mobile-title">Home
+        <button ref={mobileAvatar} type="button" className="photo-avatar-button" aria-label="Edit photo" onClick={() => editor.open(mobileAvatar)}>
+          <Avatar uid={uid} photo={photo} initials={initials} className="dashboard-avatar" decorative/>
+          <svg className="photo-avatar-badge" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="8"/><path d="M4.5 11.5l.5-2.2 4.6-4.6a.9.9 0 011.3 0l.4.4a.9.9 0 010 1.3L6.7 11 4.5 11.5z"/></svg></button></span></div>
       <header className="dashboard-toolbar">
         <label className="dashboard-search"><Art name="Search"/>
           <input ref={search} type="search" placeholder="Search for anything..." aria-label="Search" value={query} onChange={event => setQuery(event.target.value)}/>
@@ -163,8 +169,9 @@ export function Dashboard({ uid, name, shortcuts, latest, completeness, move, si
             <summary aria-label="Notifications"><Art name="PrototypeHomeNotifications"/></summary>
             <p>No notifications.</p>
           </details>
+          <EditPhotoButton editor={editor}/>
         <details className="dashboard-account">
-          <summary><span className="dashboard-avatar">{initials}</span>{fullName}<Art name="ChevronDown"/></summary>
+          <summary><Avatar uid={uid} photo={photo} initials={initials} className="dashboard-avatar"/>{fullName}<Art name="ChevronDown"/></summary>
           <div><button type="button" onClick={() => move(11)}>Settings</button><button type="button" onClick={signOut}>Log out</button></div>
         </details>
         </div>
@@ -204,6 +211,7 @@ export function Dashboard({ uid, name, shortcuts, latest, completeness, move, si
           </div>
         </section>
       </div>
+      {editor.dialogs}
       <p className="dashboard-feedback" role="status">{status}</p>
       <section className="dashboard-quick">
         <h2><span className="desktop">Quick Access</span><span className="mobile">Quick access</span></h2>

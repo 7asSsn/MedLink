@@ -1,5 +1,6 @@
 import { appPath } from './paths';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { FadeContent } from './ui/fade-content';
 import { WavyBackground } from './ui/wavy-background';
@@ -135,6 +136,31 @@ function AccuracyGauge({ holdout, modelScore, reducedMotion }) {
   </div>;
 }
 
+const scrubTipQuery = '(pointer: coarse), (max-width: 720px)';
+
+/** Accessible hover/focus tooltip for the scrubber, rendered in a portal so card overflow never clips it. */
+function ScrubTooltip({ id, anchor, shell, text }) {
+  const ref = useRef(null);
+  const [place, setPlace] = useState(null);
+  useLayoutEffect(() => {
+    const tip = ref.current;
+    if (!tip || !anchor.current || !shell.current) return;
+    const handle = anchor.current.getBoundingClientRect();
+    const field = shell.current.getBoundingClientRect();
+    const { width, height } = tip.getBoundingClientRect();
+    const margin = 8;
+    let left = Math.min(field.right, window.innerWidth - margin) - width;
+    left = Math.max(margin, left);
+    let top = handle.top - 8 - height;
+    if (top < margin) top = handle.bottom + 8;
+    setPlace({ left, top });
+  }, [anchor, shell, text]);
+  return createPortal(
+    <div ref={ref} id={id} role="tooltip" className="measurement-tooltip"
+      style={place ? { left: place.left, top: place.top } : { left: 0, top: 0, visibility: 'hidden' }}>{text}</div>,
+    document.body);
+}
+
 function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, describedBy, invalid, onChange }) {
   const inputRef = useRef(null);
   const drag = useRef(null);
@@ -142,6 +168,24 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
   const min = isAge ? 0 : 1;
   const max = isAge ? 130 : 1000;
   const clamp = number => Math.min(max, Math.max(min, number));
+  const shellRef = useRef(null);
+  const handleRef = useRef(null);
+  const timer = useRef(0);
+  const pointerFocus = useRef(false);
+  const tipId = useId();
+  const [tipOpen, setTipOpen] = useState(false);
+  const tipText = value ? 'Drag left or right to fine-tune this measured value' : 'Type a measured value first, then drag to fine-tune';
+  const canTip = () => !disabled && !window.matchMedia(scrubTipQuery).matches;
+  const hideTip = () => { window.clearTimeout(timer.current); setTipOpen(false); };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!tipOpen) return undefined;
+    window.addEventListener('scroll', hideTip, true);
+    window.addEventListener('resize', hideTip);
+    const onKey = event => { if (event.key === 'Escape') hideTip(); };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('scroll', hideTip, true); window.removeEventListener('resize', hideTip); window.removeEventListener('keydown', onKey); };
+  }, [tipOpen]);
 
   function adjust(direction, multiplier = 1) {
     if (String(value ?? '').trim() === '') {
@@ -156,19 +200,26 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
     onChange(String(clamp(current + direction * multiplier)));
   }
 
-  return <span className="measurement-input-shell">
+  return <span className="measurement-input-shell" ref={shellRef}>
     <input ref={inputRef} id={inputId} disabled={disabled} type="text" inputMode={inputMode}
       autoComplete="off" spellCheck={false} value={String(value ?? '')} placeholder={placeholder}
       aria-labelledby={`${inputId}-label`} aria-describedby={describedBy} aria-invalid={invalid}
       onChange={event => onChange(event.currentTarget.value)}/>
-    <button className="measurement-scrubber" type="button" disabled={disabled}
+    <button ref={handleRef} className="measurement-scrubber" type="button" disabled={disabled}
+      aria-describedby={tipOpen ? tipId : `${tipId}-hint`}
+      onMouseEnter={() => { if (!canTip()) return; window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setTipOpen(true), 300); }}
+      onMouseLeave={hideTip}
+      onFocus={event => { if (!pointerFocus.current && canTip() && event.currentTarget.matches(':focus-visible')) setTipOpen(true); }}
+      onBlur={hideTip}
       aria-label={value ? `Fine-tune ${label} by dragging or using the arrow keys.` : `Enter ${label} first, then drag to fine-tune.`}
-      title={value ? 'Drag left or right to fine-tune this measured value' : 'Type a measured value first, then drag to fine-tune'}
       onKeyDown={event => {
+        if (event.key === 'Escape') hideTip();
         if (event.key === 'ArrowRight' || event.key === 'ArrowUp') { event.preventDefault(); adjust(1, event.shiftKey ? 10 : 1); }
         if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') { event.preventDefault(); adjust(-1, event.shiftKey ? 10 : 1); }
       }}
       onPointerDown={event => {
+        hideTip();
+        pointerFocus.current = true;
         if (!value || !Number.isFinite(Number(value))) { inputRef.current?.focus(); return; }
         event.preventDefault();
         event.currentTarget.focus({ preventScroll: true });
@@ -183,11 +234,13 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
         active.step = step;
         onChange(String(clamp(active.value + step)));
       }}
-      onPointerUp={event => { if (drag.current?.pointerId === event.pointerId) drag.current = null; }}
-      onPointerCancel={() => { drag.current = null; }}
+      onPointerUp={event => { pointerFocus.current = false; if (drag.current?.pointerId === event.pointerId) drag.current = null; }}
+      onPointerCancel={() => { pointerFocus.current = false; drag.current = null; }}
       onLostPointerCapture={() => { drag.current = null; }}>
       <Icon name="imgLucideGripHorizontal"/>
     </button>
+    {!tipOpen && <span className="assessment-sr-only" id={`${tipId}-hint`}>{tipText}</span>}
+    {tipOpen && <ScrubTooltip id={tipId} anchor={handleRef} shell={shellRef} text={tipText}/>}
   </span>;
 }
 

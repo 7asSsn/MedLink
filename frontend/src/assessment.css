@@ -119,30 +119,51 @@ main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280
 .assessment .measurement-scrubber {
   position: absolute;
   inset-inline-end: 6px;
-  top: 50%;
+  inset-block: 0;
   display: grid;
-  width: 20px;
-  min-height: 20px;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
   place-items: center;
   padding: 0;
   border: 0;
   border-radius: 7px;
   color: #1267cf;
   background: #e8f2ff;
+  box-shadow: none;
   cursor: ew-resize;
+  margin-block: auto; /* centred without transform: the global button:hover transform reset would shift it */
   touch-action: none;
-  transform: translateY(-50%);
-  transition: background var(--medlink-motion-fast) var(--medlink-motion-ease), color var(--medlink-motion-fast) var(--medlink-motion-ease), transform var(--medlink-motion-fast) var(--medlink-motion-ease), box-shadow var(--medlink-motion-fast) var(--medlink-motion-ease);
+  transition: background var(--medlink-motion-fast) var(--medlink-motion-ease), color var(--medlink-motion-fast) var(--medlink-motion-ease);
 }
-.measurement-scrubber svg { width: 13px; height: 13px; stroke-width: 2.2; }
+.assessment .measurement-scrubber svg { display: block; width: 14px; height: 14px; margin: 0; stroke-width: 2.2; }
+/* One indicator only: the global animated star-border ring never draws on the scrubber. */
+.assessment button.measurement-scrubber::before, .assessment button.measurement-scrubber::after { display: none !important; }
 .assessment .measurement-scrubber:hover:not(:disabled), .assessment .measurement-scrubber:focus-visible {
-  color: #fff;
-  background: #1267cf;
-  box-shadow: 0 0 0 3px rgb(88 165 255 / 20%);
-  transform: translateY(-50%) scale(1.08);
+  color: #0b4fae;
+  background: #d3e5ff;
+  box-shadow: none;
 }
 .assessment .measurement-scrubber:focus-visible { outline: 2px solid #1267cf; outline-offset: 2px; }
 .assessment .measurement-scrubber:disabled { cursor: not-allowed; opacity: .5; }
+.measurement-tooltip {
+  position: fixed;
+  z-index: 60;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: #fff;
+  background: #0f2b4d;
+  box-shadow: 0 6px 18px rgb(1 27 53 / 22%);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  pointer-events: none;
+  overflow-wrap: break-word;
+}
 .measurement-source { grid-column: 2 / -1; }
 .pressure-help { display: grid; gap: 10px; width: min(100%, 720px); margin-block: 6px 14px; }
 .assessment .pressure-skip-button {
@@ -220,7 +241,7 @@ main.assessment { display: grid; grid-template-columns: clamp(208px, 17.5vw, 280
   .assessment-sidebar nav [aria-current]::after, .assessment-sidebar nav [aria-current] svg {
     animation: none !important;
   }
-  .assessment-sidebar nav a, .assessment-sidebar nav svg, .measurement-scrubber {
+  .assessment-sidebar nav a, .assessment-sidebar nav svg, .assessment .measurement-scrubber {
     transition: none !important;
   }
 }

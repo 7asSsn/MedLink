@@ -4,7 +4,8 @@ import './animated-design.css';
 import './global-cursor.css';
 
 const editableTarget = target => target instanceof Element && target.closest(
-  'textarea, [contenteditable="true"], [role="textbox"], input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"])',
+  // The numeric scrubber keeps its native ew-resize cursor instead of the custom ring.
+  '.measurement-scrubber, textarea, [contenteditable="true"], [role="textbox"], input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"])',
 );
 
 const interactiveTarget = target => target instanceof Element && target.closest(

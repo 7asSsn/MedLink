@@ -1,0 +1,39 @@
+/* Profile photo: avatar overlay, edit controls and editor dialog. */
+.profile-photo-img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #dfecfb; }
+.photo-edit-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 22px; color: #075dc3; background: transparent; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.photo-edit-button:hover { background: #e4f0ff; }
+.photo-edit-button:focus-visible, .photo-avatar-button:focus-visible { outline: 3px solid #075dc3; outline-offset: 2px; }
+.photo-avatar-button { position: relative; display: none; padding: 0; border-radius: 50%; }
+.photo-avatar-badge { position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 2px white; }
+.photo-avatar-badge circle { fill: #075dc3; }
+.photo-avatar-badge path { fill: white; }
+.photo-dialog { min-width: 0; }
+.photo-stage { display: grid; place-items: center; margin: 4px 0 14px; }
+.photo-circle { position: relative; display: grid; place-items: center; width: 168px; height: 168px; overflow: hidden; border-radius: 50%; background: #dfecfb; color: #173c5f; font-size: 56px; font-weight: 600; box-shadow: 0 0 0 1px #c9ddf4; }
+.photo-circle > img { width: 100%; height: 100%; object-fit: cover; }
+.photo-circle-inner { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; }
+.photo-dialog p.photo-hint { margin-bottom: 12px; text-align: center; font-size: 14px; }
+.photo-dialog progress { display: block; width: 100%; height: 10px; margin-bottom: 14px; appearance: none; border: 0; border-radius: 6px; overflow: hidden; color: #075dc3; background: #c9ddf4; }
+.photo-dialog progress::-webkit-progress-bar { background: #c9ddf4; }
+.photo-dialog progress::-webkit-progress-value { background: #075dc3; border-radius: 6px; }
+.photo-dialog progress::-moz-progress-bar { background: #075dc3; }
+.photo-dialog p.photo-error { margin: 0 0 14px; color: #9b1c1c; font-size: 14px; font-weight: 600; }
+.photo-dialog p.photo-error:empty { display: none; }
+.ev-dialog [aria-disabled='true'] { cursor: not-allowed; opacity: .6; }
+.photo-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.photo-edit-row { display: flex; align-items: center; gap: 4px; }
+
+@media (max-width: 720px) {
+  .photo-avatar-button { display: block; }
+  .photo-circle { width: 140px; height: 140px; font-size: 46px; }
+}
+
+.photo-host { display: contents; }
+.photo-dialog progress.is-idle { visibility: hidden; }
+
+.photo-edit-icon { display: none; width: 18px; height: 18px; fill: currentColor; }
+@media (max-width: 1040px) and (min-width: 721px) {
+  .dashboard-toolbar .photo-edit-button { width: 44px; padding: 0; justify-content: center; }
+  .dashboard-toolbar .photo-edit-icon { display: block; }
+  .dashboard-toolbar .photo-edit-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
