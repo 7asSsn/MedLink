@@ -642,7 +642,7 @@ test('Blood Type & Conditions: all types visible, explicit answers, described Ot
   await expect(page.getByRole('heading', { name: 'Allergies', exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Allergies', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '← Back', exact: true }).click();
+  await page.locator('.workflow-controls').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'AB−', exact: true })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Yes', exact: true })).toBeChecked();
   await expect(list.getByRole('button', { name: 'Asthma' })).toHaveAttribute('aria-pressed', 'true');

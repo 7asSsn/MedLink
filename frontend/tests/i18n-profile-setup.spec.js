@@ -250,7 +250,10 @@ test('English stays unchanged: headings, arrow Back label and left-to-right layo
   await expect(page.getByRole('heading', { name: 'Allergies', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-  await expect(page.getByRole('button', { name: '← Back' })).toBeVisible();
+  // The arrow stays visible but is decorative: the accessible name is just "Back", matching Arabic.
+  const back = page.locator('.workflow-controls').getByRole('button', { name: 'Back', exact: true });
+  await expect(back).toBeVisible();
+  await expect(back).toHaveText('← Back');
   await expect(page.getByRole('button', { name: 'Choose an answer' })).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });

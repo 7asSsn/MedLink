@@ -60,7 +60,7 @@ test('PROF-01 verified new owner opens Personal Information, saves, resumes and 
   await expect(page.getByRole('heading', { name: 'Emergency Contacts', exact: true })).toBeVisible({ timeout: 30000 });
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Emergency Contacts', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '← Back', exact: true }).click();
+  await page.locator('.workflow-controls').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.getByLabel('Full Name', { exact: true })).toHaveValue('Synthetic Patient');
   await expect(page.getByLabel('Address')).toHaveValue('Synthetic address');
   await save.click();

@@ -76,3 +76,8 @@
 - **Review:** Sub-Brain 04 (Sonnet) APPROVED with two Low notes.
   - Low 1, an English assertion for the mobile setup back chevron, is fixed: the spec is now 5/5, and `i18n-profile-setup` still passes.
   - Low 2 is open for later: the English "← Back" accessible name includes the arrow, while the Arabic arrow is `aria-hidden`.
+- **Follow-up (19:00–19:20 EET):**
+  - Low 2 is fixed. The English setup Back arrow is now `aria-hidden` like the Arabic one: it still shows "← Back", and its accessible name is "Back". Four specs that clicked `'← Back'` now target `.workflow-controls` "Back", and `i18n-profile-setup` asserts the visible text is still "← Back". The 55 affected tests pass.
+  - At 320 px the sweep covered 42 pages (positions 0–15 plus public routes, en/ar): 40 arrows, 0 wrong, and no horizontal overflow. Screenshots are in `.data/arabic-screens/arrows-*-320-ar.png`. The only defect seen is the known L6: a long email is clipped in Settings.
+  - **Four skipped tests:** `pages-preview.spec.js` has three tests skipped at file level unless `MEDLINK_PAGES_QA_URL` points to a GitHub Pages-mode build. `medical-id.spec.js:356` is the Pages-preview check of the public page. All four are intentionally skipped against the dev server; they are not failures.
+  - Full-suite reruns failed in 172 and 179 tests. Every failure is "We couldn't load your profile / Firestore is temporarily unavailable". The long-running demo Firestore emulator, up since 01:36, still answers REST but drops WebChannel Listen streams (empty reply). Public-only specs pass. Restarting the emulators needs the owner's OK because they belong to the demo stack.

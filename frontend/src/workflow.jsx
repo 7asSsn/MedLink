@@ -494,7 +494,7 @@ function Setup({ user, saved }) {
         </div>
         {position === 2 && <p className="workflow-privacy">{t(sharingActive ? changesNotice : 'Information here is shared only if you turn it on in Manage Visibility and save.')}</p>}
         {position < 9 && <div className="workflow-actions workflow-controls">
-          <button type="button" disabled={busy} onClick={back}>{settingUp && position === 0 ? t('Log out') : completed ? t('Back') : language === 'ar' ? <><span aria-hidden="true">→</span> {t('Back')}</> : '← Back'}</button>
+          <button type="button" disabled={busy} onClick={back}>{settingUp && position === 0 ? t('Log out') : completed ? t('Back') : <><span aria-hidden="true">{language === 'ar' ? '→' : '←'}</span> {t('Back')}</>}</button>
           <button className="workflow-primary" type="submit" disabled={busy}>{t(position === 8 ? 'Get Started' : submitLabel)}</button>
         </div>}
         {settingUp && position === 0 && pagesPreview &&
