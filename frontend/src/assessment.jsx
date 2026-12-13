@@ -17,6 +17,20 @@ import { useOnceWhenEnabled } from './ui/motion/use-motion';
 import './assessment.css';
 import { pagesPreview, watchAccount } from './auth';
 import { loadReport, saveProfile, uploadReport } from './patient-data';
+import { isArabic, useT } from './i18n';
+
+// Keeps a number-and-unit run left-to-right inside an Arabic sentence; English text is left untouched.
+const isolate = text => isArabic() ? `\u2066${text}\u2069` : text;
+
+// Translates a report source note ("Page 1 · Age: 54", "Imported CSV · age", fixed messages). Matched report text stays as read.
+function SourceNote({ source }) {
+  const t = useT();
+  const page = /^Page (\d+) · (.*)$/s.exec(source ?? '');
+  if (page) return <>{t('Page {n}', { n: page[1] })} · <bdi dir="ltr">{page[2]}</bdi></>;
+  const csv = /^Imported CSV · (.*)$/s.exec(source ?? '');
+  if (csv) return <>{t('Imported CSV')} · <bdi dir="ltr">{csv[1]}</bdi></>;
+  return t(source);
+}
 
 const fields = [
   ['age', 'Age', 'years', 'Enter age in whole years', 'imgLucideUserRound'],
@@ -78,6 +92,7 @@ function Icon({ name }) {
 }
 
 function AccuracyGauge({ holdout, modelScore, reducedMotion }) {
+  const t = useT();
   const confidence = assessmentConfidence(modelScore);
   const target = confidence?.percent ?? 0;
   const validation = Math.max(0, Math.min(100, Number(holdout?.accuracy || 0) * 100));
@@ -105,7 +120,7 @@ function AccuracyGauge({ holdout, modelScore, reducedMotion }) {
   }, [reducedMotion, target]);
 
   return <div className="assessment-accuracy" role="img"
-    aria-label={`Random Forest model score for these entered values: ${target.toFixed(1)} percent, ${confidence?.label ?? 'unavailable'} model confidence. Separate Cleveland validation accuracy: ${validation.toFixed(1)} percent, ${correct} of ${rows} past records correct. The score is not a diagnosis or personal disease probability.`}>
+    aria-label={t('Random Forest model score for these entered values: {score} percent, {confidence}. Separate Cleveland validation accuracy: {accuracy} percent, {correct} of {rows} past records correct. The score is not a diagnosis or personal disease probability.', { score: target.toFixed(1), confidence: confidence ? t(`${confidence.label} model confidence`) : t('model confidence unavailable'), accuracy: validation.toFixed(1), correct, rows })}>
     <div className="assessment-accuracy-gauge">
       <svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
         <defs>
@@ -131,10 +146,10 @@ function AccuracyGauge({ holdout, modelScore, reducedMotion }) {
       </svg>
       <div className="assessment-accuracy-value" aria-hidden="true">
         <strong>{displayed.toFixed(1)}<span>%</span></strong>
-        <small>{confidence ? `${confidence.label} model confidence` : 'Model score'}</small>
+        <small>{confidence ? t(`${confidence.label} model confidence`) : t('Model score')}</small>
       </div>
     </div>
-    <p className="assessment-accuracy-count"><span>Validation accuracy</span><strong>{validation.toFixed(1)}% · {correct}/{rows}</strong></p>
+    <p className="assessment-accuracy-count"><span>{t('Validation accuracy')}</span><strong><bdi dir="ltr">{validation.toFixed(1)}% · {correct}/{rows}</bdi></strong></p>
   </div>;
 }
 
@@ -164,6 +179,7 @@ function ScrubTooltip({ id, anchor, shell, text }) {
 }
 
 function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, describedBy, invalid, onChange }) {
+  const t = useT();
   const inputRef = useRef(null);
   const drag = useRef(null);
   const isAge = label === 'Age';
@@ -176,7 +192,7 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
   const pointerFocus = useRef(false);
   const tipId = useId();
   const [tipOpen, setTipOpen] = useState(false);
-  const tipText = value ? 'Drag left or right to fine-tune this measured value' : 'Type a measured value first, then drag to fine-tune';
+  const tipText = t(value ? 'Drag left or right to fine-tune this measured value' : 'Type a measured value first, then drag to fine-tune');
   const canTip = () => !disabled && !window.matchMedia(scrubTipQuery).matches;
   const hideTip = () => { window.clearTimeout(timer.current); setTipOpen(false); };
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -204,7 +220,7 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
 
   return <span className="measurement-input-shell" ref={shellRef}>
     <input ref={inputRef} id={inputId} disabled={disabled} type="text" inputMode={inputMode}
-      autoComplete="off" spellCheck={false} value={String(value ?? '')} placeholder={placeholder}
+      autoComplete="off" spellCheck={false} dir="ltr" value={String(value ?? '')} placeholder={placeholder}
       aria-labelledby={`${inputId}-label`} aria-describedby={describedBy} aria-invalid={invalid}
       onChange={event => onChange(event.currentTarget.value)}/>
     <button ref={handleRef} className="measurement-scrubber" type="button" disabled={disabled}
@@ -213,7 +229,7 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
       onMouseLeave={hideTip}
       onFocus={event => { if (!pointerFocus.current && canTip() && event.currentTarget.matches(':focus-visible')) setTipOpen(true); }}
       onBlur={hideTip}
-      aria-label={value ? `Fine-tune ${label} by dragging or using the arrow keys.` : `Enter ${label} first, then drag to fine-tune.`}
+      aria-label={value ? t('Fine-tune {label} by dragging or using the arrow keys.', { label: t(label) }) : t('Enter {label} first, then drag to fine-tune.', { label: t(label) })}
       onKeyDown={event => {
         if (event.key === 'Escape') hideTip();
         if (event.key === 'ArrowRight' || event.key === 'ArrowUp') { event.preventDefault(); adjust(1, event.shiftKey ? 10 : 1); }
@@ -249,15 +265,16 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
 }
 
 function MeasurementFields({ values, sources = {}, errors, busy, onChange }) {
+  const t = useT();
   const fieldId = useId();
   const [pressureSkipped, setPressureSkipped] = useState(false);
   return fields.map(([key, label, unit, hint, icon]) => <React.Fragment key={key}>
   <div className="assessment-field">
     <span className="measurement-icon"><Icon name={icon}/></span>
-    <span><label htmlFor={`${fieldId}-${key}`} id={`${fieldId}-${key}-label`}><strong>{label}</strong></label><small id={`${fieldId}-${key}-hint`}>{hint}</small></span>
+    <span><label htmlFor={`${fieldId}-${key}`} id={`${fieldId}-${key}-label`}><strong>{t(label)}</strong></label><small id={`${fieldId}-${key}-hint`}>{t(hint)}</small></span>
     <ScrubField label={label} inputId={`${fieldId}-${key}`} disabled={busy}
       inputMode={key === 'age' ? 'numeric' : 'decimal'} value={values[key]}
-      placeholder={unit}
+      placeholder={t(unit)}
       describedBy={`${fieldId}-${key}-unit ${fieldId}-${key}-hint${errors[key] ? ` ${fieldId}-${key}-error` : ''}${sources[key] ? ` ${fieldId}-${key}-source` : ''}`}
       invalid={Boolean(errors[key])}
       onChange={value => {
@@ -265,29 +282,29 @@ function MeasurementFields({ values, sources = {}, errors, busy, onChange }) {
         if (key === 'trestbps') setPressureSkipped(false);
         onChange(key, value);
       }}/>
-    <span className="assessment-sr-only" id={`${fieldId}-${key}-unit`}>Unit: {unit}</span>
-    {sources[key] && <small className="measurement-source" id={`${fieldId}-${key}-source`}>{sources[key].source}</small>}
-    {errors[key] && <small className="measurement-source measurement-error" role="alert" id={`${fieldId}-${key}-error`}>{errors[key][0]}</small>}
+    <span className="assessment-sr-only" id={`${fieldId}-${key}-unit`}>{t('Unit:')} <bdi dir="ltr">{t(unit)}</bdi></span>
+    {sources[key] && <small className="measurement-source" id={`${fieldId}-${key}-source`}><SourceNote source={sources[key].source}/></small>}
+    {errors[key] && <small className="measurement-source measurement-error" role="alert" id={`${fieldId}-${key}-error`}>{t(errors[key][0])}</small>}
   </div>
   {key === 'trestbps' && <div className="pressure-help">
     <button className="pressure-skip-button star-border" type="button" disabled={busy} onClick={() => {
       onChange('trestbps', '');
       setPressureSkipped(true);
-    }}><span className="pressure-skip-icon" aria-hidden="true"><Icon name="imgLucideMinus"/></span>I don’t have a blood pressure reading</button>
-    {pressureSkipped && !values.trestbps && <p className="pressure-skipped" role="status"><span aria-hidden="true"><Icon name="imgLucideCircleCheck"/></span>Blood pressure left blank. You can review your other values and enter a reading later.</p>}
+    }}><span className="pressure-skip-icon" aria-hidden="true"><Icon name="imgLucideMinus"/></span>{t('I don’t have a blood pressure reading')}</button>
+    {pressureSkipped && !values.trestbps && <p className="pressure-skipped" role="status"><span aria-hidden="true"><Icon name="imgLucideCircleCheck"/></span>{t('Blood pressure left blank. You can review your other values and enter a reading later.')}</p>}
     <details className="pressure-help-details">
       <summary>
         <span className="pressure-help-icon" aria-hidden="true"><Icon name="imgLucideInfo"/></span>
-        <span className="pressure-help-summary"><strong>How to measure blood pressure</strong><small>Three steps for a more reliable reading</small></span>
+        <span className="pressure-help-summary"><strong>{t('How to measure blood pressure')}</strong><small>{t('Three steps for a more reliable reading')}</small></span>
       </summary>
       <div className="pressure-help-content">
-        <p>Use an upper-arm monitor at home, or ask at a pharmacy or clinic.</p>
+        <p>{t('Use an upper-arm monitor at home, or ask at a pharmacy or clinic.')}</p>
         <ol>
-          <li>Sit quietly for 5 minutes with your feet flat and your arm supported at heart level.</li>
-          <li>Avoid caffeine and smoking for 30 minutes before measuring.</li>
-          <li>Take two readings one minute apart and enter the average of the top numbers.</li>
+          <li>{t('Sit quietly for 5 minutes with your feet flat and your arm supported at heart level.')}</li>
+          <li>{t('Avoid caffeine and smoking for 30 minutes before measuring.')}</li>
+          <li>{t('Take two readings one minute apart and enter the average of the top numbers.')}</li>
         </ol>
-      <a className="animated-link" href="https://www.cdc.gov/high-blood-pressure/measure/index.html">CDC blood pressure measurement guide</a>
+      <a className="animated-link" href="https://www.cdc.gov/high-blood-pressure/measure/index.html">{t('CDC blood pressure measurement guide')}</a>
       </div>
     </details>
   </div>}
@@ -295,6 +312,7 @@ function MeasurementFields({ values, sources = {}, errors, busy, onChange }) {
 }
 
 function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
+  const t = useT();
   const { file, saved } = report;
   const [candidates, setCandidates] = useState({});
   const [edits, setEdits] = useState({});
@@ -349,48 +367,49 @@ function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
     : { source: draft[key] === '' || draft[key] === undefined ? 'No value entered' : 'Entered manually' }]));
 
   return <>
-    <MaskedHeading ref={heading} tabIndex={-1} lines={['Review Extracted Data']}/>
-    <p>Check each value against the report. Add any missing measurements you have.</p>
-    <ol className="assessment-review-steps" aria-label="Assessment progress">
-      <li><span className="review-step-full">1. Clinical Information</span><span className="review-step-short">Clinical info</span></li>
-      <li aria-current="step"><span className="review-step-full">2. Review Data</span><span className="review-step-short">Review data</span></li>
-      <li><span className="review-step-full">3. Assessment</span><span className="review-step-short">Assessment</span></li>
+    <MaskedHeading ref={heading} tabIndex={-1} lines={[t('Review Extracted Data')]}/>
+    <p>{t('Check each value against the report. Add any missing measurements you have.')}</p>
+    <ol className="assessment-review-steps" aria-label={t('Assessment progress')}>
+      <li><span className="review-step-full">{t('1. Clinical Information')}</span><span className="review-step-short">{t('Clinical info')}</span></li>
+      <li aria-current="step"><span className="review-step-full">{t('2. Review Data')}</span><span className="review-step-short">{t('Review data')}</span></li>
+      <li><span className="review-step-full">{t('3. Assessment')}</span><span className="review-step-short">{t('Assessment')}</span></li>
     </ol>
     <form onSubmit={event => { event.preventDefault(); confirmMeasurements(draft, setErrors, onConfirm); }}>
       <div className="report-review-grid">
         <BackgroundBox className="assessment-card report-measurements-card">
-          <h2><span><Icon name="imgLucideHeartPulse"/></span>Extracted Information</h2>
-          <p role="status">{readMessage}</p>
+          <h2><span><Icon name="imgLucideHeartPulse"/></span>{t('Extracted Information')}</h2>
+          <p role="status">{t(readMessage)}</p>
           <MeasurementFields values={draft} sources={reading ? {} : sources} errors={errors} onChange={(key, value) => {
             setEdits(previous => ({ ...previous, [key]: value }));
             setErrors(previous => ({ ...previous, [key]: undefined }));
           }}/>
-          <p>{exerciseRateGuidance}</p>
+          <p>{t(exerciseRateGuidance)}</p>
         </BackgroundBox>
         <BackgroundBox className="assessment-card report-preview-card">
-          <h2><span><Icon name="imgLucideFileText"/></span>Uploaded Medical Report</h2>
-          <p className="report-file-name">{file.name}</p>
+          <h2><span><Icon name="imgLucideFileText"/></span>{t('Uploaded Medical Report')}</h2>
+          <p className="report-file-name"><bdi dir="ltr">{file.name}</bdi></p>
           <div className="report-preview"><ReportPreview file={file} candidates={candidates} fields={fields} selectedPage={page} onPage={setPage}/></div>
-          {stored ? <p>This report is in your private library. <a href={appPath('/account?view=reports')}>Open My Reports</a></p>
-            : canSave ? <><p>Save a private copy only if you want to keep this file. You can delete it from My Reports.</p>
-              <span className="report-save-row"><button type="button" disabled={saving} onClick={saveOriginal}>Save to My Reports</button>
+          {stored ? <p>{t('This report is in your private library.')} <a href={appPath('/account?view=reports')}>{t('Open My Reports')}</a></p>
+            : canSave ? <><p>{t('Save a private copy only if you want to keep this file. You can delete it from My Reports.')}</p>
+              <span className="report-save-row"><button type="button" disabled={saving} onClick={saveOriginal}>{t('Save to My Reports')}</button>
                 <CallChip state={saveState} pending="Saving…" success="Saved" failure="Not saved"/></span></>
-            : <p>{pagesPreview ? 'This preview reads the report in your browser. Saving to My Reports is unavailable here.'
+            : <p>{t(pagesPreview ? 'This preview reads the report in your browser. Saving to My Reports is unavailable here.'
               : /\.csv$/i.test(file.name) ? 'CSV imports measurements for this assessment.'
-              : 'Sign in and verify your email to save a private copy in My Reports.'}</p>}
-          <div role="status">{saveMessage}</div>
+              : 'Sign in and verify your email to save a private copy in My Reports.')}</p>}
+          <div role="status">{t(saveMessage)}</div>
         </BackgroundBox>
       </div>
       <div className="workflow-actions report-review-actions">
-        <button className="assessment-primary" disabled={reading || saving}>Confirm values and continue</button>
-        <button type="button" disabled={saving} onClick={onReplace}>Choose a different file</button>
-        <button type="button" disabled={saving} onClick={onCancel}>Edit manually</button>
+        <button className="assessment-primary" disabled={reading || saving}>{t('Confirm values and continue')}</button>
+        <button type="button" disabled={saving} onClick={onReplace}>{t('Choose a different file')}</button>
+        <button type="button" disabled={saving} onClick={onCancel}>{t('Edit manually')}</button>
       </div>
     </form>
   </>;
 }
 
 export function Assessment() {
+  const t = useT();
   const reducedMotion = useReducedMotion();
   const reveal = {
     initial: reducedMotion ? false : { opacity: 0, y: 18, scale: 0.99 },
@@ -551,72 +570,72 @@ export function Assessment() {
     <DashboardNav active="AI Assessment" move={goTo}/>
     <div className="assessment-body">
       <div className="assessment-top">
-        {report && !reportId ? <button className="star-border" type="button" onClick={cancelReview}>Back</button>
-          : <a className="star-border" href={appPath(returnTo)}>Back</a>}
-        <span>AI Assessment</span>
+        {report && !reportId ? <button className="star-border" type="button" onClick={cancelReview}>{t('Back')}</button>
+          : <a className="star-border" href={appPath(returnTo)}>{t('Back')}</a>}
+        <span>{t('AI Assessment')}</span>
       </div>
       <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,.csv" hidden onChange={upload}/>
-      <p className="assessment-note"><strong>Get emergency help for urgent symptoms.</strong> For sudden or persistent chest pain, severe trouble breathing, or fainting with these symptoms, call your local emergency number immediately.</p>
+      <p className="assessment-note"><strong>{t('Get emergency help for urgent symptoms.')}</strong> {t('For sudden or persistent chest pain, severe trouble breathing, or fainting with these symptoms, call your local emergency number immediately.')}</p>
       {report ? <ReportReview key={report.key} report={report} age={values.age} user={user}
         onReplace={() => fileInput.current.click()} onCancel={cancelReview}
         onConfirm={finishReview}/> : <>
-      <MaskedHeading lines={['Clinical Information']}/>
-      <p>Enter clinical values manually or import them from a medical report.</p>
-      <p className="assessment-note">Research demo · Use sample or synthetic records. The output describes a pattern learned from historical data.</p>
+      <MaskedHeading lines={[t('Clinical Information')]}/>
+      <p>{t('Enter clinical values manually or import them from a medical report.')}</p>
+      <p className="assessment-note">{t('Research demo · Use sample or synthetic records. The output describes a pattern learned from historical data.')}</p>
       <div className="assessment-sources">
-        <BackgroundBox className={`assessment-card manual${sweepManual ? ' motion-sweep-card' : ''}`}><h2><span><Icon name="imgLucidePencil"/></span>Enter Manually</h2><p>Enter values from your clinical records.</p></BackgroundBox>
+        <BackgroundBox className={`assessment-card manual${sweepManual ? ' motion-sweep-card' : ''}`}><h2><span><Icon name="imgLucidePencil"/></span>{t('Enter Manually')}</h2><p>{t('Enter values from your clinical records.')}</p></BackgroundBox>
         <BackgroundBox className="assessment-card">
-          <h2><span><Icon name="imgLucideFileText"/></span>Use Medical Report (OCR)</h2>
-          <p>Read a file in your browser. Saving a private copy to My Reports is optional.</p>
-          <button disabled={busy} onClick={() => fileInput.current.click()}>Upload Medical Report</button>
+          <h2><span><Icon name="imgLucideFileText"/></span>{t('Use Medical Report (OCR)')}</h2>
+          <p>{t('Read a file in your browser. Saving a private copy to My Reports is optional.')}</p>
+          <button disabled={busy} onClick={() => fileInput.current.click()}>{t('Upload Medical Report')}</button>
         </BackgroundBox>
       </div>
       <form onSubmit={review}>
         <div className="assessment-grid">
           <BackgroundBox className="assessment-card">
-            <h2>Clinical measurements</h2>
+            <h2>{t('Clinical measurements')}</h2>
             <MeasurementFields values={values} errors={errors} busy={busy} onChange={update}/>
           </BackgroundBox>
           <BackgroundBox className="assessment-card assessment-guidance">
             <span><Icon name="imgLucideHeartPulse"/></span>
-            <h2>Use measured values</h2>
-            <p>{exerciseRateGuidance}</p>
-            <p>Single-record CSV columns are age, trestbps, chol and thalach.</p>
+            <h2>{t('Use measured values')}</h2>
+            <p>{t(exerciseRateGuidance)}</p>
+            <p>{t('Single-record CSV columns are age, trestbps, chol and thalach.')}</p>
           </BackgroundBox>
         </div>
         <div className="workflow-actions">
-          <button className={`assessment-primary${sweepReview ? ' motion-sweep-btn' : ''}`} disabled={busy}>Review values <svg className="cta-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg></button>
+          <button className={`assessment-primary${sweepReview ? ' motion-sweep-btn' : ''}`} disabled={busy}>{t('Review values')} <svg className="cta-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg></button>
           <HoldButton disabled={busy} className="assessment-sample-hold"
           backgroundColor="#e3edfb" fillColor="#1262e5" textColor="#0055b8" fillTextColor="#ffffff"
             size="md" radius={999} holdTime={900} resetAfter={1400}
-            doneLabel="Sample values loaded" onHold={loadSampleValues} onTap={loadSampleValues}>
-            Load sample values
+            doneLabel={t('Sample values loaded')} onHold={loadSampleValues} onTap={loadSampleValues}>
+            {t('Load sample values')}
           </HoldButton>
         </div>
       </form>
       {preview && <BackgroundBox as={motion.div} className="assessment-card assessment-result" role="region" aria-labelledby="clinical-values-heading" {...reveal}>
-        <h2 id="clinical-values-heading" ref={reviewHeading} tabIndex={-1}>Review clinical values</h2>
+        <h2 id="clinical-values-heading" ref={reviewHeading} tabIndex={-1}>{t('Review clinical values')}</h2>
         <motion.dl className="assessment-result-values" variants={valueGridMotion} initial={reducedMotion ? 'visible' : 'hidden'} animate="visible">
           {fields.map(([key, label, unit, , icon]) => <motion.div key={key} variants={valueCardMotion} data-missing={preview[key] === undefined}>
-            <dt><span className="measurement-icon"><Icon name={icon}/></span>{label}</dt>
-            <dd>{preview[key] === undefined ? 'Not entered' : <>{preview[key]} <span>{unit}</span></>}</dd>
+            <dt><span className="measurement-icon"><Icon name={icon}/></span>{t(label)}</dt>
+            <dd>{preview[key] === undefined ? t('Not entered') : <bdi dir="ltr">{preview[key]} <span>{t(unit)}</span></bdi>}</dd>
           </motion.div>)}
         </motion.dl>
         {(missingMeasurements.length > 0 || modelRangeIssues.length > 0) && <div className="assessment-result-notice">
           {missingMeasurements.length > 0 && <>
-          <p>The current demo needs all four measured values to run.</p>
-          <p>{missingMeasurements.length > 1 ? 'There isn’t enough information to show a result. ' : ''}Still needed: {missingMeasurements.map(([, label]) => label).join(', ')}.</p>
+          <p>{t('The current demo needs all four measured values to run.')}</p>
+          <p>{missingMeasurements.length > 1 ? t('There isn’t enough information to show a result.') + ' ' : ''}{t('Still needed: {list}.', { list: missingMeasurements.map(([, label]) => t(label)).join(t(', ')) })}</p>
           </>}
-          {modelRangeIssues.map(([key, label, unit]) => <p key={key}>{label}: {preview[key]} {unit} is outside this demo’s data range ({modelRanges[key].min}–{modelRanges[key].max} {unit}).</p>)}
+          {modelRangeIssues.map(([key, label, unit]) => <p key={key}>{t('{label}: {value} is outside this demo’s data range ({range}).', { label: t(label), value: isolate(`${preview[key]} ${t(unit)}`), range: isolate(`${modelRanges[key].min}–${modelRanges[key].max} ${t(unit)}`) })}</p>)}
         </div>}
         <div className="assessment-result-actions">
           <button className="assessment-primary" disabled={busy || Boolean(missingMeasurements.length) || Boolean(modelRangeIssues.length)} onClick={predict}>
             {busy && !result && <span className="assessment-result-spinner" aria-hidden="true"/>}
-            {busy && !result ? 'Working…' : 'Run demo assessment'}
+            {busy && !result ? t('Working…') : t('Run demo assessment')}
           </button>
           {busy && !result && <motion.div className="assessment-running" role="status" initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             <span className="assessment-running-pulse" aria-hidden="true"><Icon name="imgLucideHeartPulse"/></span>
-            <span><strong>Running the research model</strong><span>Preparing your informational result…</span></span>
+            <span><strong>{t('Running the research model')}</strong><span>{t('Preparing your informational result…')}</span></span>
             <span className="assessment-running-track" aria-hidden="true"><span/></span>
           </motion.div>}
         </div>
@@ -629,16 +648,16 @@ export function Assessment() {
               opacity={0.48} dpr={0.75}/>
           </div>}
           <div className="assessment-outcome-content" role="status">
-            <p className="assessment-outcome-notice">Informational assessment only. This is not a diagnosis.</p>
-            <h3>{result.disease_pattern ? 'Model found a disease-present pattern' : 'Model found a disease-absent pattern'}</h3>
-            <p>This research score is not a diagnosis or your personal chance of heart disease.</p>
+            <p className="assessment-outcome-notice">{t('Informational assessment only. This is not a diagnosis.')}</p>
+            <h3>{t(result.disease_pattern ? 'Model found a disease-present pattern' : 'Model found a disease-absent pattern')}</h3>
+            <p>{t('This research score is not a diagnosis or your personal chance of heart disease.')}</p>
           </div>
           <AccuracyGauge holdout={result.holdout} modelScore={result.model_score} reducedMotion={reducedMotion}/>
-          {user?.emailVerified && <button type="button" disabled={busy} onClick={saveResult}>Save assessment</button>}
+          {user?.emailVerified && <button type="button" disabled={busy} onClick={saveResult}>{t('Save assessment')}</button>}
         </motion.div>}
       </BackgroundBox>}
       </>}
-      <div role="status">{message}</div>
+      <div role="status">{t(message)}</div>
     </div>
   </main>;
 }

@@ -1,6 +1,6 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { landingArabic } from './landing-ar';
+import { useT, useLanguage, setLanguage, formatNumber } from './i18n';
 import { appPath } from './paths';
 import { BackgroundBox } from './ui/background-box';
 import { GlobalCursor } from './ui/global-cursor';
@@ -11,10 +11,6 @@ import { Carousel, CircularCarousel } from './ui/motion/carousels';
 import { FerrofluidSpot, ScrollExpand } from './ui/motion/misc-effects';
 import './landing.css';
 
-const language = new URLSearchParams(window.location.search).get('lang') === 'ar' ? 'ar' : 'en';
-const isArabic = language === 'ar';
-const translate = text => isArabic ? landingArabic[text] ?? text : text;
-const stepNumber = new Intl.NumberFormat(language);
 
 const features = [
   ['Frame5', 'Private by Design', 'Keep private clinical information separate from the limited information shown on the public emergency profile.'],
@@ -53,12 +49,14 @@ function Art({ name, className }) {
 }
 
 function Logo({ footer = false }) {
+  const translate = useT();
   return <a className="landing-logo" href="#home" aria-label={translate('MedLink home')}>
     <Art name={footer ? 'Icon' : 'MedLinkBrandMark3'}/><span>MedLink</span>
   </a>;
 }
 
 function NfcCard() {
+  const translate = useT();
   return <div className="landing-nfc-art" aria-hidden="true">
     <div className="landing-nfc-card">
       <div className="landing-nfc-top">
@@ -71,6 +69,7 @@ function NfcCard() {
 }
 
 function SampleProfile({ phone = false, expanded = false }) {
+  const translate = useT();
   const records = phone ? [
     ['Blood Type', 'A+', 'LucideDroplet'],
     ['Allergies', 'Penicillin, Peanuts', 'LucideShieldAlert'],
@@ -95,7 +94,7 @@ function SampleProfile({ phone = false, expanded = false }) {
       <dl className="landing-sample-records">
         {records.map(([label, value, icon]) => <div key={label}>
           {icon && <Art name={icon}/>}
-          <dt>{translate(label)}</dt><dd><bdi>{translate(value)}</bdi>{label === 'Emergency contact' && <span>{translate('Call · Prototype')}</span>}</dd>
+          <dt>{translate(label)}</dt><dd><bdi dir="auto">{translate(value)}</bdi>{label === 'Emergency contact' && <span>{translate('Call · Prototype')}</span>}</dd>
         </div>)}
       </dl>
       <p className="landing-sample-note">{translate('Patient-provided information · Demo profile')}</p>
@@ -103,7 +102,26 @@ function SampleProfile({ phone = false, expanded = false }) {
   </div>;
 }
 
+// Landing keeps a shareable ?lang= URL, but the choice lives in the shared language core so every route follows it.
+function LanguageLink() {
+  const isArabic = useLanguage() === 'ar';
+  const next = isArabic ? 'en' : 'ar';
+  const href = appPath('/') + '?lang=' + next;
+  return <a className="landing-language animated-link" href={href} lang={next} hrefLang={next}
+    onClick={event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+      event.preventDefault();
+      const url = new URL(window.location.href);
+      url.searchParams.set('lang', next);
+      history.replaceState(history.state, '', url);
+      setLanguage(next);
+    }}>{isArabic ? 'English' : 'العربية'}</a>;
+}
+
 function Landing() {
+  const translate = useT();
+  const isArabic = useLanguage() === 'ar';
+  useEffect(() => { document.title = translate('MedLink | Emergency medical profile'); }, [isArabic]);
   const sampleDialog = useRef(null);
   const showSample = () => sampleDialog.current.showModal();
   return <div className="landing" id="home">
@@ -116,10 +134,7 @@ function Landing() {
           <a href="#how-it-works">{translate('How it works')}</a><a href="#privacy">{translate('Privacy')}</a>
         </nav>
         <div className="landing-nav-actions">
-          <a className="landing-language animated-link" href={isArabic ? appPath('/') : appPath('/') + '?lang=ar'}
-            lang={isArabic ? 'en' : 'ar'} hrefLang={isArabic ? 'en' : 'ar'}>
-            {isArabic ? 'English' : 'العربية'}
-          </a>
+          <LanguageLink/>
           <a className="landing-cta landing-cta-nav star-border" href={paths.register}><Art name="Ellipse1"/>{translate('Create account')}</a>
         </div>
       </div>
@@ -166,7 +181,7 @@ function Landing() {
               <ClickSpark className="landing-spark"><button type="button" className="landing-cta landing-cta-sample" onClick={showSample}>{translate('View sample')}</button></ClickSpark>
             </div>
           </div>
-          <CircularCarousel className="landing-demo-ring" label={translate('Sample emergency profile')} previous={translate('Previous')} next={translate('Next')} items={demoCards.map(([label, value]) => <div className="landing-demo-card"><small>{translate(label)}</small><strong><bdi>{translate(value)}</bdi></strong></div>)}/>
+          <CircularCarousel className="landing-demo-ring" label={translate('Sample emergency profile')} previous={translate('Previous')} next={translate('Next')} items={demoCards.map(([label, value]) => <div className="landing-demo-card"><small>{translate(label)}</small><strong><bdi dir="auto">{translate(value)}</bdi></strong></div>)}/>
         </div>
       </section>
       <section className="landing-how" id="how-it-works" aria-labelledby="how-title">
@@ -176,7 +191,7 @@ function Landing() {
           <div className="landing-how-grid">
             <ol className="landing-steps">
               {steps.map(([label, description], index) => <li key={label}>
-                <span className="landing-step-number" aria-hidden="true">{stepNumber.format(index + 1)}</span>
+                <span className="landing-step-number" aria-hidden="true">{formatNumber(index + 1)}</span>
                 {index < steps.length - 1 && <Art name="Line2" className="landing-step-line"/>}
                 <div><h3>{translate(label)}</h3><p>{translate(description)}</p></div>
               </li>)}
@@ -237,7 +252,7 @@ function Landing() {
         <div className="landing-footer-bottom">
           <div className="landing-social" aria-hidden="true"><Art name="IcBaselineFacebook"/><Art name="MdiLinkedin"/><Art name="MdiYoutube"/></div>
           <p>{translate('MedLink 2026 © All Rights Reserved')}</p>
-          <p className="landing-credit">3D anatomy adapted from <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" rel="noopener noreferrer">BodyParts3D</a>, © The Database Center for Life Science, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC Attribution 4.0 International</a></p>
+          <p className="landing-credit">{translate('3D anatomy adapted from')} <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" rel="noopener noreferrer"><bdi dir="ltr">BodyParts3D</bdi></a>{translate(', © The Database Center for Life Science, licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer"><bdi dir="ltr">CC Attribution 4.0 International</bdi></a></p>
         </div>
       </div>
     </footer>
@@ -250,9 +265,6 @@ function Landing() {
   </div>;
 }
 
-document.documentElement.lang = language;
-document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
-document.title = translate('MedLink | Emergency medical profile');
 createRoot(document.getElementById('root')).render(<>
   <Landing/>
   <GlobalCursor/>

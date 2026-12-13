@@ -1,7 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { appPath } from './paths';
+import { useT } from './i18n';
 
 export function SelectionMenu({ label, placeholder, value, options, onChange }) {
+  const t = useT();
   const id = useId();
   const listId = id + '-list';
   const trigger = useRef(null);
@@ -63,14 +65,14 @@ export function SelectionMenu({ label, placeholder, value, options, onChange }) 
   }
 
   return <div className="workflow-field selection-menu" ref={container}>
-    <span id={id + '-label'}>{label}</span>
+    <span id={id + '-label'}>{t(label)}</span>
     <button ref={trigger} type="button" className="selection-trigger" role="combobox"
       aria-labelledby={id + '-label'} aria-expanded={open} aria-controls={listId}
       aria-haspopup="listbox" aria-required="true" aria-invalid={invalid || undefined}
       aria-describedby={invalid ? id + '-error' : undefined}
       aria-activedescendant={open && highlighted >= 0 ? listId + '-' + highlighted : undefined}
       onClick={() => open ? setOpen(false) : show()} onKeyDown={handleKey} onBlur={() => setOpen(false)}>
-      <span>{options[selected]?.label ?? placeholder}</span>
+      <span>{t(options[selected]?.label ?? placeholder)}</span>
       <img src={appPath('/design/home-ChevronDown.svg')} alt=""/>
     </button>
     <input type="text" className="selection-validation" required value={value ?? ''}
@@ -80,15 +82,15 @@ export function SelectionMenu({ label, placeholder, value, options, onChange }) 
         trigger.current?.focus();
       }}/>
     <div className="selection-panel" hidden={!open}>
-      <p>{placeholder}</p>
+      <p>{t(placeholder)}</p>
       <ul role="listbox" id={listId} aria-labelledby={id + '-label'} onMouseDown={event => event.preventDefault()}>
         {options.map((option, index) => <li key={option.value} id={listId + '-' + index} role="option"
           aria-selected={index === selected} data-active={index === highlighted || undefined}
           onMouseMove={() => setHighlighted(index)} onClick={() => choose(index)}>
-          {index === selected && <span className="selection-check" aria-hidden="true"/>}{option.label}
+          {index === selected && <span className="selection-check" aria-hidden="true"/>}{t(option.label)}
         </li>)}
       </ul>
     </div>
-    {invalid && <p id={id + '-error'} className="selection-error" role="alert">Select an allergy type.</p>}
+    {invalid && <p id={id + '-error'} className="selection-error" role="alert">{t('Select an allergy type.')}</p>}
   </div>;
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { animate, motion, useReducedMotion } from 'motion/react';
-import { homeText } from './dashboard-ar';
+import { formatNumber, toggleLanguage, useLanguage, useT } from './i18n';
 import { appPath } from './paths';
 import { pagesPreview } from './auth';
 import { readProfile } from './patient-data';
@@ -13,6 +13,9 @@ import AnatomyFerrofluid from './ui/anatomy-ferrofluid';
 import { FolderGlyph } from './ui/motion/reports-effects';
 import { SloshGauge } from './ui/motion/misc-effects';
 import './dashboard.css';
+
+// Display-only percentage (value is already 0-100, up to one decimal). Arabic gets Arabic-Indic digits and the Arabic percent sign.
+export const percent = value => formatNumber(value / 100, { style: 'percent', maximumFractionDigits: 1 });
 
 const navItems = [
   ['Home', 'Home', 'House', 'LucideHouse', 9],
@@ -133,7 +136,8 @@ function NavIndicator({ active, previous, className }) {
   </>;
 }
 
-export function DashboardNav({ active, move, language = 'en' }) {
+export function DashboardNav({ active, move }) {
+  const t = useT();
   const activeIcon = navItems.find(([label]) => label === active)?.[2];
   const [selection, setSelection] = useState(() => {
     try { return { current: activeIcon, previous: sessionStorage.getItem(navSelectionKey) || lastNavSelection }; }
@@ -148,7 +152,7 @@ export function DashboardNav({ active, move, language = 'en' }) {
     try { sessionStorage.setItem(navSelectionKey, activeIcon); } catch { /* storage unavailable */ }
   }, [activeIcon]);
   const renderItem = ([label, shortLabel, icon, phoneIcon, destination]) => {
-    const content = <><Art name={icon} mobileName={phoneIcon} className="dashboard-nav-icon"/><span>{homeText(label, language)}</span><small>{homeText(shortLabel, language)}</small></>;
+    const content = <><Art name={icon} mobileName={phoneIcon} className="dashboard-nav-icon"/><span>{t(label)}</span><small>{t(shortLabel)}</small></>;
     const current = label === active ? 'page' : undefined;
     return typeof destination === 'string'
       ? <a key={label} href={appPath(destination)} data-nav-icon={icon} aria-current={current}>{content}</a>
@@ -170,22 +174,9 @@ export function DashboardNav({ active, move, language = 'en' }) {
 }
 
 export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, completeness, move, signOut, onRemoveAssessment }) {
-  const [language, setLanguage] = useState(() => {
-    const requested = new URLSearchParams(location.search).get('lang');
-    if (requested === 'ar' || requested === 'en') return requested;
-    try { return localStorage.getItem('medlink-home-language') === 'ar' ? 'ar' : 'en'; }
-    catch { return 'en'; }
-  });
-  const t = value => homeText(value, language);
+  const language = useLanguage();
+  const t = useT();
   const arabic = language === 'ar';
-  function toggleLanguage() {
-    const next = arabic ? 'en' : 'ar';
-    const url = new URL(location.href);
-    url.searchParams.set('lang', next);
-    history.replaceState(history.state, '', url);
-    try { localStorage.setItem('medlink-home-language', next); } catch { /* optional preference */ }
-    setLanguage(next);
-  }
   const confidence = assessmentConfidence(latest?.model_score);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
@@ -215,6 +206,7 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
   const normalized = query.trim().toLowerCase();
   const matches = shortcuts.filter(([label]) => (label.toLowerCase().includes(normalized) || t(label).toLowerCase().includes(normalized)));
   const cards = normalized ? matches : shortcuts.slice(0, 4);
+  const display = value => typeof value === 'number' ? formatNumber(value) : typeof value === 'string' && /[a-z]{3}/i.test(value) ? t(value) : value;
   const fullName = name?.trim() || t('Patient');
   const firstName = fullName.split(/\s+/)[0];
   const initials = fullName.split(/\s+/).slice(0, 2).map(part => part[0].toUpperCase()).join('');
@@ -240,8 +232,8 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
     finally { setRemoving(false); }
   }
 
-  return <main className="dashboard" lang={language} dir={arabic ? 'rtl' : 'ltr'}>
-    <DashboardNav active="Home" move={move} language={language}/>
+  return <main className="dashboard">
+    <DashboardNav active="Home" move={move}/>
     <div className="dashboard-content">
       <div className="dashboard-mobile-header"><div className="dashboard-brand"><Art name="MedLinkBrandMark" mobileName="MedLinkBrandMark"/>MedLink</div><span className="dashboard-mobile-title">{t('Home')}
         <button ref={mobileAvatar} type="button" className="photo-avatar-button" aria-label={t('Edit photo')} onClick={() => editor.open(mobileAvatar)}>
@@ -250,16 +242,16 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
       <header className="dashboard-toolbar">
         <label className="dashboard-search" data-native-cursor><Art name="Search"/>
           <input ref={search} type="search" placeholder={t('Search MedLink…')} aria-label={t('Search')} value={query} onChange={event => setQuery(event.target.value)}/>
-          <kbd>⌘ K</kbd>
+          <kbd dir="ltr">⌘ K</kbd>
         </label>
         <div className="dashboard-account-actions">
           <details className="dashboard-notifications">
             <summary aria-label={t('Notifications')}><Art name="PrototypeHomeNotifications"/></summary>
             <p>{t('No notifications.')}</p>
           </details>
-          <EditPhotoButton editor={editor}/>
+          <EditPhotoButton editor={editor}>{t('Edit photo')}</EditPhotoButton>
         <details className="dashboard-account">
-          <summary><Avatar uid={uid} photo={photo} initials={initials} className="dashboard-avatar"/>{fullName}<Art name="ChevronDown"/></summary>
+          <summary><Avatar uid={uid} photo={photo} initials={initials} className="dashboard-avatar"/><bdi>{fullName}</bdi><Art name="ChevronDown"/></summary>
           <div><button type="button" onClick={() => move(11)}>{t('Settings')}</button><button type="button" onClick={signOut}>{t('Log out')}</button></div>
         </details>
         </div>
@@ -293,11 +285,11 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
                   {confidence && <circle cx="32" cy="32" r="26" fill="none" stroke="#1686db" strokeWidth="6" strokeLinecap="round"
                     pathLength="100" strokeDasharray={`${confidence.percent} 100`} transform="rotate(-90 32 32)"/>}
                 </svg>
-                <strong>{confidence ? `${confidence.percent}%` : latest ? '—' : '0%'}</strong>
+                <strong>{confidence ? percent(confidence.percent) : latest ? '—' : percent(0)}</strong>
               </div>
               <div>
                 <strong className="assessment-badge">{confidence ? t(`${confidence.label} model confidence`) : latest ? t('Research result saved') : t('Not assessed yet')}</strong>
-                <p>{confidence ? <span className="assessment-score-announcement">{`${t('Model score')} ${confidence.percent}%`}</span> : latest ? t('Model score unavailable') : t('0% assessment progress')}</p>
+                <p>{confidence ? <span className="assessment-score-announcement">{`${t('Model score')} ${percent(confidence.percent)}`}</span> : latest ? t('Model score unavailable') : t('0% assessment progress')}</p>
               </div>
             </div>
             {latest && <p className="assessment-summary-pattern">{latest.disease_pattern ? t('Disease-present pattern') : t('Disease-absent pattern')} · {t('Research result')}</p>}
@@ -318,7 +310,7 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
             const icons = shortcutIcons[label];
             return <AnimatedContent as="button" delay={index * 60} key={label} type="button" className={target === 2 ? 'blood-card' : ''} data-shortcut-icon={icons?.[0]} onClick={() => move(target)}>
               {icons && <Art name={icons[0]} mobileName={icons[1]} className="shortcut-icon"/>}
-              <span>{t(label)}{value !== '' && <strong data-text={String(value).length > 4 || undefined}><bdi>{t(value)}</bdi></strong>}</span>
+              <span>{t(label)}{value !== '' && <strong data-text={String(value).length > 4 || undefined}><bdi>{display(value)}</bdi></strong>}</span>
             </AnimatedContent>;
           })}
           {!cards.length && <p>{t('No matching sections.')}</p>}
@@ -338,7 +330,7 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
           <p className="emergency-connection" data-state={link}>
             <motion.span key={link} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>{t(linkText)}</motion.span></p>
           <p>{t('Review what your NFC tag opens.')}</p>
-          <p className="emergency-patient">{fullName}<small>{blood}</small></p>
+          <p className="emergency-patient"><bdi>{fullName}</bdi><small><bdi>{display(blood)}</bdi></small></p>
         </div>
         <div className="emergency-actions">
           <button type="button" onClick={() => move(14)}><Art name="Nfc" mobileName="LucideEye"/>{t('Preview Emergency Profile')}</button>

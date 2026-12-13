@@ -115,14 +115,14 @@ export const pickFields = (emergency, fields) => Object.fromEntries(
 
 const entries = group => Object.keys(group ?? {}).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).map(key => group[key]);
 
-/** Human-readable text for one emergency field value. */
-export function describeField(field, value) {
+/** Human-readable text for one emergency field value. `tr` translates fixed choices only (never patient-entered text). */
+export function describeField(field, value, tr = text => text) {
   if (value === undefined) return '';
   switch (field) {
-    case 'allergies': return entries(value).map(a => `${a.name} · ${a.severity}`).join('; ');
-    case 'conditions': return entries(value).map(c => c.name === 'Other' ? c.detail : c.name).join(', ');
+    case 'allergies': return entries(value).map(a => `${a.name} · ${tr(a.severity)}`).join('; ');
+    case 'conditions': return entries(value).map(c => c.name === 'Other' ? c.detail : tr(c.name)).join(', ');
     case 'medications': return entries(value).map(m => `${m.name} (${m.dose}, ${m.schedule})`).join('; ');
-    case 'contacts': return entries(value).map(k => `${k.name} · ${k.relationship === 'Other' ? k.relationshipOther : k.relationship} · ${k.phone}`).join('; ');
+    case 'contacts': return entries(value).map(k => `${k.name} · ${k.relationship === 'Other' ? k.relationshipOther : tr(k.relationship)} · ${k.phone}`).join('; ');
     default: return String(value);
   }
 }

@@ -24,3 +24,6 @@ h1:not(.masked-heading) :where(span, strong, em, a, b, i) {
     -webkit-text-fill-color: CanvasText !important;
   }
 }
+
+/* Arabic letters connect: any negative or positive tracking breaks the script, so never track Arabic text. */
+:lang(ar), :lang(ar) *, :lang(ar) *::before, :lang(ar) *::after { letter-spacing: 0 !important; }

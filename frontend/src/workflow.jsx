@@ -15,7 +15,8 @@ import { EmergencyVisibility } from './emergency-visibility';
 import { NfcEmergency } from './nfc-screen';
 import { BloodTypeField, ConditionsField } from './blood-conditions';
 import { MedicationName, MedicationAttribution, useMedicationCatalog, CATALOG_KEYS, normalizedName } from './medication-field';
-import { bloodLabel, cleanConditionText, conditionsAnswerOf, customConditionsOf } from './conditions';
+import { bloodLabel, cleanConditionText, conditionMessage, conditionsAnswerOf, customConditionsOf } from './conditions';
+import { t, useT, useLanguage } from './i18n';
 
 const steps = ['Personal Information', 'Emergency Contacts', 'Blood Type & Conditions', 'Allergies', 'Medications', 'Additional Information', 'Finish Setup'];
 const relationships = ['Parent', 'Spouse', 'Sibling', 'Child', 'Friend', 'Other'];
@@ -28,7 +29,16 @@ async function signOut() {
   location.replace(appPath('/login'));
 }
 
+// Translate a sentence that contains {placeholders} and fill them with React nodes (emails, names) kept left-to-right.
+function tRich(text, nodes) {
+  return t(text).split(/(\{\w+\})/).map((part, index) => {
+    const match = /^\{(\w+)\}$/.exec(part);
+    return match ? <React.Fragment key={index}>{nodes[match[1]]}</React.Fragment> : part;
+  });
+}
+
 function VerifyEmail({ user, onVerified }) {
+  const t = useT();
   const [status, setStatus] = useState(() => initialVerificationFailed(user) ? 'The verification email could not be sent. Use Resend email to try again.' : '');
   const [busy, setBusy] = useState(false);
   async function verify(action) {
@@ -51,11 +61,11 @@ function VerifyEmail({ user, onVerified }) {
     <img className="mobile verify-logo" src={appPath('/design/verify-2.svg')} alt="MedLink"/>
     <div className="card">
       <div className="verification-icon"><img src={appPath('/design/verify-1.svg')} alt=""/></div>
-      <header><h1>Verify your email</h1><p>Open the verification link sent to <strong>{user.email}</strong> to activate your account.</p></header>
-      <button className="primary" disabled={busy} onClick={() => verify('check')}>I've verified my email</button>
-      <button className="resend" disabled={busy} onClick={() => verify('resend')}>Resend email</button>
-      <button className="different-email" onClick={signOut}>Use a different email</button>
-      <div role="status">{status}</div>
+      <header><h1>{t('Verify your email')}</h1><p>{tRich('Open the verification link sent to {email} to activate your account.', { email: <strong><bdi dir="ltr">{user.email}</bdi></strong> })}</p></header>
+      <button className="primary" disabled={busy} onClick={() => verify('check')}>{t("I've verified my email")}</button>
+      <button className="resend" disabled={busy} onClick={() => verify('resend')}>{t('Resend email')}</button>
+      <button className="different-email" onClick={signOut}>{t('Use a different email')}</button>
+      <div role="status">{t(status)}</div>
     </div>
   </section></main>;
 }
@@ -65,19 +75,21 @@ const changesNotice = 'Changes reach your emergency profile only after you save 
 const countLabel = (answer, items) => answer === 'Yes' ? (items?.length ?? 0) || 'Not recorded' : answer === 'No' ? 'None known' : 'Not recorded';
 
 function Field({ label, value = '', change, options, type = 'text', required = false, placeholder, multiline = false, pattern, maxLength, hint }) {
+  const t = useT();
   const hintId = useId();
-  const control = <label className="workflow-field">{label}
+  const control = <label className="workflow-field">{t(label)}
     {options ? <select required={required} value={value} onChange={e => change(e.target.value)}>
-      <option value="">{placeholder ?? 'Select an option'}</option>
-      {options.map(option => <option key={option}>{option}</option>)}
-    </select> : multiline ? <textarea required={required} maxLength={maxLength} value={value} onChange={e => change(e.target.value)} placeholder={placeholder}/> : <input required={required} type={type} pattern={pattern} maxLength={maxLength} value={value} placeholder={placeholder} onChange={e => change(e.target.value)} aria-describedby={hint ? hintId : undefined}/>}
+      <option value="">{t(placeholder ?? 'Select an option')}</option>
+      {options.map(option => <option key={option} value={option}>{t(option)}</option>)}
+    </select> : multiline ? <textarea required={required} maxLength={maxLength} value={value} onChange={e => change(e.target.value)} placeholder={placeholder && t(placeholder)}/> : <input required={required} type={type} pattern={pattern} maxLength={maxLength} value={value} placeholder={placeholder && t(placeholder)} dir={type === 'date' ? 'ltr' : undefined} onChange={e => change(e.target.value)} aria-describedby={hint ? hintId : undefined}/>}
   </label>;
-  return hint ? <div className="workflow-field-group">{control}<small id={hintId} className="workflow-hint">{hint}</small></div> : control;
+  return hint ? <div className="workflow-field-group">{control}<small id={hintId} className="workflow-hint">{t(hint)}</small></div> : control;
 }
 
 function Choices({ label, options, selected, choose }) {
-  return <fieldset><legend>{label}</legend><div className="workflow-actions">
-    {options.map(option => <button key={option} type="button" aria-pressed={selected.includes(option)} onClick={() => choose(option)}>{option}</button>)}
+  const t = useT();
+  return <fieldset><legend>{t(label)}</legend><div className="workflow-actions">
+    {options.map(option => <button key={option} type="button" aria-pressed={selected.includes(option)} onClick={() => choose(option)}>{t(option)}</button>)}
   </div></fieldset>;
 }
 
@@ -87,8 +99,8 @@ const allergyTypes = [
 ];
 
 function Entries({ step, values, change, managing }) {
+  const t = useT();
   const allergy = step === 3;
-  const label = allergy ? 'Allergy' : 'Medication';
   const key = allergy ? 'allergies' : 'medications';
   const items = values[key] ?? [{}];
   const allergyList = allergy && managing;
@@ -126,7 +138,7 @@ function Entries({ step, values, change, managing }) {
     const item = items[index];
     const norm = normalizedName(item.name);
     const other = items.findIndex((o, j) => j !== index && (item.rxcui && o.rxcui === item.rxcui || norm && normalizedName(o.name) === norm));
-    return other < 0 ? '' : `Medication ${other + 1}${items[other].name ? ` (${items[other].name})` : ''}`;
+    return other < 0 ? '' : `${t('Medication {n}', { n: other + 1 })}${items[other].name ? ` (${items[other].name})` : ''}`;
   }
   const remove = index => change(key, items.length > 1 ? items.filter((_, i) => i !== index) : [{}]);
   const fields = (item, index) => <>
@@ -138,45 +150,45 @@ function Entries({ step, values, change, managing }) {
   if (allergyList) return <div className="allergy-manager">
     <aside className="allergy-manager-help">
       <img src={appPath('/design/home-ShieldAlert.svg')} alt=""/>
-      <strong>Keep your allergy information up to date</strong>
-      <p>Review what you have recorded and update it when needed.</p>
+      <strong>{t('Keep your allergy information up to date')}</strong>
+      <p>{t('Review what you have recorded and update it when needed.')}</p>
     </aside>
     <div className="allergy-manager-content">
       <div className="allergy-manager-header">
-        <h2>Your allergies ({storedAllergies.length})</h2>
-        <button type="button" className="workflow-primary" onClick={addAllergy}>Add allergy</button>
+        <h2>{t('Your allergies ({count})', { count: storedAllergies.length })}</h2>
+        <button type="button" className="workflow-primary" onClick={addAllergy}>{t('Add allergy')}</button>
       </div>
       {values.allergiesAnswer !== 'Yes' ? <>
-        <p>{values.allergiesAnswer === 'No' ? 'No known allergies recorded.' : 'Allergy information has not been recorded.'}</p>
-        {values.allergiesAnswer !== 'No' && <button type="button" onClick={() => changeEntriesAnswer('No')}>No known allergies</button>}
+        <p>{t(values.allergiesAnswer === 'No' ? 'No known allergies recorded.' : 'Allergy information has not been recorded.')}</p>
+        {values.allergiesAnswer !== 'No' && <button type="button" onClick={() => changeEntriesAnswer('No')}>{t('No known allergies')}</button>}
       </> : items.map((item, index) => {
-        const name = item.name?.trim() || `Allergy ${index + 1}`;
+        const name = item.name?.trim() || t('Allergy {n}', { n: index + 1 });
         if (edited === index || !item.name?.trim() || !item.severity) return <fieldset className="workflow-entry workflow-entry-allergy" key={index}>
-          <legend>{name}</legend>{fields(item, index)}
-          <button type="button" disabled={!item.name?.trim() || !item.severity} onClick={() => setEdited(null)}>Done editing</button>
+          <legend><bdi dir="auto">{name}</bdi></legend>{fields(item, index)}
+          <button type="button" disabled={!item.name?.trim() || !item.severity} onClick={() => setEdited(null)}>{t('Done editing')}</button>
         </fieldset>;
         return <div className="allergy-record" key={index}>
           <span className="allergy-record-icon" aria-hidden="true"><img src={appPath('/design/home-ShieldAlert.svg')} alt=""/></span>
-          <div><strong>{name}</strong><p>{item.reaction || allergyTypes.find(type => type.value === item.type)?.label || 'Type not recorded'}</p></div>
-          <span className="allergy-severity" data-severity={item.severity}>{item.severity}</span>
+          <div><strong dir="auto">{name}</strong><p>{item.reaction || t(allergyTypes.find(type => type.value === item.type)?.label || 'Type not recorded')}</p></div>
+          <span className="allergy-severity" data-severity={item.severity}>{t(item.severity)}</span>
           <div className="allergy-record-actions">
-            <button type="button" aria-label={`Edit ${name}`} onClick={() => setEdited(index)}>
+            <button type="button" aria-label={t('Edit {name}', { name })} onClick={() => setEdited(index)}>
               <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="m2.5 13.5.6-3.1 7.4-7.4a1.4 1.4 0 0 1 2 0l.5.5a1.4 1.4 0 0 1 0 2l-7.4 7.4z"/></svg>
             </button>
-            <button type="button" aria-label={`Remove ${name}`} onClick={() => setRemoving(index)}>
+            <button type="button" aria-label={t('Remove {name}', { name })} onClick={() => setRemoving(index)}>
               <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M3 4h10M6 4V2.5h4V4m2 0-.6 9h-6.8L4 4m3 2v5m2-5v5"/></svg>
             </button>
           </div>
           {removing === index && <div className="allergy-remove-confirm">
-            <p>Remove {name} from this draft?</p>
-            <button type="button" onClick={() => setRemoving(null)}>Cancel</button>
+            <p>{tRich('Remove {name} from this draft?', { name: <bdi dir="auto">{name}</bdi> })}</p>
+            <button type="button" onClick={() => setRemoving(null)}>{t('Cancel')}</button>
             <button type="button" onClick={() => {
               setUndo({ item, index });
               change('allergies', items.filter((_, i) => i !== index));
               if (items.length === 1) change('allergiesAnswer', '');
               setRemoving(null);
               setEdited(null);
-            }}>Remove allergy</button>
+            }}>{t('Remove allergy')}</button>
           </div>}
         </div>;
       })}
@@ -185,7 +197,7 @@ function Entries({ step, values, change, managing }) {
         change('allergies', [...current.slice(0, undo.index), undo.item, ...current.slice(undo.index)]);
         change('allergiesAnswer', 'Yes');
         setUndo(null);
-      }}>Undo removal</button>}
+      }}>{t('Undo removal')}</button>}
     </div>
   </div>;
 
@@ -193,7 +205,7 @@ function Entries({ step, values, change, managing }) {
     <Choices label={allergy ? 'Do you have any allergies?' : 'Are you currently taking any medications?'}
       options={['No', 'Yes']} selected={[values[key + 'Answer']]} choose={answer => changeEntriesAnswer(answer)}/>
     {values[key + 'Answer'] === 'Yes' && <>
-      {items.map((item, i) => <fieldset className={allergy ? "workflow-entry workflow-entry-allergy" : "workflow-entry"} key={i}><legend>{label} {i + 1}</legend>
+      {items.map((item, i) => <fieldset className={allergy ? "workflow-entry workflow-entry-allergy" : "workflow-entry"} key={i}><legend>{t(allergy ? 'Allergy {n}' : 'Medication {n}', { n: i + 1 })}</legend>
         {allergy && <SelectionMenu label="Allergy Type" placeholder="Select type" value={item.type}
           options={allergyTypes} onChange={value => edit(i, 'type', value)}/>}
         {allergy ? <Field label="Allergy Name" value={item.name} change={v => edit(i, 'name', v)} required maxLength={60}/>
@@ -203,9 +215,9 @@ function Entries({ step, values, change, managing }) {
           <Field label="Dosage" value={item.dose} change={v => edit(i, 'dose', v)} required maxLength={40} hint="Dose you take, as prescribed."/>
           <Field label="Time / Schedule" value={item.schedule} change={v => edit(i, 'schedule', v)} required maxLength={60} hint="When you take it, as prescribed."/>
         </>}
-        {(i > 0 || !allergy) && <button type="button" onClick={() => allergy ? change(key, items.filter((_, index) => index !== i)) : remove(i)}>{items.length === 1 ? 'Clear' : 'Remove'}</button>}
+        {(i > 0 || !allergy) && <button type="button" onClick={() => allergy ? change(key, items.filter((_, index) => index !== i)) : remove(i)}>{t(items.length === 1 ? 'Clear' : 'Remove')}</button>}
       </fieldset>)}
-      <button type="button" onClick={() => change(key, [...items, {}])}>Add another {label.toLowerCase()}</button>
+      <button type="button" onClick={() => change(key, [...items, {}])}>{t(allergy ? 'Add another allergy' : 'Add another medication')}</button>
       {!allergy && <MedicationAttribution catalog={catalog}/>}
     </>}
   </>;
@@ -221,6 +233,8 @@ const descriptions = [
 ];
 
 function Setup({ user, saved }) {
+  const t = useT();
+  const language = useLanguage();
   const initial = saved?.position ?? 0;
   const view = new URLSearchParams(location.search).get('view');
   const destinations = { profile: 12, reports: 10, settings: 11, visibility: 13, preview: 14, nfc: 15 };
@@ -281,8 +295,8 @@ function Setup({ user, saved }) {
     return () => { active = false; };
   }, [position]);
   useEffect(() => {
-    document.title = title + ' | MedLink';
-  }, [title]);
+    document.title = t(title) + ' | MedLink';
+  }, [title, language]);
   const field = (label, key, props = {}) => <Field label={label} value={values[key]} change={v => change(key, v)} {...props}/>;
   function phoneField(name, countryKey) {
     const contact = contactPhoneDisplay(values[name], values[countryKey]);
@@ -394,31 +408,31 @@ function Setup({ user, saved }) {
     <button type="button" onClick={() => {
       if (view === 'reports') history.replaceState(null, '', appPath('/account'));
       move(initial);
-    }}>Back</button>
-    <header><h1>Medical Reports</h1><p>My Reports is your private library for medical files.</p></header>
-    {pagesPreview ? <p>Saving reports is unavailable in this preview.</p> : <MedicalReports uid={user.uid}/>}
+    }}>{t('Back')}</button>
+    <header><h1>{t('Medical Reports')}</h1><p>{t('My Reports is your private library for medical files.')}</p></header>
+    {pagesPreview ? <p>{t('Saving reports is unavailable in this preview.')}</p> : <MedicalReports uid={user.uid}/>}
   </main>;
 
   return <main className={`workflow ${settingUp ? 'workflow-setup' : 'workflow-account'}`} data-position={position}>
     {settingUp ? <aside className="workflow-sidebar">
       <div className="brand"><img src={appPath('/design/setup-MedLinkBrandMark.svg')} alt=""/>MedLink</div>
-      <p>Profile Setup</p>
+      <p>{t('Profile Setup')}</p>
       <ol>{steps.map((name, index) => <li key={name} aria-current={step === index && position !== 8 ? 'step' : undefined}
         data-complete={index < step || position === 8 ? 'true' : undefined}>
-        <span>{index < step || position === 8 ? '✓' : index + 1}</span>{name}
+        <span>{index < step || position === 8 ? '✓' : index + 1}</span>{t(name)}
       </li>)}</ol>
     </aside> : <DashboardNav active="Medical Profile" move={move}/>}
     <div className="workflow-body">
       <header className="workflow-heading">
         {settingUp && <div className="setup-mobile-header">
-          <button type="button" onClick={back}><img alt="" src={appPath('/design/setup-mobile-HugeIcon.svg')}/>{position === 0 ? 'Log out' : 'Back'}</button>
+          <button type="button" onClick={back}><img alt="" src={appPath('/design/setup-mobile-HugeIcon.svg')}/>{position === 0 ? t('Log out') : t('Back')}</button>
         </div>}
-        <h1>{title}</h1>
+        <h1>{t(title)}</h1>
         <p className="workflow-description">{settingUp && position <= 1 ? <>
-          <span className="desktop">{description}</span>
-          <span className="mobile">{position === 0 ? 'Please enter your basic details' : 'Add contacts we can reach in case of emergency'}</span>
-        </> : description}</p>
-        {settingUp && <progress max={7} value={step + 1} aria-label="Profile setup progress"/>}
+          <span className="desktop">{t(description)}</span>
+          <span className="mobile">{t(position === 0 ? 'Please enter your basic details' : 'Add contacts we can reach in case of emergency')}</span>
+        </> : t(description)}</p>
+        {settingUp && <progress max={7} value={step + 1} aria-label={t('Profile setup progress')}/>}
       </header>
       <form className="workflow-form" onSubmit={next}>
         <div className="workflow-card">
@@ -429,7 +443,7 @@ function Setup({ user, saved }) {
           </>}
           {position === 1 && <>
             <section className="workflow-card contact-card" aria-labelledby="primary-contact-heading">
-              <h2 id="primary-contact-heading">Primary Contact <span>Required</span></h2>
+              <h2 id="primary-contact-heading">{t('Primary Contact')} <span>{t('Required')}</span></h2>
               <div className="contact-fields">
                 {field('Full Name', 'contact', { required: true, placeholder: 'Enter full name', maxLength: 60 })}
                 {phoneField('phone', 'phoneCountry')}
@@ -437,14 +451,14 @@ function Setup({ user, saved }) {
               </div>
             </section>
             <section className="workflow-card contact-card contact-secondary" aria-labelledby="secondary-contact-heading">
-              <h2 id="secondary-contact-heading">Secondary Contact <span>Optional</span></h2>
+              <h2 id="secondary-contact-heading">{t('Secondary Contact')} <span>{t('Optional')}</span></h2>
               {values.secondary && <div className="contact-fields">
                 {field('Full Name', 'secondName', { required: true, placeholder: 'Enter full name', maxLength: 60 })}
                 {phoneField('secondPhone', 'secondPhoneCountry')}
                 {relationshipField('secondRelationship')}
               </div>}
               <button type="button" onClick={() => values.secondary ? removeSecondary() : change('secondary', true)}>
-                {values.secondary ? 'Remove secondary contact' : 'Add secondary contact'}
+                {t(values.secondary ? 'Remove secondary contact' : 'Add secondary contact')}
               </button>
             </section>
           </>}
@@ -455,7 +469,7 @@ function Setup({ user, saved }) {
           </>}
           {(step === 3 || step === 4) && <Entries key={step} step={step} values={values} change={change} managing={completed}/>}
           {position === 5 && (pagesPreview
-            ? <><h2>Upload a medical report</h2><p>Private report uploads are unavailable in this preview.</p></>
+            ? <><h2>{t('Upload a medical report')}</h2><p>{t('Private report uploads are unavailable in this preview.')}</p></>
             : <MedicalReports uid={user.uid} duringSetup/>)}
           {position === 6 && <>
             <Choices label="Have you had surgery?" options={['No', 'Yes']} selected={[values.surgery]} choose={v => setValues(previous => v === 'Yes' ? { ...previous, surgery: v } :
@@ -463,29 +477,29 @@ function Setup({ user, saved }) {
             {values.surgery === 'Yes' && <>{field('Surgery Type', 'procedure', { required: true })}{field('Surgery Date', 'date', { type: 'date' })}{field('Notes', 'surgeryNotes')}</>}
           </>}
           {position === 7 && <>
-            <label className="workflow-field">Your note (optional)
+            <label className="workflow-field">{t('Your note (optional)')}
               <textarea rows={5} maxLength={500} value={values.note ?? ''} aria-describedby="note-help"
-                onChange={e => change('note', e.target.value)} placeholder="For example: I carry an inhaler in my left jacket pocket."/></label>
-            <p id="note-help" className="note-help">{(values.note ?? '').length} of 500 characters. {sharingActive ? changesNotice : 'Private until you turn on “Note for responders” in Manage Visibility.'}</p>
+                onChange={e => change('note', e.target.value)} placeholder={t('For example: I carry an inhaler in my left jacket pocket.')}/></label>
+            <p id="note-help" className="note-help">{t('{count} of 500 characters.', { count: (values.note ?? '').length })} {t(sharingActive ? changesNotice : 'Private until you turn on “Note for responders” in Manage Visibility.')}</p>
           </>}
           {position === 8 && <>
-            <h2>Your profile is ready</h2><strong>{values.name}</strong>
-            <p>Review your medical information and choose what to share.</p>
+            <h2>{t('Your profile is ready')}</h2><strong dir="auto">{values.name}</strong>
+            <p>{t('Review your medical information and choose what to share.')}</p>
             <div className="workflow-actions">
-              <button type="submit" value="profile" disabled={busy}>Open Medical Profile</button>
-              <button type="submit" className="workflow-primary" disabled={busy}>Open Dashboard</button>
+              <button type="submit" value="profile" disabled={busy}>{t('Open Medical Profile')}</button>
+              <button type="submit" className="workflow-primary" disabled={busy}>{t('Open Dashboard')}</button>
             </div>
           </>}
 
         </div>
-        {position === 2 && <p className="workflow-privacy">{sharingActive ? changesNotice : 'Information here is shared only if you turn it on in Manage Visibility and save.'}</p>}
+        {position === 2 && <p className="workflow-privacy">{t(sharingActive ? changesNotice : 'Information here is shared only if you turn it on in Manage Visibility and save.')}</p>}
         {position < 9 && <div className="workflow-actions workflow-controls">
-          <button type="button" disabled={busy} onClick={back}>{settingUp && position === 0 ? 'Log out' : completed ? 'Back' : '← Back'}</button>
-          <button className="workflow-primary" type="submit" disabled={busy}>{position === 8 ? 'Get Started' : submitLabel}</button>
+          <button type="button" disabled={busy} onClick={back}>{settingUp && position === 0 ? t('Log out') : completed || language === 'ar' ? t('Back') : '← Back'}</button>
+          <button className="workflow-primary" type="submit" disabled={busy}>{t(position === 8 ? 'Get Started' : submitLabel)}</button>
         </div>}
         {settingUp && position === 0 && pagesPreview &&
-          <p className="workflow-demo-note">Use sample details. This demo saves them in this tab until you log out.</p>}
-        <div role="status">{message}</div>
+          <p className="workflow-demo-note">{t('Use sample details. This demo saves them in this tab until you log out.')}</p>}
+        <div role="status">{t(message)}</div>
       </form>
     </div>
   </main>;
@@ -498,9 +512,10 @@ export function AccountWorkflow({ user }) {
 }
 
 function ProfileLoading() {
+  const t = useT();
   const reduceMotion = useReducedMotion();
   const still = reduceMotion ? { opacity: 1 } : undefined;
-  return <main className="profile-loading" role="status" aria-live="polite" aria-label="Loading your medical profile">
+  return <main className="profile-loading" role="status" aria-live="polite" aria-label={t('Loading your medical profile')}>
     <motion.span className="profile-loading__glow profile-loading__glow--blue" aria-hidden="true"
       animate={reduceMotion ? still : { x: [0, 24, 0], y: [0, -14, 0], scale: [1, 1.08, 1] }}
       transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}/>
@@ -527,9 +542,9 @@ function ProfileLoading() {
         </svg>
       </div>
       <div className="profile-loading__brand"><img src={appPath('/design/verify-0.svg')} alt=""/><span>MedLink</span></div>
-      <p className="profile-loading__eyebrow">YOUR PRIVATE HEALTH SPACE</p>
-      <h1>Loading your profile</h1>
-      <p className="profile-loading__copy">Getting your dashboard ready…</p>
+      <p className="profile-loading__eyebrow">{t('YOUR PRIVATE HEALTH SPACE')}</p>
+      <h1>{t('Loading your profile')}</h1>
+      <p className="profile-loading__copy">{t('Getting your dashboard ready…')}</p>
       <div className="profile-loading__skeleton" aria-hidden="true">
         <span/><span/><span/>
       </div>
@@ -543,6 +558,7 @@ function ProfileLoading() {
 }
 
 function ProfileLoadError({ errorCode, onRetry, onLogout }) {
+  const t = useT();
   const reduceMotion = useReducedMotion();
   const message = errorCode === 'permission-denied'
     ? 'Firebase denied access to this profile. Check the account and Firestore rules, then try again.'
@@ -572,12 +588,12 @@ function ProfileLoadError({ errorCode, onRetry, onLogout }) {
         <span>!</span>
       </motion.div>
       <div className="profile-loading__brand"><img src={appPath('/design/verify-0.svg')} alt=""/><span>MedLink</span></div>
-      <p className="profile-loading__eyebrow">PROFILE CONNECTION</p>
-      <h1>We couldn’t load your profile</h1>
-      <p className="profile-load-error__message" role="alert">{message}</p>
+      <p className="profile-loading__eyebrow">{t('PROFILE CONNECTION')}</p>
+      <h1>{t('We couldn’t load your profile')}</h1>
+      <p className="profile-load-error__message" role="alert">{t(message)}</p>
       <div className="profile-load-error__actions">
-        <button className="profile-load-error__retry" type="button" onClick={onRetry}>Try again</button>
-        <button className="profile-load-error__logout" type="button" onClick={onLogout}>Log out</button>
+        <button className="profile-load-error__retry" type="button" onClick={onRetry}>{t('Try again')}</button>
+        <button className="profile-load-error__logout" type="button" onClick={onLogout}>{t('Log out')}</button>
       </div>
     </motion.section>
   </main>;

@@ -8,11 +8,11 @@
 .med-name { font-weight: 600; }
 .med-name small, .med-source { font-weight: 400; color: #4a5f7a; font-size: 12.5px; }
 .med-product { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; color: var(--medlink-text); }
-.med-product span + span::before { content: '·'; margin-right: 8px; color: #6b7f99; }
+.med-product span + span::before { content: '·'; margin-inline-end: 8px; color: #6b7f99; }
 .med-note { padding: 8px 12px; font-size: 13px; color: #4a5f7a; }
 .workflow-hint, .med-status, .med-selected, .med-warning { margin: 0; font-size: 13px; font-weight: 400; color: #4a5f7a; line-height: 1.4; }
 .med-selected { color: #0b4a96; }
-.med-warning { padding: 8px 10px; border-left: 4px solid #b45309; background: #fff7ed; color: #7a3a05; border-radius: 4px; }
+.med-warning { padding: 8px 10px; border-inline-start: 4px solid #b45309; background: #fff7ed; color: #7a3a05; border-radius: 4px; }
 .med-status { color: #7a3a05; }
 .med-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .med-attribution { font-size: 13px; color: #4a5f7a; }

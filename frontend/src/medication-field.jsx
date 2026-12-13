@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { foldText, loadMedicationIndex, searchMedications } from './medication-search';
+import { t, useT } from './i18n';
 import './medication-field.css';
 
 const NAME_LIMIT = 60;
@@ -30,9 +31,9 @@ export function primaryName(r) {
 }
 
 const usesInn = r => r.matchedOn === 'inn' || foldText(primaryName(r)) !== foldText(r.usName);
-const sourceLabel = r => r.matchedOn === 'ar'
+const sourceLabel = r => t(r.matchedOn === 'ar'
   ? (r.source.startsWith('Wikidata INN') ? 'Arabic INN via Wikidata' : 'Arabic name unverified')
-  : usesInn(r) ? (r.kind === 'product' ? 'RxNorm · INN name via Wikidata' : 'WHO INN via Wikidata') : 'RxNorm';
+  : usesInn(r) ? (r.kind === 'product' ? 'RxNorm · INN name via Wikidata' : 'WHO INN via Wikidata') : 'RxNorm');
 
 // Longest prefix that fits, cut only at " / " ingredient boundaries, then at spaces. Never mid-word.
 function shorten(parts, sep) {
@@ -72,7 +73,16 @@ export function fillText(r) {
   return { text: words?.text ?? '', shortened: true, omitted: [] };
 }
 
+// Translated sentence with {placeholders} filled by React nodes (drug names stay as catalogued).
+function tRich(text, nodes) {
+  return t(text).split(/(\{\w+\})/).map((part, index) => {
+    const match = /^\{(\w+)\}$/.exec(part);
+    return match ? <React.Fragment key={index}>{nodes[match[1]]}</React.Fragment> : part;
+  });
+}
+
 export function MedicationName({ value = '', rxcui, catalog, onType, onPick, duplicateOf }) {
+  const t = useT();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -114,16 +124,16 @@ export function MedicationName({ value = '', rxcui, catalog, onType, onPick, dup
     else if (event.key === 'Enter' && showList && active >= 0) { event.preventDefault(); choose(options[active]); }
     else if (event.key === 'Escape' && showList) { event.preventDefault(); setOpen(false); setActive(-1); }
   }
-  const status = catalog.status === 'loading' ? 'Loading medication catalog…'
-    : catalog.status === 'unavailable' ? 'Medication catalog unavailable — type the name.' : '';
+  const status = catalog.status === 'loading' ? t('Loading medication catalog…')
+    : catalog.status === 'unavailable' ? t('Medication catalog unavailable — type the name.') : '';
   const announce = showList && catalog.status === 'ready'
-    ? `${results.length} catalog ${results.length === 1 ? 'suggestion' : 'suggestions'}, plus use as typed.` : '';
+    ? t(results.length === 1 ? '1 catalog suggestion, plus use as typed.' : '{count} catalog suggestions, plus use as typed.', { count: results.length }) : '';
   const listId = `${id}-list`;
   const optionId = i => `${id}-opt-${i}`;
   const linked = rxcui !== undefined && rxcui !== null && rxcui !== '';
 
   return <div className="workflow-field med-combo">
-    <label htmlFor={`${id}-input`}>Medication Name</label>
+    <label htmlFor={`${id}-input`}>{t('Medication Name')}</label>
     <div className="med-combo-box">
       <input ref={input} id={`${id}-input`} role="combobox" aria-autocomplete="list" aria-expanded={showList}
         aria-controls={listId} aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
@@ -132,30 +142,32 @@ export function MedicationName({ value = '', rxcui, catalog, onType, onPick, dup
         onBlur={() => { setOpen(false); setActive(-1); }}
         onChange={e => { setPicked(null); setActive(-1); setOpen(true); onType(e.target.value); }}
         onKeyDown={keydown}/>
-      {showList && <div className="med-pop"><ul id={listId} role="listbox" aria-label="Medication suggestions" aria-busy={stale} className="med-list">
+      {showList && <div className="med-pop"><ul id={listId} role="listbox" aria-label={t('Medication suggestions')} aria-busy={stale} className="med-list">
         {options.map((option, i) => <li key={option.typed ? 'typed' : option.kind + option.rxcui + option.matchedOn} id={optionId(i)} role="option"
           aria-selected={i === active} className={'med-option' + (option.typed ? ' med-option-typed' : '') + (i === active ? ' is-active' : '')}
           onPointerDown={e => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => choose(option)}>
-          {option.typed ? <span>Use “<bdi dir="auto">{typed}</bdi>” as typed</span> : <Suggestion r={option}/>}
+          {option.typed ? <span>{tRich('Use “{name}” as typed', { name: <bdi dir="auto">{typed}</bdi> })}</span> : <Suggestion r={option}/>}
         </li>)}
       </ul>
-        {catalog.status === 'loading' && <p className="med-note">Loading medication catalog…</p>}
-        {catalog.status === 'ready' && !stale && !results.length && <p className="med-note">No catalog match. You can use what you typed.</p>}
+        {catalog.status === 'loading' && <p className="med-note">{t('Loading medication catalog…')}</p>}
+        {catalog.status === 'ready' && !stale && !results.length && <p className="med-note">{t('No catalog match. You can use what you typed.')}</p>}
       </div>}
     </div>
-    <p id={`${id}-help`} className="workflow-hint">Search by generic (active ingredient) name in English or Arabic. Brand names aren't in the catalog yet — type them as written.</p>
+    <p id={`${id}-help`} className="workflow-hint">{t("Search by generic (active ingredient) name in English or Arabic. Brand names aren't in the catalog yet — type them as written.")}</p>
     {status && <p role="status" className="med-status">{status}</p>}
     <span className="med-sr" role="status" aria-live="polite">{announce}</span>
-    {picked && <p className="med-selected">Filled from the catalog: <bdi dir="auto">{picked.filled}</bdi>
-      {picked.kind === 'product' && <> (RxNorm: <bdi dir="auto">{picked.detail || `${picked.usName} ${formatStrength(picked.strength)} ${picked.form}`}</bdi>)</>}
-      . Edit the text if it is not right.</p>}
-    {picked?.shortened && <p className="med-warning" role="status">Shortened to fit 60 characters{picked.omitted?.length ? ` — also contains: ${picked.omitted.join(', ')}` : ''}. Check it.</p>}
-    {!picked && linked && <p className="med-selected">Linked to a catalog entry. Editing the name removes the link.</p>}
-    {duplicateOf && <p className="med-warning" role="status">This looks the same as {duplicateOf}. Keep both only if they are different medicines or doses.</p>}
+    {picked && <p className="med-selected">{tRich('Filled from the catalog: {name}{detail}. Edit the text if it is not right.', {
+      name: <bdi dir="auto">{picked.filled}</bdi>,
+      detail: picked.kind === 'product' ? <> (RxNorm: <bdi dir="auto">{picked.detail || `${picked.usName} ${formatStrength(picked.strength)} ${picked.form}`}</bdi>)</> : null,
+    })}</p>}
+    {picked?.shortened && <p className="med-warning" role="status">{picked.omitted?.length ? t('Shortened to fit 60 characters — also contains: {items}. Check it.', { items: picked.omitted.join(', ') }) : t('Shortened to fit 60 characters. Check it.')}</p>}
+    {!picked && linked && <p className="med-selected">{t('Linked to a catalog entry. Editing the name removes the link.')}</p>}
+    {duplicateOf && <p className="med-warning" role="status">{tRich('This looks the same as {item}. Keep both only if they are different medicines or doses.', { item: <bdi dir="auto">{duplicateOf}</bdi> })}</p>}
   </div>;
 }
 
 function Suggestion({ r }) {
+  const t = useT();
   const arabic = r.matchedOn === 'ar';
   const english = primaryName(r);
   const usDiffers = foldText(english) !== foldText(r.usName);
@@ -164,21 +176,22 @@ function Suggestion({ r }) {
     <span className="med-name">
       {arabic && <><bdi dir="auto" lang="ar" className="med-ar">{r.display}</bdi> · </>}
       <bdi>{english}</bdi>
-      {usDiffers && <small> · US: {r.usName}</small>}
+      {usDiffers && <small> · {t('US:')} <bdi>{r.usName}</bdi></small>}
     </span>
     {r.kind === 'product' && (strength || r.form) && <span className="med-product">
       {[strength, r.form].filter(Boolean).map((part, i) => <span key={i}>{part}</span>)}
     </span>}
     <small className="med-source">{sourceLabel(r)}</small>
-    {r.fuzzy && <small className="med-fuzzy">Not an exact match — check spelling</small>}
+    {r.fuzzy && <small className="med-fuzzy">{t('Not an exact match — check spelling')}</small>}
   </>;
 }
 
 export function MedicationAttribution({ catalog }) {
+  const t = useT();
   if (catalog.status !== 'ready') return null;
   const sources = catalog.index.meta?.sources ?? [];
   return <details className="med-attribution">
-    <summary>Medication names from RxNorm (U.S. NLM) and Wikidata</summary>
+    <summary>{t('Medication names from RxNorm (U.S. NLM) and Wikidata')}</summary>
     {sources.map(s => s.attribution && <p key={s.name}>{s.attribution}</p>)}
   </details>;
 }

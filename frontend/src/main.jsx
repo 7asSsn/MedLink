@@ -5,6 +5,7 @@ import { authenticate, watchAccount } from './auth';
 import { AccountWorkflow } from './workflow';
 import { Assessment } from './assessment';
 import { GlobalCursor } from './ui/global-cursor';
+import { useT, useLanguage, toggleLanguage } from './i18n';
 import './styles.css';
 
 const asset = name => appPath('/design/' + name + '.svg');
@@ -14,29 +15,40 @@ const register = mode === 'register';
 const reset = mode === 'reset';
 const emailDomains = ['gmail.com', 'outlook.com', 'icloud.com', 'yahoo.com'];
 
+// Same visual language as the landing `.landing-language` link; out of flow so the English layout does not move.
+function LanguageSwitch() {
+  const next = useLanguage() === 'ar' ? 'en' : 'ar';
+  return <button type="button" className="auth-language animated-link" lang={next} onClick={toggleLanguage}>
+    {next === 'ar' ? 'العربية' : 'English'}
+  </button>;
+}
+
 function Brand() {
   return <div className="brand">{icon('imgIcon')} MedLink</div>;
 }
 
 function BrandPanel() {
+  const t = useT();
   const benefits = ['Create a medical profile', 'Link an NFC card', 'Responders see only what they need'];
   return <aside><Brand/><img className="shield" src={asset('imgIcon4')} alt=""/>
-    <div className="brand-content"><h2>Your medical information, ready when it matters</h2>
-      <ul>{benefits.map((item, i) => <li key={item}><span>{icon('imgIcon' + (i + 1))}</span>{item}</li>)}</ul>
+    <div className="brand-content"><h2>{t('Your medical information, ready when it matters')}</h2>
+      <ul>{benefits.map((item, i) => <li key={item}><span>{icon('imgIcon' + (i + 1))}</span>{t(item)}</li>)}</ul>
     </div><div className="spacer"/></aside>;
 }
 
 function Field({ label, name, type = 'text', placeholder, autoComplete }) {
+  const t = useT();
   const [shown, setShown] = useState(false);
-  return <div className="field"><label htmlFor={name}>{label}</label><div className="input-wrap">
-    <input id={name} name={name} required type={shown ? 'text' : type} placeholder={placeholder}
-      autoComplete={autoComplete} minLength={register && type === 'password' ? 8 : undefined}/>
-    {type === 'password' && <button type="button" className="eye" aria-label={(shown ? 'Hide ' : 'Show ') + label.toLowerCase()}
+  return <div className="field"><label htmlFor={name}>{t(label)}</label><div className="input-wrap">
+    <input id={name} name={name} required type={shown ? 'text' : type} placeholder={placeholder && t(placeholder)}
+      dir={type === 'password' ? 'ltr' : 'auto'} autoComplete={autoComplete} minLength={register && type === 'password' ? 8 : undefined}/>
+    {type === 'password' && <button type="button" className="eye" aria-label={t((shown ? 'Hide ' : 'Show ') + label.toLowerCase())}
       aria-pressed={shown} onClick={() => setShown(!shown)}/>}
-  </div>{register && name === 'password' && <small>At least 8 characters, a number and a symbol</small>}</div>;
+  </div>{register && name === 'password' && <small>{t('At least 8 characters, a number and a symbol')}</small>}</div>;
 }
 
 function EmailField() {
+  const t = useT();
   const input = useRef(null);
   const [address, setAddress] = useState('');
   const match = /^([^@\s]+)@([^@\s]*)$/.exec(address);
@@ -54,15 +66,15 @@ function EmailField() {
   return <div className="field" onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) setAddress('');
   }}>
-    <label htmlFor="email">Email</label>
-    <input ref={input} id="email" name="email" type="email" inputMode="email" autoComplete="email"
+    <label htmlFor="email">{t('Email')}</label>
+    <input ref={input} id="email" name="email" type="email" dir="ltr" inputMode="email" autoComplete="email"
       autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="you@example.com" required
       onFocus={event => setAddress(event.currentTarget.value)}
       onChange={event => setAddress(event.currentTarget.value)}/>
-    {suggestions.length > 0 && <div className="email-suggestions" role="group" aria-label="Email domain suggestions">
+    {suggestions.length > 0 && <div className="email-suggestions" role="group" aria-label={t('Email domain suggestions')}>
       {suggestions.map(domain => <button key={domain} type="button"
         onMouseDown={event => event.preventDefault()} onClick={() => choose(domain)}>
-        @{domain}
+        <bdi dir="ltr">@{domain}</bdi>
       </button>)}
     </div>}
   </div>;
@@ -83,6 +95,9 @@ const authErrors = {
 };
 
 function AuthScreen() {
+  const t = useT();
+  const isArabic = useLanguage() === 'ar';
+  useEffect(() => { document.title = t('MedLink | Patient access'); }, [isArabic]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   async function run(fields) {
@@ -103,19 +118,20 @@ function AuthScreen() {
   }
   const title = reset ? 'Reset your password' : register ? 'Create your account' : 'Welcome back';
   return <main className={mode}>{!reset && <BrandPanel/>}<section>
+    <LanguageSwitch/>
     {reset && <Brand/>}
-    <div className="card"><header><h1><span className="desktop">{title}</span><span className="mobile">{reset ? title : register ? 'Sign Up' : 'Sign In'}</span></h1>
-    <p>{reset ? 'Enter your email and we will send you a reset link.' : register ? 'Start your emergency medical profile.' : 'Log in to manage your medical profile.'}</p></header>
+    <div className="card"><header><h1><span className="desktop">{t(title)}</span><span className="mobile">{t(reset ? title : register ? 'Sign Up' : 'Sign In')}</span></h1>
+    <p>{t(reset ? 'Enter your email and we will send you a reset link.' : register ? 'Start your emergency medical profile.' : 'Log in to manage your medical profile.')}</p></header>
     <form onSubmit={e=>{e.preventDefault();run(Object.fromEntries(new FormData(e.currentTarget)));}}>
     {register && <Field label="Full name" name="name" placeholder="Your full name" autoComplete="name"/>}
     <EmailField/>
     {!reset && <Field label="Password" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'}/>}
     {register && <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password"/>}
-    {mode==='login' && <a className="forgot animated-link" href={appPath('/forgot-password')}>Forgot password?</a>}
-    <button className="primary star-border" disabled={busy}><span className="desktop">{reset ? 'Send reset link' : register ? 'Create account' : 'Log in'}</span><span className="mobile">{reset ? 'Send reset link' : register ? 'Sign Up' : 'Sign In'}</span></button>
+    {mode==='login' && <a className="forgot animated-link" href={appPath('/forgot-password')}>{t('Forgot password?')}</a>}
+    <button className="primary star-border" disabled={busy}><span className="desktop">{t(reset ? 'Send reset link' : register ? 'Create account' : 'Log in')}</span><span className="mobile">{t(reset ? 'Send reset link' : register ? 'Sign Up' : 'Sign In')}</span></button>
     </form>
-    <div className="switch">{reset ? <a className="animated-link" href={appPath('/login')}>Back to log in</a> : register ? <>Already have an account? <a className="animated-link" href={appPath('/login')}>Log in</a></> : <><span className="desktop">New to MedLink? <a className="animated-link" href={appPath('/register')}>Create an account</a></span><span className="mobile">Don’t have an account? <a className="animated-link" href={appPath('/register')}>Sign up</a></span></>}</div>
-    <div role="status">{message}</div></div></section></main>;
+    <div className="switch">{reset ? <a className="animated-link" href={appPath('/login')}>{t('Back to log in')}</a> : register ? <>{t('Already have an account?')} <a className="animated-link" href={appPath('/login')}>{t('Log in')}</a></> : <><span className="desktop">{t('New to MedLink?')} <a className="animated-link" href={appPath('/register')}>{t('Create an account')}</a></span><span className="mobile">{t('Don’t have an account?')} <a className="animated-link" href={appPath('/register')}>{t('Sign up')}</a></span></>}</div>
+    <div role="status">{t(message)}</div></div></section></main>;
 }
 
 function App() {

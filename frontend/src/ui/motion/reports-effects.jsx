@@ -1,6 +1,7 @@
 // Folder, FolderFloat, GooeyNav and CallChip: the My Reports entry, flourish, filter tabs and save status.
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useReducedMotionPref } from './use-motion';
+import { useT } from '../../i18n';
 import './motion.css';
 
 /** Decorative folder glyph; its lid lifts a little on hover/focus of the surrounding control. aria-hidden: the label is the control's text. */
@@ -21,6 +22,7 @@ export function FolderFloat() {
 
 /** Tab-like filter with a gooey active blob. Labels and click targets never move; only the aria-hidden blob layer is filtered. */
 export function GooeyNav({ label, items, value, onChange }) {
+  const t = useT();
   const id = useId().replace(/:/g, '');
   const root = useRef(null);
   const [blob, setBlob] = useState(null);
@@ -34,7 +36,7 @@ export function GooeyNav({ label, items, value, onChange }) {
     if (root.current) ro?.observe(root.current);
     return () => ro?.disconnect();
   }, [value, items]);
-  return <div ref={root} className="motion-gooey" data-motion="gooey" role="group" aria-label={label}>
+  return <div ref={root} className="motion-gooey" data-motion="gooey" role="group" aria-label={t(label)}>
     <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
       <filter id={`goo-${id}`}><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="b"/>
         <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"/></filter>
@@ -42,14 +44,15 @@ export function GooeyNav({ label, items, value, onChange }) {
     <span className="motion-gooey-layer" aria-hidden="true" style={{ filter: `url(#goo-${id})` }}>
       {blob && <i style={{ left: blob.left, width: blob.width, height: blob.height }}/>}
     </span>
-    {items.map(([key, text]) => <button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)}>{text}</button>)}
+    {items.map(([key, text]) => <button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)}>{t(text)}</button>)}
   </div>;
 }
 
 /** Real save status: pending while the upload is in flight, success only after it resolved, failure with the error text. */
 export function CallChip({ state, pending = 'Saving…', success = 'Saved', failure = 'Not saved' }) {
+  const t = useT();
   if (!state || state === 'idle') return null;
-  const text = { pending, success, failed: failure }[state];
+  const text = t({ pending, success, failed: failure }[state]);
   return <span className="motion-chip" data-motion="call-chip" data-state={state} aria-hidden="true">
     {state === 'pending' && <i className="motion-chip-spinner"/>}
     {state === 'success' && <svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path d="m3 8.5 3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>}

@@ -149,7 +149,7 @@ main.assessment { align-items: stretch; color: var(--medlink-heading); }
 @media (max-width: 850px) {
   .assessment-sources, .assessment-grid { display: block; } .assessment-sources .manual { display: none; }
   .assessment-body { padding: 14px 16px 24px; }
-  .assessment-body h1 { text-align: left; }
+  .assessment-body h1 { text-align: start; }
   .assessment-field { grid-template-columns: 38px minmax(0, 1fr) 104px; }
 }
 
@@ -494,3 +494,6 @@ main.assessment { align-items: stretch; color: var(--medlink-heading); }
   .assessment-guidance { margin-top: 0; }
   .assessment-sources { display: grid; grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Arabic / RTL: numeric inputs stay LTR (dir="ltr" in markup; right-aligned by styles.css); the forward chevron mirrors. */
+html[dir="rtl"] .assessment .cta-chevron { transform: scaleX(-1); }

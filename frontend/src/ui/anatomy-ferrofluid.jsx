@@ -4,6 +4,7 @@ import { linkFerrofluidProgram } from './ferrofluid';
 import { useInView, useReducedMotionPref } from './motion/use-motion';
 import { ANATOMY_BOUND_FRAGMENT, ANATOMY_RENDER_FRAGMENT, ANATOMY_SIM_FRAGMENT } from './anatomy-ferrofluid-shader';
 import './anatomy-ferrofluid.css';
+import { useT } from '../i18n';
 
 const size = [80, 108];
 const artUrl = appPath('/design/anatomy-surface/anatomy.webp');
@@ -183,6 +184,7 @@ export default function AnatomyFerrofluid() {
   const visible = useInView(box, { once: false, threshold: .025 });
   const [live, setLive] = useState(false);
   const [paused, setPaused] = useState(false);
+  const t = useT();
   const running = useRef(false);
   const wakeRef = useRef(null);
   running.current = visible && !paused;
@@ -270,7 +272,7 @@ export default function AnatomyFerrofluid() {
     onPointerUp={event => { if (event.pointerType !== 'mouse') leave(); }} onPointerCancel={leave}>
     <img src={artUrl} alt="" draggable={false}/>
     {!reduced && <canvas ref={canvas} aria-hidden="true"/>}
-    {live && !reduced && <button type="button" className="anatomy-ferro-toggle" aria-label={paused ? 'Resume anatomy animation' : 'Pause anatomy animation'}
+    {live && !reduced && <button type="button" className="anatomy-ferro-toggle" aria-label={t(paused ? 'Resume anatomy animation' : 'Pause anatomy animation')}
       onPointerDown={event => event.stopPropagation()} onClick={() => setPaused(value => !value)}>
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
         {paused ? <path d="M5 3 13 8 5 13Z" fill="currentColor"/> : <path d="M6 4v8m4-8v8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>}
