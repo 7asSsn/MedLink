@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import './hold-button.css';
+import { useT } from '../i18n';
 
 const TAP_MS = 250;
 const HIT_PAD = 10;
@@ -33,6 +34,7 @@ export default function HoldButton({
   onTap,
   className = ''
 }) {
+  const t = useT();
   const [phase, setPhase] = useState('idle');
   const [input, setInput] = useState(null);
   const phaseRef = useRef('idle');
@@ -259,7 +261,7 @@ export default function HoldButton({
         </span>
       </span>
       <span id={hintId} className="hold-button__sr">
-        Press and hold for {Math.round(holdTime / 100) / 10} seconds to confirm
+        {t('Press and hold for {seconds} seconds to confirm', { seconds: Math.round(holdTime / 100) / 10 })}
       </span>
     </button>
   );

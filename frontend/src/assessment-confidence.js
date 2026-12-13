@@ -1,0 +1,7 @@
+// Display bands for research-model confidence. These are UI thresholds, not clinical risk categories.
+export function assessmentConfidence(score) {
+  if (!Number.isFinite(score) || score < 0 || score > 1) return null;
+  const percent = Math.round(score * 1000) / 10;
+  const label = percent >= 80 ? 'High' : percent >= 60 ? 'Medium' : 'Low';
+  return { percent, label };
+}

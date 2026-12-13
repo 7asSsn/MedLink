@@ -160,7 +160,7 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await page.getByRole('button', { name: 'Save assessment' }).click();
   await expect(page.getByText('Assessment saved.')).toBeVisible();
   await page.goto('/account');
-  await expect(page.getByText(/Research result:/)).toBeVisible();
+  await expect(page.getByText(/^Disease-(absent|present) pattern · Research result$/)).toBeVisible();
   await expect(page.getByText('Informational assessment only. This is not a diagnosis.')).toBeVisible();
   await page.getByRole('button', { name: 'Remove saved assessment' }).click();
   await expect(page.getByText('Not assessed yet', { exact: true })).toBeVisible();

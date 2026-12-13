@@ -15,7 +15,7 @@ void main() {
   gl_Position = vec4(aPosition, 0.0, 1.0);
 }`;
 
-const SIM_FRAGMENT = `#version 300 es
+export const SIM_FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D uState;
 uniform vec2 uGridOrigin;
@@ -104,7 +104,7 @@ void main() {
   outState = vec4(height, velocity, mound * front * uMound, 1.0);
 }`;
 
-const BOUND_FRAGMENT = `#version 300 es
+export const BOUND_FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D uState;
 uniform vec2 uGridOrigin;
@@ -409,7 +409,7 @@ const compile = (gl, type, source) => {
   return null;
 };
 
-const link = (gl, fragmentSource) => {
+export const linkFerrofluidProgram = (gl, fragmentSource) => {
   const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
   const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
   const program = gl.createProgram();
@@ -508,9 +508,9 @@ const Ferrofluid = ({
     if (!container || !canvas || !gl) return undefined;
 
     const floatTargets = Boolean(gl.getExtension('EXT_color_buffer_float'));
-    const sim = link(gl, SIM_FRAGMENT);
-    const bounds = link(gl, BOUND_FRAGMENT);
-    const render = link(gl, RENDER_FRAGMENT);
+    const sim = linkFerrofluidProgram(gl, SIM_FRAGMENT);
+    const bounds = linkFerrofluidProgram(gl, BOUND_FRAGMENT);
+    const render = linkFerrofluidProgram(gl, RENDER_FRAGMENT);
     if (!sim || !bounds || !render) return undefined;
 
     const buffer = gl.createBuffer();

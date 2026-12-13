@@ -21,7 +21,13 @@ function setMeta(name, content) {
 setMeta('referrer', 'strict-origin');
 setMeta('robots', 'noindex, nofollow, noarchive');
 
-const initialLanguage = () => new URLSearchParams(location.search).get('lang') === 'ar' ? 'ar' : 'en';
+// Same preference key as the rest of MedLink, but read here directly: this route must not load the app's dictionaries.
+const languageKey = 'medlink-language';
+const initialLanguage = () => {
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (requested === 'ar' || requested === 'en') { try { localStorage.setItem(languageKey, requested); } catch { /* optional */ } return requested; }
+  try { return localStorage.getItem(languageKey) === 'ar' ? 'ar' : 'en'; } catch { return 'en'; }
+};
 const slotValues = group => Object.entries(group ?? {}).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([, value]) => value);
 
 function withTimeout(request) {
@@ -191,6 +197,7 @@ function MedicalId() {
   // Keeps the fragment: only the query string changes, and no navigation happens.
   const switchLanguage = useCallback(() => {
     const next = language === 'ar' ? 'en' : 'ar';
+    try { localStorage.setItem(languageKey, next); } catch { /* preference is optional */ }
     const url = new URL(location.href);
     if (next === 'ar') url.searchParams.set('lang', 'ar'); else url.searchParams.delete('lang');
     history.replaceState(history.state, '', url);

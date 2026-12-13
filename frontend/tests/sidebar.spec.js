@@ -77,7 +77,7 @@ test('the waves animate, and stop under reduced motion', async ({ page, request 
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, await account(request));
   const running = () => page.evaluate(() => document.getAnimations()
-    .filter(a => a.effect?.target?.closest?.('.dashboard-nav') && a.playState === 'running').length);
+    .filter(a => a.effect?.target?.matches?.('.sidebar-wave') && a.playState === 'running').length);
   expect(await running()).toBe(2);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await running()).toBe(0);

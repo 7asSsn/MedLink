@@ -268,3 +268,6 @@
    rows and segmented tabs; those keep the focus ring only. Pill buttons keep the effect. */
 .ev-switch-row::after, .ev-segment button::after { content: none; }
 .ev-switch-row:focus-visible, .ev-segment button:focus-visible { outline: 3px solid var(--ev-info); outline-offset: 2px; }
+
+/* Mirror the directional back arrow; the rest of the layout follows the document direction. */
+[dir="rtl"] .ev-back img { transform: scaleX(-1); }

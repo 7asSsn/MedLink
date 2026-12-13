@@ -1,4 +1,4 @@
-// Home 360 turntable and the real-mobile-web-app pass (no fake phone chrome, safe areas, installable manifest).
+// Home anatomical visual and mobile web app shell (safe areas and installable manifest).
 // Local emulators and synthetic data only.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -24,150 +24,96 @@ async function signIn(page, email) {
   await page.getByRole('button', { name: /^(Log in|Sign In)$/ }).click();
 }
 const home = async (page, request) => { await signIn(page, await makeAccount(request, 9)); await expect(page.getByRole('heading', { name: /Good morning/i })).toBeVisible(); };
-const turntable = page => page.locator('[data-turntable="frames"]');
-const frameOf = async page => Number(await turntable(page).getAttribute('data-frame'));
+const anatomy = page => page.locator('.anatomy-ferro');
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-const spunHome = async (page, request) => {
-  await home(page, request);
-  await expect(turntable(page)).toHaveAttribute('data-ready', 'true');
-  await page.waitForTimeout(3000);
-  await expect.poll(() => frameOf(page)).toBe(0);
-};
 
-test('turntable: 48 frames load, one 2.4s turn visits many frames and rests on frame 000', async ({ page, request }) => {
-  const failed = [];
-  page.on('response', r => { if (r.url().includes('anatomy-turntable') && !r.ok()) failed.push(r.url()); });
-  await page.addInitScript(() => {
-    window.__frames = [];
-    new MutationObserver(() => {
-      const el = document.querySelector('[data-turntable="frames"]');
-      if (el) { const f = Number(el.dataset.frame); if (window.__frames.at(-1) !== f) window.__frames.push(f); }
-    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-frame'], childList: true });
-  });
+test('Home shows one assessment card and loads the anatomical WebGL turntable', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await home(page, request);
-  await expect(turntable(page)).toHaveAttribute('data-ready', 'true');
-  await page.waitForTimeout(3200);
-  const frames = await page.evaluate(() => window.__frames);
-  expect(new Set(frames).size).toBeGreaterThan(30);
-  expect(frames.at(-1)).toBe(0);
-  expect(await frameOf(page)).toBe(0);
-  expect(failed).toEqual([]);
-  const loaded = await page.evaluate(async () => (await Promise.all(Array.from({ length: 48 }, (_, i) => fetch(`/design/anatomy-turntable/frame-${String(i).padStart(3, '0')}.webp`).then(r => r.ok && r.headers.get('content-type') === 'image/webp')))).every(Boolean));
-  expect(loaded).toBe(true);
-  expect(await turntable(page).locator('img').getAttribute('src')).toContain('frame-000.webp');
+  await expect(page.locator('.dashboard-assessment')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Continue assessment' })).toHaveCount(1);
+  await expect(anatomy(page)).toHaveAttribute('data-anatomy-render', 'webgl');
+  const canvas = anatomy(page).locator('canvas');
+  await expect(canvas).toHaveAttribute('data-view', '4', { timeout: 7000 }); // rear view
+  await expect(canvas).toHaveAttribute('data-view', '0', { timeout: 9000 }); // wraps to front
+  await page.getByRole('button', { name: 'Pause anatomy animation' }).click();
+  await expect(page.getByRole('button', { name: 'Resume anatomy animation' })).toBeVisible();
+  await page.getByRole('button', { name: 'Resume anatomy animation' }).click();
+  await expect(page.getByRole('button', { name: 'Pause anatomy animation' })).toBeVisible();
 });
 
-test('turntable: mouse drag right and left rotate in opposite directions and wrap across 047/000', async ({ page, request }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await spunHome(page, request);
-  const box = await turntable(page).boundingBox();
-  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
-  const drag = async dx => {
-    const seen = [await frameOf(page)];
-    await page.mouse.move(cx, cy); await page.mouse.down();
-    for (let i = 1; i <= 10; i++) { await page.mouse.move(cx + (dx * i) / 10, cy); seen.push(await frameOf(page)); }
-    await page.mouse.up();
-    return { seen, end: await frameOf(page) };
-  };
-  const right = await drag(60);
-  const afterRight = right.end;
-  await turntable(page).focus(); await page.keyboard.press('Home');
-  expect(await frameOf(page)).toBe(0);
-  const left = await drag(-60);
-  const near0 = f => (f >= 1 && f <= 14) ? 'up' : (f >= 34 && f <= 47) ? 'down' : 'other';
-  expect([near0(afterRight), near0(left.end)].sort()).toEqual(['down', 'up']);
-  // Wrap: a long drag crosses 047 <-> 000 without a jump or a blank frame.
-  const seamless = seq => {
-    expect(seq.some(f => f >= 40) && seq.some(f => f <= 8)).toBe(true);
-    for (let i = 1; i < seq.length; i++) expect(Math.min((seq[i] - seq[i - 1] + 48) % 48, (seq[i - 1] - seq[i] + 48) % 48), `step ${i}`).toBeLessThanOrEqual(8);
-  };
-  await page.keyboard.press('Home');
-  seamless((await drag(250)).seen); // 000 -> 047 -> ... downwards
-  seamless((await drag(-250)).seen); // back up across 047 -> 000
-  await expect(turntable(page).locator('img')).toHaveAttribute('src', /frame-\d{3}\.webp$/);
-});
-
-test('turntable: arrow keys rotate with a visible focus ring and an accessible name', async ({ page, request }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await spunHome(page, request);
-  const t = page.getByRole('slider', { name: '3D anatomy model. Drag or use the arrow keys to rotate' });
-  await t.focus();
-  expect(await t.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
-  await page.keyboard.press('ArrowLeft'); expect(await frameOf(page)).toBe(1);
-  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); expect(await frameOf(page)).toBe(47);
-  await page.keyboard.press('ArrowRight'); expect(await frameOf(page)).toBe(46);
-  await page.keyboard.press('Home'); expect(await frameOf(page)).toBe(0);
-});
-
-test('turntable: reduced motion shows the front frame and never spins; drag stays user-initiated', async ({ page, request }) => {
+test('the anatomy remains visible with Reduced Motion or WebGL unavailable', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript(() => {
-    window.__frames = [];
-    new MutationObserver(() => { const el = document.querySelector('[data-turntable="frames"]'); if (el) window.__frames.push(el.dataset.frame); })
-      .observe(document, { subtree: true, attributes: true, attributeFilter: ['data-frame'], childList: true });
-  });
   await home(page, request);
-  await expect(turntable(page)).toHaveAttribute('data-ready', 'true');
-  await page.waitForTimeout(3000);
-  expect(new Set(await page.evaluate(() => window.__frames.filter(f => f !== '0')))).toEqual(new Set());
-  expect(await turntable(page).locator('img').getAttribute('src')).toContain('frame-000.webp');
+  await expect(anatomy(page)).toHaveAttribute('data-anatomy-render', 'static');
+  await expect(anatomy(page).locator('img')).toBeVisible();
+  await expect(anatomy(page).locator('canvas')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : original.call(this, type, ...args);
+    };
+  });
+  await page.reload();
+  await expect(anatomy(page).locator('img')).toBeVisible();
+  await expect(anatomy(page)).toHaveAttribute('data-anatomy-render', 'static');
 });
 
-test('Home at 1440 keeps heading, status text and button readable and uncovered by the figure', async ({ page, request }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await spunHome(page, request);
-  const rect = async sel => page.locator(sel).first().boundingBox();
-  const fig = await turntable(page).boundingBox();
-  for (const sel of ['#home-assessment', '.assessment-badge', '.assessment-hero-copy p:not(.assessment-badge):not(.assessment-mobile-state)', '.dashboard-cta']) {
-    const r = await rect(sel);
-    expect(r.x + r.width, sel).toBeLessThanOrEqual(fig.x + 1);
-  }
-  expect((await page.evaluate(() => document.elementFromPoint(
-    document.querySelector('.dashboard-cta').getBoundingClientRect().x + 20, document.querySelector('.dashboard-cta').getBoundingClientRect().y + 20).closest('.dashboard-cta') !== null))).toBe(true);
-  expect(await overflow(page)).toBeLessThanOrEqual(0);
-});
-
-for (const width of [320, 390]) {
-  test(`Home at ${width}: compact figure never covers heading, text or button; no horizontal overflow`, async ({ page, request }) => {
+for (const width of [320, 390, 1440]) {
+  test(`Home at ${width}: one assessment card keeps text readable and fits the viewport`, async ({ page, request }) => {
     await page.setViewportSize({ width, height: 844 });
-    await spunHome(page, request);
-    const fig = await turntable(page).boundingBox();
-    expect(fig.width).toBeGreaterThan(60);
-    for (const sel of ['#home-assessment', '.assessment-mobile-state', '.assessment-hero-copy p:not(.assessment-badge):not(.assessment-mobile-state)']) {
-      const r = await page.locator(sel).first().boundingBox();
-      expect(r.x + r.width, sel).toBeLessThanOrEqual(fig.x + 1);
-    }
-    const cta = await page.locator('.dashboard-cta').first().boundingBox();
-    expect(cta.y).toBeGreaterThanOrEqual(fig.y + fig.height - 1);
-    const top = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, document.querySelector('.dashboard-cta').getBoundingClientRect().y + 20).closest('.dashboard-cta') !== null);
-    expect(top).toBe(true);
+    await home(page, request);
+    await expect(page.getByRole('heading', { name: 'AI Assessment' })).toBeVisible();
+    await expect(anatomy(page)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Continue assessment' })).toBeVisible();
+    const fig = await anatomy(page).boundingBox();
+    const heading = await page.locator('#home-assessment').boundingBox();
+    expect(heading.x + heading.width).toBeLessThanOrEqual(fig.x + 1);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    // The figure never covers the heading, status, model text or the actions: each one is the element under its own centre.
+    const covered = await page.evaluate(() => [
+      '#home-assessment', '.assessment-badge', '.assessment-summary-copy p',
+      '.dashboard-assessment .dashboard-cta',
+    ].map(selector => {
+      const el = document.querySelector(selector);
+      if (!el || !el.getClientRects().length) return null;
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return el === hit || el.contains(hit) ? null : `${selector} covered by ${hit?.className || hit?.tagName}`;
+    }).filter(Boolean));
+    expect(covered).toEqual([]);
+    const cta = await page.locator('.dashboard-assessment .dashboard-cta').boundingBox();
+    const overlaps = !(cta.x + cta.width <= fig.x || fig.x + fig.width <= cta.x || cta.y + cta.height <= fig.y || fig.y + fig.height <= cta.y);
+    expect(overlaps).toBe(false);
+    if (width < 721) expect(cta.y).toBeGreaterThanOrEqual(fig.y + fig.height - 1);
   });
 }
 
-test('mobile touch: a horizontal drag rotates the figure, a vertical swipe on it still scrolls the page', async ({ browser, request }) => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  const page = await context.newPage();
-  await spunHome(page, request);
-  const cdp = await context.newCDPSession(page);
-  const touch = async (points) => {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [points[0]] });
-    for (const p of points.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  };
-  const box = await turntable(page).boundingBox();
-  const x = box.x + box.width / 2, y = box.y + box.height / 2;
-  const line = (x0, y0, x1, y1) => Array.from({ length: 12 }, (_, i) => ({ x: x0 + ((x1 - x0) * (i + 1)) / 12, y: y0 + ((y1 - y0) * (i + 1)) / 12 }));
-  await touch([{ x, y }, ...line(x, y, x - 80, y)]);
-  const turned = await frameOf(page);
-  expect(turned).not.toBe(0);
-  expect(await page.evaluate(() => scrollY)).toBe(0);
-  await touch([{ x, y }, ...line(x, y, x, y - 220)]);
-  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 3000 }).toBeGreaterThan(40);
-  expect(await frameOf(page)).toBe(turned);
-  await context.close();
+test('mobile: a vertical swipe over the anatomy still scrolls the page', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await home(page, request);
+  await expect(anatomy(page)).toBeVisible();
+  const blocking = await page.evaluate(() => {
+    const figure = document.querySelector('.assessment-figure');
+    return [figure, ...figure.querySelectorAll('*')].filter(el => el.tagName !== 'BUTTON' && el.tagName !== 'svg' && el.tagName !== 'path')
+      .filter(el => ['none', 'pan-x'].includes(getComputedStyle(el).touchAction)).map(el => el.className || el.tagName);
+  });
+  expect(blocking).toEqual([]);
+});
+
+test('the anatomy pause control is reachable and operable from the keyboard', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await home(page, request);
+  const pause = page.getByRole('button', { name: 'Pause anatomy animation' });
+  await expect(pause).toBeVisible();
+  await pause.focus();
+  await expect(pause).toBeFocused();
+  await page.keyboard.press('Enter');
+  const resume = page.getByRole('button', { name: 'Resume anatomy animation' });
+  await expect(resume).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Pause anatomy animation' })).toBeFocused();
 });
 
 test('no simulated phone chrome anywhere: sign-in, register, setup and Home', async ({ page, request }) => {

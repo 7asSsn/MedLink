@@ -53,6 +53,22 @@ EGM bootstrap, brainstorm, draft, review, resolve, lite and drift-report are ava
 2. **Custom conditions without a contract change:** the private profile stores `conditionsAnswer` and custom entries. They map to the existing emergency schema `{name:'Other', detail}` (1–60 characters, at most 7 conditions in total). No rules or schema change. They are published only through Manage Visibility.
 3. **Medication catalog sources:** the two community Egyptian datasets are rejected (their provenance is unproven, and one has machine-transliterated Arabic names). The EDA site is not scraped. RxNorm Current Prescribable Content is the proposed base for generic names, with an international-name synonym layer. Pending owner decisions D1 and D2 in [MEDICATION-CATALOG](../03-Architecture/MEDICATION-CATALOG.md).
 
+## ADR · Shared i18n core with English-text keys and per-area Arabic dictionaries · 2026-12-13
+
+- **Status:** implemented on `feat/arabic-rtl` (`4145fa3`, `63fe62b`, `fbfb9b7`); not pushed or merged.
+- **Context:** Arabic support was needed across all routes. The app had separate per-screen strings and no shared translation layer.
+- **Decision:**
+  - A shared core in `frontend/src/i18n/index.js` provides `t()`, `useT()`, `useLanguage()`, `setLanguage`/`toggleLanguage` and `formatNumber`/`formatDate`.
+  - English text is the key. Each area has its own Arabic dictionary in `frontend/src/i18n/ar/`.
+  - The language is stored in `medlink-language` (legacy `medlink-home-language` is migrated) and can be overridden with `?lang=ar|en`. The core sets `html lang` and `dir`.
+  - Missing keys are collected in `window.__medlinkMissingArabic`.
+- **Consequences:**
+  - Stored values stay English canonical; an emulator read-back test proves this.
+  - Drug names, units, blood types, contact details, URLs and "Random Forest" stay LTR and English.
+  - `/e/` does not load the shared i18n module, to keep the responder page light.
+  - Every new user-facing string must go through `t()` with an entry in the matching `ar/*.js` file.
+  - Arabic wording of consent and medical text still needs native review.
+
 ## Medication catalog decisions · 2026-12-12
 
 1. **D2 approved and implemented:** RxNorm Current Prescribable Content (2026-12-07, MD5 verified), with the NLM acknowledgement shown in the app.

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { pagesPreview } from './auth';
 import { checkPhotoFile, deleteProfilePhoto, isOwnPhotoPath, loadProfilePhoto, saveProfilePhotoPointer, uploadProfilePhoto } from './patient-data';
 import { ConfirmDialog } from './emergency-visibility';
+import { useT } from './i18n';
 import './profile-photo.css';
 
 // In-memory only (never persisted, never a public download URL). Cleared on sign-out.
@@ -18,6 +19,7 @@ function blobFor(uid, path) {
 
 /** Circular avatar: initials always render underneath (no layout shift); the photo covers them once loaded. */
 export function Avatar({ uid, photo, initials, className, decorative = false }) {
+  const t = useT();
   const [url, setUrl] = useState(null);
   const path = isOwnPhotoPath(uid, photo?.path) ? photo.path : null;
   useEffect(() => {
@@ -32,7 +34,7 @@ export function Avatar({ uid, photo, initials, className, decorative = false }) 
     return () => { cancelled = true; setUrl(null); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [uid, path]);
   return <span className={className}><span aria-hidden={url ? true : undefined}>{initials}</span>
-    {url && <img className="profile-photo-img" src={url} alt={decorative ? '' : 'Your profile photo'} onError={() => setUrl(null)}/>}
+    {url && <img className="profile-photo-img" src={url} alt={decorative ? '' : t('Your profile photo')} onError={() => setUrl(null)}/>}
   </span>;
 }
 
@@ -44,6 +46,7 @@ const SAVE_FAILED = 'Couldn’t save your photo. Your previous photo is unchange
  * has acknowledged the profile pointer write.
  */
 export function usePhotoEditor({ uid, photo, initials, onChange }) {
+  const t = useT();
   const [stage, setStage] = useState('closed'); // closed | idle | preview | uploading | confirm | removing
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -132,24 +135,24 @@ export function usePhotoEditor({ uid, photo, initials, onChange }) {
   const chooser = <input ref={input} type="file" accept="image/jpeg,image/png" hidden tabIndex={-1} onChange={pick} data-testid="photo-input"/>;
   const choose = () => input.current?.click();
   const shown = stage === 'preview' || stage === 'uploading';
-  const title = stage === 'confirm' || stage === 'removing' ? 'Remove your photo?' : 'Profile photo';
+  const title = t(stage === 'confirm' || stage === 'removing' ? 'Remove your photo?' : 'Profile photo');
   const aria = (disabled, handler) => ({ 'aria-disabled': disabled || undefined, onClick: () => { if (!disabled) handler(); } });
 
   let actions;
-  if (pagesPreview) actions = <button type="button" className="ev-primary" data-autofocus onClick={close}>Close</button>;
+  if (pagesPreview) actions = <button type="button" className="ev-primary" data-autofocus onClick={close}>{t('Close')}</button>;
   else if (stage === 'confirm' || stage === 'removing') actions = <>
-    <button type="button" className="ev-secondary" data-autofocus {...aria(stage === 'removing', () => { setError(''); setStage('idle'); })}>Cancel</button>
-    <button type="button" className="ev-danger" {...aria(stage === 'removing', remove)}>{stage === 'removing' ? 'Removing…' : 'Remove photo'}</button>
+    <button type="button" className="ev-secondary" data-autofocus {...aria(stage === 'removing', () => { setError(''); setStage('idle'); })}>{t('Cancel')}</button>
+    <button type="button" className="ev-danger" {...aria(stage === 'removing', remove)}>{t(stage === 'removing' ? 'Removing…' : 'Remove photo')}</button>
   </>;
   else if (shown) actions = <>
-    <button type="button" className="ev-secondary" {...aria(busy, () => { setFile(null); setError(''); setStage('idle'); })}>Cancel</button>
-    <button type="button" className="ev-secondary" {...aria(busy, choose)}>Choose another</button>
-    <button type="button" className="ev-primary" data-autofocus {...aria(busy, save)}>{stage === 'uploading' ? `Saving… ${progress}%` : 'Save photo'}</button>
+    <button type="button" className="ev-secondary" {...aria(busy, () => { setFile(null); setError(''); setStage('idle'); })}>{t('Cancel')}</button>
+    <button type="button" className="ev-secondary" {...aria(busy, choose)}>{t('Choose another')}</button>
+    <button type="button" className="ev-primary" data-autofocus {...aria(busy, save)}>{stage === 'uploading' ? t('Saving… {progress}%', { progress }) : t('Save photo')}</button>
   </>;
   else actions = <>
-    {photo && <button type="button" className="ev-secondary" onClick={() => { setError(''); setStage('confirm'); }}>Remove photo</button>}
-    <button type="button" className="ev-secondary" onClick={close}>Close</button>
-    <button type="button" className="ev-primary" data-autofocus onClick={choose}>{photo ? 'Choose new photo' : 'Choose photo'}</button>
+    {photo && <button type="button" className="ev-secondary" onClick={() => { setError(''); setStage('confirm'); }}>{t('Remove photo')}</button>}
+    <button type="button" className="ev-secondary" onClick={close}>{t('Close')}</button>
+    <button type="button" className="ev-primary" data-autofocus onClick={choose}>{t(photo ? 'Choose new photo' : 'Choose photo')}</button>
   </>;
 
   // .ev-page supplies the shared dialog/button tokens; display: contents keeps it out of the page layout.
@@ -157,32 +160,34 @@ export function usePhotoEditor({ uid, photo, initials, onChange }) {
     {!pagesPreview && chooser}
     <ConfirmDialog open={stage !== 'closed'} title={title} onCancel={close} returnFocus={returnFocus} locked={busy} actions={actions}>
       <div ref={content} className="photo-dialog">
-        {pagesPreview ? <p>Profile photos aren’t available in the public preview. Sign in to a MedLink account to add one.</p> : <>
+        {pagesPreview ? <p>{t('Profile photos aren’t available in the public preview. Sign in to a MedLink account to add one.')}</p> : <>
           {stage === 'confirm' || stage === 'removing'
-            ? <p>Your photo will be deleted and your initials will show instead. This doesn’t change anything shared in your emergency profile.</p>
+            ? <p>{t('Your photo will be deleted and your initials will show instead. This doesn’t change anything shared in your emergency profile.')}</p>
             : <>
               <div className="photo-stage">
                 <span className="photo-circle" data-has-photo={shown || photo ? true : undefined}>
-                  {shown && previewUrl ? <img src={previewUrl} alt="Preview of your new profile photo"/>
+                  {shown && previewUrl ? <img src={previewUrl} alt={t('Preview of your new profile photo')}/>
                     : photo ? <Avatar uid={uid} photo={photo} initials={initials} className="photo-circle-inner"/>
                     : <span className="photo-circle-inner" aria-hidden="true">{initials}</span>}
                 </span>
               </div>
-              <p className="photo-hint">{shown ? 'This is how your photo will look. It is cropped to a circle from the centre.'
-                : 'Only you can see your photo. It is never added to your emergency profile. JPG or PNG, up to 5 MB.'}</p>
+              <p className="photo-hint">{t(shown ? 'This is how your photo will look. It is cropped to a circle from the centre.'
+                : 'Only you can see your photo. It is never added to your emergency profile. JPG or PNG, up to 5 MB.')}</p>
             </>}
-          {shown && <progress className={stage === 'uploading' ? undefined : 'is-idle'} aria-hidden={stage === 'uploading' ? undefined : true} max={100} value={progress} aria-label="Photo upload progress"/>}
+          {shown && <progress className={stage === 'uploading' ? undefined : 'is-idle'} aria-hidden={stage === 'uploading' ? undefined : true} max={100} value={progress} aria-label={t('Photo upload progress')}/>}
         </>}
-        <p className="photo-error" role="alert">{error}</p>
+        <p className="photo-error" role="alert">{t(error)}</p>
       </div>
     </ConfirmDialog>
-    <p className="photo-live" role="status" aria-live="polite">{announce}</p>
+    <p className="photo-live" role="status" aria-live="polite">{t(announce)}</p>
   </div>;
   return { open, dialogs };
 }
 
 /** "Edit photo" trigger button. */
-export function EditPhotoButton({ editor, className = 'photo-edit-button', children = 'Edit photo' }) {
+export function EditPhotoButton({ editor, className = 'photo-edit-button', children }) {
+  const t = useT();
   const button = useRef(null);
-  return <button ref={button} type="button" className={className} onClick={() => editor.open(button)}><svg className="photo-edit-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 13.5l.7-3.2 7.2-7.2a1.4 1.4 0 012 0l.5.5a1.4 1.4 0 010 2L5.7 12.8l-3.2.7z"/></svg><span className="photo-edit-label">{children}</span></button>;
+  const label = children ?? t('Edit photo'); // callers pass already-translated text
+  return <button ref={button} type="button" className={className} aria-label={label} title={label} onClick={() => editor.open(button)}><svg className="photo-edit-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 13.5l.7-3.2 7.2-7.2a1.4 1.4 0 012 0l.5.5a1.4 1.4 0 010 2L5.7 12.8l-3.2.7z"/></svg><span className="photo-edit-label">{label}</span></button>;
 }

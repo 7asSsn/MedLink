@@ -6,6 +6,10 @@ Browser testing with a synthetic Firebase account confirmed login, redirection, 
 
 See the [Elephant-Goldfish drift report](2026-12-07_DRIFT_REPORT.md) for implementation gaps and [handoff](HANDOFF.md) for the next milestone.
 
+## Arabic and RTL localisation · 2026-12-13
+
+On branch `feat/arabic-rtl`, Claude continued while Codex quota was exhausted. A shared i18n core (`frontend/src/i18n/index.js`, English text as keys, per-area Arabic dictionaries) and Arabic RTL support now cover all routes except `/e/`, which stays light. Stored values remain English canonical. Checkpoint `7db4d64` preserves all prior uncommitted Codex and Claude work; backup branch `checkpoint/codex-wip-2026-12-13`. Commits `4145fa3`, `63fe62b` and `fbfb9b7` (review fixes). The full Playwright suite passed with 222 tests, 0 failed and 4 skipped; the build passed. Widths 320 and 1024 px, reduced motion and keyboard use were not checked in Arabic. Sub-Brain 04 returned CHANGES REQUIRED with no Critical or High findings; fixes are in `fbfb9b7` and re-verification is requested. Open: one assertion in `tests/landing.spec.js:86` needs an owner decision, and native-Arabic review of consent and medical wording is recommended. Nothing pushed or merged. Details: [session log](11-Session-Logs/2026-12-13_claude-fallback-arabic-rtl.md) and [handoff](HANDOFF.md).
+
 ## Random Forest assessment demo
 
 The local assessment route accepts four confirmed numeric values and calls a loopback Flask service running a scikit-learn Random Forest trained on the four matching UCI measurements. On the fixed Cleveland holdout, it classified 45 of 61 historical records correctly (73.8%; ROC AUC 0.794). Five-fold training-only CV accuracy was 62.4%, below the Logistic Regression baseline at 69.0%. External accuracy was 58.1% on eligible Hungarian records and 77.5% on VA records (equals the VA positive-class rate; balanced accuracy 0.59, so it does not indicate skill); no Swiss records had all four inputs. This misses the 85% project target and is research-demo evidence only, not clinical validation or an individual accuracy estimate. Dataset source, feature mapping and reproduction steps are in the [AI service README](../ai-service/README.md); full metrics are in [evaluation.json](../ai-service/evaluation.json).
@@ -223,3 +227,7 @@ Owner approved Phase 4 today. Implemented on `feat/p4-nfc-management` from `main
   - (b) HTTPS staging assessment: Firebase Hosting serves `index.html` for `POST /api/assessment` because no Flask backend is deployed. Flask was verified locally (200 for valid input, 422 out of range, 400 missing). Hosting options need approval; Cloud Run behind a Hosting rewrite requires Blaze.
   - (c) 360° character rotation needs a 3D model or a turntable of at least 24 frames in `public/design/anatomy-turntable/` for the AnatomyTurntable hook.
 - **Next:** owner review of the preview; merge decision (this branch supersedes PRs #12–#15 if merged); staging billing decision.
+
+## 2026-12-13 · Home and anatomy polish
+
+Local follow-up on `feat/design-motion-pass` combines the assessment summary, adds explicit research confidence bands, switches the anatomy art to a continuously turning, surface-masked WebGL view sequence, and polishes navigation, search, profile controls and the signed-in Allergies editor. See the [session log](11-Session-Logs/2026-12-12_design-motion-pass.md) for benchmark results and limitations.

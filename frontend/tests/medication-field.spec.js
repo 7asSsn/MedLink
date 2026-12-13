@@ -105,7 +105,7 @@ test('as-typed text is saved verbatim, restored after reload, and holds no catal
   expect(saved.name.stringValue).toBe('My own remedy 5%');
   expect(saved.rxcui).toBeUndefined();
   await page.reload();
-  await page.getByRole('button', { name: '← Back', exact: true }).click();
+  await page.locator('.workflow-controls').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(name(page)).toHaveValue('My own remedy 5%');
 });
 
@@ -133,7 +133,7 @@ test('selecting a product fills a short editable name, leaves dose and schedule 
   expect(Number(linked.rxcui.integerValue)).toBeGreaterThan(0);
   expect(linked.catalogSource.stringValue).toBe('RxNorm');
   // Back, edit the text: the link must go.
-  await page.getByRole('button', { name: '← Back', exact: true }).click();
+  await page.locator('.workflow-controls').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.getByText(/Linked to a catalog entry/)).toBeVisible();
   await name(page).fill(filled + ' (own brand)');
   await expect(page.getByText(/Linked to a catalog entry/)).toHaveCount(0);

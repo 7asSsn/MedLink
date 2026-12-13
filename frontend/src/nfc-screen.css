@@ -4,8 +4,8 @@
 .nfc-layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(300px, 5fr); gap: 20px; align-items: start; }
 .nfc-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .nfc-card p, .nfc-off p { margin: 0; }
-.nfc-card { gap: 14px; text-align: left; }
-.nfc-card h2, .nfc-off h2 { text-align: left; }
+.nfc-card { gap: 14px; text-align: start; }
+.nfc-card h2, .nfc-off h2 { text-align: start; }
 .nfc-off { gap: 12px; align-items: flex-start; }
 .nfc-off p { color: var(--ev-text-2); line-height: 1.5; }
 .nfc-off h2 { margin: 0; }
@@ -36,18 +36,18 @@
 .nfc-details summary { display: flex; align-items: center; min-height: 44px; color: var(--ev-accent); font-weight: 600; cursor: pointer; }
 .nfc-details summary:focus-visible, .nfc-linkbtn:focus-visible { outline: 3px solid var(--ev-info); outline-offset: 2px; border-radius: 6px; }
 .nfc-manual { display: grid; gap: 12px; padding-top: 4px; }
-.nfc-manual ol, .nfc-steps { display: grid; gap: 8px; margin: 0; padding-left: 22px; line-height: 1.5; }
+.nfc-manual ol, .nfc-steps { display: grid; gap: 8px; margin: 0; padding-inline-start: 22px; line-height: 1.5; }
 .nfc-manual li, .nfc-steps li { display: list-item; list-style: decimal; }
 .nfc-linkbtn { padding: 0 2px; min-height: 24px; color: var(--ev-accent); font: inherit; font-weight: 600; text-decoration: underline; }
 .nfc-meta { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; padding-top: 4px; font-size: 15px; }
 .nfc-meta dt { color: var(--ev-text-2); } .nfc-meta dd { margin: 0; font-weight: 600; }
 .nfc-open { align-self: flex-start; text-decoration: none; }
 
-.nfc-notice { position: relative; display: grid; gap: 4px; padding: 14px 48px 14px 18px; border-radius: var(--ev-radius-sm); border: 1px solid var(--ev-border); background: white; color: var(--ev-text); line-height: 1.45; }
+.nfc-notice { position: relative; display: grid; gap: 4px; padding-block: 14px; padding-inline: 18px 48px; border-radius: var(--ev-radius-sm); border: 1px solid var(--ev-border); background: white; color: var(--ev-text); line-height: 1.45; }
 .nfc-notice--success { background: var(--ev-success-bg); border-color: #b9e0c9; }
 .nfc-notice--warning { background: var(--ev-warning-bg); border-color: #f0d9a6; }
 .nfc-notice:focus-visible { outline: 3px solid var(--ev-info); outline-offset: 2px; }
-.nfc-dismiss { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border-radius: 50%; color: var(--ev-text); font-size: 24px; line-height: 1; }
+.nfc-dismiss { position: absolute; top: 4px; inset-inline-end: 4px; width: 44px; height: 44px; border-radius: 50%; color: var(--ev-text); font-size: 24px; line-height: 1; }
 .nfc-dismiss:focus-visible { outline: 3px solid var(--ev-info); outline-offset: -3px; }
 .nfc-preview-note { color: var(--ev-text); }
 
@@ -84,3 +84,6 @@
 
 .nfc-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nfc-url-row { position: relative; }
+
+/* The link is a URL: always left-to-right, even on an Arabic page. */
+.nfc-url { text-align: left; unicode-bidi: isolate; }

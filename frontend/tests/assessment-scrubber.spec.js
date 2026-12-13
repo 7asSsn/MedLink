@@ -121,7 +121,8 @@ for (const width of [1440, 1280]) {
     await expect(button).not.toHaveAttribute('title', /.+/);
     await button.hover();
     await expect(page.locator('html')).not.toHaveClass(/medlink-custom-cursor/);
-    await expect(page.locator('.medlink-cursor')).toHaveAttribute('data-visible', 'false');
+    // The custom cursor is not rendered on /assessment at all, so it can never sit over the tooltip.
+    await expect(page.locator('.medlink-cursor')).toHaveCount(0);
     const tip = page.getByRole('tooltip');
     await expect(tip).toBeVisible();
     await expect(tip).toHaveText('Drag left or right to fine-tune this measured value');

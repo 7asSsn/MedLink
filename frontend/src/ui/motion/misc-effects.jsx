@@ -2,16 +2,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Ferrofluid from '../ferrofluid';
 import { useFinePointer, useInView, useReducedMotionPref } from './use-motion';
+import { formatNumber, useT } from '../../i18n';
 import './motion.css';
 
 /** Percentage gauge whose fill has a gently sloshing surface. The value is always real text inside the gauge. */
 export function SloshGauge({ value, label }) {
+  useT(); // re-render on language change
   const pct = Math.max(0, Math.min(100, Math.round(value)));
   return <span className="motion-slosh" data-motion="slosh">
-    <span className="motion-slosh-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={`${pct}%`}>
-      <span className="motion-slosh-fill" style={{ width: `${pct}%` }}><i/><i/></span>
+    <span className="motion-slosh-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={formatNumber(pct / 100, { style: 'percent' })}>
+      <span className="motion-slosh-fill" style={{ width: `${pct}%` }}><i/></span>
     </span>
-    <strong className="motion-slosh-text">{pct}%</strong>
+    <strong className="motion-slosh-text">{formatNumber(pct / 100, { style: 'percent' })}</strong>
   </span>;
 }
 
@@ -69,6 +71,7 @@ const DRAG_SLOP = 6;
 const easeOut = t => 1 - (1 - t) ** 3;
 
 export function AnatomyTurntable({ src, frames, children }) {
+  const t = useT();
   const reduced = useReducedMotionPref();
   const count = frames ? frames.length : 0;
   const enabled = count >= 24;
@@ -151,8 +154,8 @@ export function AnatomyTurntable({ src, frames, children }) {
     move(e.key === 'Home' ? 0 : wrap(Math.round(posRef.current) + step));
   };
   return <div ref={box} data-turntable="frames" data-ready={ready ? 'true' : 'false'} data-frame={ready ? index : 0} className="motion-turntable"
-    role="slider" tabIndex={0} aria-label="3D anatomy model. Drag or use the arrow keys to rotate" aria-roledescription="rotation control" aria-orientation="horizontal"
-    aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(index * 360 / count)} aria-valuetext={`${Math.round(index * 360 / count)} degrees`}
+    role="slider" tabIndex={0} aria-label={t('3D anatomy model. Drag or use the arrow keys to rotate')} aria-roledescription={t('rotation control')} aria-orientation="horizontal"
+    aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(index * 360 / count)} aria-valuetext={t('{n} degrees', { n: Math.round(index * 360 / count) })}
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={onKeyDown}>
     {children}
     <img src={ready ? frames[index] : frames[0] || src} alt="" draggable={false}/>

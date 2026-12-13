@@ -1,0 +1,22 @@
+// Arabic strings: common words reused across areas. Keys are the exact English UI text.
+export default {
+  'Save': 'حفظ',
+  'Save changes': 'حفظ التغييرات',
+  'Cancel': 'إلغاء',
+  'Back': 'رجوع',
+  'Continue': 'متابعة',
+  'Close': 'إغلاق',
+  'Loading…': 'جارٍ التحميل…',
+  'Loading...': 'جارٍ التحميل…',
+  'Retry': 'إعادة المحاولة',
+  'Edit': 'تعديل',
+  'Remove': 'إزالة',
+  'Yes': 'نعم',
+  'No': 'لا',
+  'Done': 'تم',
+  'Next': 'التالي',
+  'Previous': 'السابق',
+  "Pause anatomy animation": "إيقاف حركة النموذج التشريحي مؤقتًا",
+  "Resume anatomy animation": "استئناف حركة النموذج التشريحي",
+  "Press and hold for {seconds} seconds to confirm": "اضغط مع الاستمرار لمدة {seconds} ثانية للتأكيد",
+};

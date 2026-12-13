@@ -83,5 +83,8 @@ test('Arabic landing mirrors the layout and keeps navigation and the sample work
   await page.getByRole('link', { name: 'العربية' }).click();
   await page.locator('.landing-header').getByRole('link', { name: 'إنشاء حساب' }).click();
   await expect(page).toHaveURL(/\/register\/?$/);
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  // The chosen language is remembered across routes: Register opens in Arabic, right-to-left.
+  await expect(page.getByRole('heading', { level: 1, name: /أنشئ حسابك|إنشاء حساب/ })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
 });

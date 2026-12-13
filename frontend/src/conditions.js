@@ -1,5 +1,7 @@
 // Blood type and medical-condition helpers shared by the onboarding step, profile summaries and the
-// emergency mapping. Pure functions, no I/O.
+// emergency mapping. Summaries stay English (callers translate the display text); stored values are English canonical strings.
+import { t, isArabic } from './i18n';
+
 export const BLOOD_TYPES = Object.freeze(['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−']);
 export const LISTED_CONDITIONS = Object.freeze(['Diabetes', 'High Blood Pressure', 'Heart Disease', 'Asthma', 'Epilepsy', 'Kidney Problem']);
 export const MAX_CONDITIONS = 7;        // fits the emergency contract (c1..c7)
@@ -65,4 +67,24 @@ export function conditionsSummary(values = {}) {
     return names.length ? names.join(', ') : 'Not recorded';
   }
   return 'Not recorded';
+}
+
+// Isolates user-typed text inside a translated sentence so Arabic and Latin text do not reorder each other.
+const isolate = text => isArabic() ? `\u2068${text}\u2069` : text;
+const messagePatterns = [
+  [/^Use (\d+) characters or fewer\.$/, 'Use {count} characters or fewer.', m => ({ count: m[1] })],
+  [/^(.+) is in the list above\. Select it there instead\.$/s, '{name} is in the list above. Select it there instead.', m => ({ name: t(m[1]) })],
+  [/^(.+) is already added\.$/s, '{name} is already added.', m => ({ name: isolate(m[1]) })],
+  [/^You can list up to (\d+) conditions\.$/, 'You can list up to {count} conditions.', m => ({ count: m[1] })],
+  [/^Press Add to include “(.+)”, or clear the field, before continuing\.$/s, 'Press Add to include “{name}”, or clear the field, before continuing.', m => ({ name: isolate(m[1]) })],
+];
+
+/** Translates a validation message produced by checkCustomCondition or the conditions step. English stays as written. */
+export function conditionMessage(message) {
+  if (!message || !isArabic()) return message;
+  for (const [pattern, key, values] of messagePatterns) {
+    const match = pattern.exec(message);
+    if (match) return t(key, values(match));
+  }
+  return t(message);
 }

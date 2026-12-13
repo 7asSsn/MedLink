@@ -4,11 +4,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { readReports, removeReport, uploadReport } from './patient-data';
 import { AnimatedListRow } from './ui/motion/animated-content';
 import { CallChip, FolderFloat, FolderGlyph, GooeyNav } from './ui/motion/reports-effects';
+import { useT } from './i18n';
 
 const filters = [['all', 'All'], ['pdf', 'PDFs'], ['image', 'Images']];
 const matchesFilter = (filter, name) => filter === 'all' || (filter === 'pdf' ? /\.pdf$/i.test(name) : /\.(jpe?g|png)$/i.test(name));
 
 export function MedicalReports({ uid, duringSetup = false }) {
+  const t = useT();
   const files = useRef(null);
   const camera = useRef(null);
   const [reports, setReports] = useState([]);
@@ -77,46 +79,46 @@ export function MedicalReports({ uid, duringSetup = false }) {
   return <div className="reports-panel" aria-busy={busy}>
     <div className="reports-folder-row"><FolderGlyph className="reports-folder-glyph"/><FolderFloat/></div>
     <div className="workflow-card">
-      <h2>Upload a medical report</h2>
-      <p>Choose a PDF, JPG or PNG up to 10 MB, then confirm to save it privately in My Reports.</p>
+      <h2>{t('Upload a medical report')}</h2>
+      <p>{t('Choose a PDF, JPG or PNG up to 10 MB, then confirm to save it privately in My Reports.')}</p>
       <input hidden type="file" ref={files} accept=".pdf,.jpg,.jpeg,.png" onChange={pick}/>
       <input hidden type="file" ref={camera} accept="image/jpeg,image/png" capture="environment" onChange={pick}/>
       <div className="workflow-actions">
-        <button type="button" className="workflow-primary" disabled={busy} onClick={() => files.current.click()}>Browse Files</button>
-        <button type="button" disabled={busy} onClick={() => camera.current.click()}>Take Photo</button>
+        <button type="button" className="workflow-primary" disabled={busy} onClick={() => files.current.click()}>{t('Browse Files')}</button>
+        <button type="button" disabled={busy} onClick={() => camera.current.click()}>{t('Take Photo')}</button>
       </div>
       {pendingUpload && <>
-        <p>Selected: <strong>{pendingUpload.file.name}</strong></p>
+        <p>{t('Selected:')} <strong><bdi dir="ltr">{pendingUpload.file.name}</bdi></strong></p>
         <div className="workflow-actions">
-          <button type="button" disabled={busy} onClick={() => saveOriginal(pendingUpload)}>Save to My Reports</button>
-          <button type="button" disabled={busy} onClick={() => { setPendingUpload(null); setMessage(''); setSaveState('idle'); }}>Cancel upload</button>
+          <button type="button" disabled={busy} onClick={() => saveOriginal(pendingUpload)}>{t('Save to My Reports')}</button>
+          <button type="button" disabled={busy} onClick={() => { setPendingUpload(null); setMessage(''); setSaveState('idle'); }}>{t('Cancel upload')}</button>
           <CallChip state={saveState} pending="Saving…" success="Saved" failure="Not saved"/>
         </div>
       </>}
       {!pendingUpload && saveState !== 'idle' && <div className="workflow-actions"><CallChip state={saveState} pending="Saving…" success="Saved" failure="Not saved"/></div>}
     </div>
-    <div role="status">{message}</div>
-    {listState === 'loading' && <p role="status">Loading My Reports…</p>}
+    <div role="status">{t(message)}</div>
+    {listState === 'loading' && <p role="status">{t('Loading My Reports…')}</p>}
     {listState === 'failed' && <div className="workflow-card">
-      <p role="alert">Could not load My Reports.</p>
-      <button type="button" disabled={busy} onClick={() => { setSaveState('idle'); reloadReports(); }}>Reload reports</button>
+      <p role="alert">{t('Could not load My Reports.')}</p>
+      <button type="button" disabled={busy} onClick={() => { setSaveState('idle'); reloadReports(); }}>{t('Reload reports')}</button>
     </div>}
     {listState === 'ready' && !reports.length && <div className="workflow-card">
-      <h2>No reports yet</h2><p>Upload a report to find it here later.</p>
+      <h2>{t('No reports yet')}</h2><p>{t('Upload a report to find it here later.')}</p>
     </div>}
     {listState === 'ready' && reports.length > 0 && <GooeyNav label="Filter reports" items={filters} value={filter} onChange={setFilter}/>}
-    {listState === 'ready' && reports.length > 0 && !visible.length && <p role="status">No {filter === 'pdf' ? 'PDF' : 'image'} reports saved.</p>}
+    {listState === 'ready' && reports.length > 0 && !visible.length && <p role="status">{t(filter === 'pdf' ? 'No PDF reports saved.' : 'No image reports saved.')}</p>}
     {visible.map((report, index) => <AnimatedListRow index={index} key={report.id} className="workflow-card report-library-card">
       <div className="report-library-file">
-        <strong>{report.name}</strong>
-        {pendingRemoval !== report.id && <button type="button" disabled={busy} onClick={() => setPendingRemoval(report.id)}>Delete report</button>}
+        <strong><bdi dir="ltr">{report.name}</bdi></strong>
+        {pendingRemoval !== report.id && <button type="button" disabled={busy} onClick={() => setPendingRemoval(report.id)}>{t('Delete report')}</button>}
       </div>
       {pendingRemoval === report.id ? <div className="workflow-actions">
-        <button type="button" disabled={busy} onClick={() => update(() => removeReport(uid, report.id), 'Report deleted.')}>Confirm deletion</button>
-        <button type="button" disabled={busy} onClick={() => setPendingRemoval('')}>Cancel</button>
+        <button type="button" disabled={busy} onClick={() => update(() => removeReport(uid, report.id), 'Report deleted.')}>{t('Confirm deletion')}</button>
+        <button type="button" disabled={busy} onClick={() => setPendingRemoval('')}>{t('Cancel')}</button>
       </div> : <>
-        <p>Private report. Review extracted measurements before using them in an assessment.</p>
-        <a className="report-library-review" href={appPath('/assessment?report=' + encodeURIComponent(report.id) + (duringSetup ? '&from=setup' : ''))}>Review with OCR</a>
+        <p>{t('Private report. Review extracted measurements before using them in an assessment.')}</p>
+        <a className="report-library-review" href={appPath('/assessment?report=' + encodeURIComponent(report.id) + (duringSetup ? '&from=setup' : ''))}>{t('Review with OCR')}</a>
       </>}
     </AnimatedListRow>)}
   </div>;

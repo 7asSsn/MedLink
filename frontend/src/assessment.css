@@ -149,7 +149,7 @@ main.assessment { align-items: stretch; color: var(--medlink-heading); }
 @media (max-width: 850px) {
   .assessment-sources, .assessment-grid { display: block; } .assessment-sources .manual { display: none; }
   .assessment-body { padding: 14px 16px 24px; }
-  .assessment-body h1 { text-align: left; }
+  .assessment-body h1 { text-align: start; }
   .assessment-field { grid-template-columns: 38px minmax(0, 1fr) 104px; }
 }
 
@@ -361,7 +361,7 @@ main.assessment { align-items: stretch; color: var(--medlink-heading); }
   line-height: 1.05;
 }
 .assessment-accuracy-value strong span { color: #7fe8f2; font-size: 20px; }
-.assessment-accuracy-value small { color: #d8f0ff; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.assessment-accuracy-value small { color: #d8f0ff; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .assessment-accuracy-count {
   display: grid;
   justify-items: center;
@@ -494,3 +494,7 @@ main.assessment { align-items: stretch; color: var(--medlink-heading); }
   .assessment-guidance { margin-top: 0; }
   .assessment-sources { display: grid; grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Arabic / RTL: numeric inputs stay LTR (dir="ltr" in markup; right-aligned by styles.css); the forward chevron mirrors. */
+/* Same property as the shared dashboard.css rule, so the two rules never compound into a double flip. */
+html[dir="rtl"] .assessment .cta-chevron { scale: -1 1; }
