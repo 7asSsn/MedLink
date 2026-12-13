@@ -85,7 +85,7 @@ test('Assessment in Arabic: RTL, steps, validation, range notice, service error'
   await expect(page.locator('.assessment-body > [role="status"]')).toContainText('أدخل القياسات السريرية الأربعة جميعها.');
   await page.unroute('**/api/assessment');
   await page.getByRole('button', { name: 'تشغيل التقييم التجريبي' }).click();
-  await expect(page.getByText('تقييم معلوماتي فقط. هذا ليس تشخيصًا.')).toBeVisible();
+  await expect(page.getByText('هذا التقييم لأغراض معلوماتية فقط ولا يُعدّ تشخيصًا.')).toBeVisible();
   await expect(page.getByText('هذه النتيجة البحثية ليست تشخيصًا ولا تمثل احتمال إصابتك الشخصي بأمراض القلب.')).toBeVisible();
   await expect(page.locator('.assessment-accuracy')).toHaveAttribute('aria-label', /Random Forest.*ثقة النموذج (مرتفعة|متوسطة|منخفضة)/);
   await expect(page.locator('.assessment-accuracy-count strong')).toContainText('73.8%');

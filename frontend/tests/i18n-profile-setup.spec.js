@@ -35,6 +35,16 @@ async function signIn(page, email, lang = 'ar') {
   await page.goto(`/account?lang=${lang}`);
 }
 
+// Reads the saved patient document back through the emulator REST API (owner token) so a test can prove that
+// choices made in the Arabic UI are stored as the English canonical values, never as Arabic display labels.
+async function storedValues(request, email) {
+  const { idToken, localId } = await (await request.post(`${accounts}:signInWithPassword?key=demo-key`, { data: { email, password, returnSecureToken: true } })).json();
+  const response = await request.get(`${documents}/patients/${localId}`, { headers: { Authorization: `Bearer ${idToken}` } });
+  expect(response.ok()).toBeTruthy();
+  return JSON.stringify((await response.json()).fields?.values ?? {});
+}
+const arabicLetters = /[\u0600-\u06FF]/;
+
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const missing = page => page.evaluate(() => [...window.__medlinkMissingArabic]);
 const allowed = /^(MedLink|NFC|QR|PDF|OCR|AI|JPG|PNG|MB|mg|RxNorm|Wikidata|INN|WHO|Firebase|Firestore|Synthetic|Patient|Contact|dust|condition|peanut|AB)$/;
@@ -59,7 +69,8 @@ async function expectNoOverflow(page) {
 
 test('Arabic setup: personal information, contacts and validation', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, await makeAccount(request, 0));
+  const email = await makeAccount(request, 0);
+  await signIn(page, email);
   await expect(page.getByRole('heading', { name: 'المعلومات الشخصية' })).toBeVisible();
   await expectRtl(page);
   await expect(page.getByRole('button', { name: 'حفظ ومتابعة' })).toBeVisible();
@@ -94,11 +105,16 @@ test('Arabic setup: personal information, contacts and validation', async ({ pag
   await page.getByLabel('رقم الهاتف').fill('1001234567');
   await page.getByRole('button', { name: 'حفظ ومتابعة' }).click();
   await expect(page.getByRole('heading', { name: 'فصيلة الدم والأمراض المزمنة' })).toBeVisible();
+  const saved = await storedValues(request, email);
+  expect(saved).toContain('"Female"');
+  expect(saved).toContain('"Parent"');
+  expect(saved).not.toMatch(arabicLetters);
 });
 
 test('Arabic setup: blood type, conditions, allergies and medications', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, await makeAccount(request, 2));
+  const email = await makeAccount(request, 2);
+  await signIn(page, email);
   await expect(page.getByRole('heading', { name: 'فصيلة الدم والأمراض المزمنة' })).toBeVisible();
   await expectRtl(page);
   await expect(page.getByRole('radio', { name: 'A+' })).toBeVisible();
@@ -150,6 +166,10 @@ test('Arabic setup: blood type, conditions, allergies and medications', async ({
 
   // Medications: names stay as typed, the helper text is Arabic.
   await expect(page.getByRole('heading', { name: 'الأدوية', exact: true })).toBeVisible();
+  const saved = await storedValues(request, email);
+  for (const canonical of ['"Asthma"', '"Food"', '"Severe"', '"Yes"']) expect(saved).toContain(canonical);
+  expect(saved).toMatch(/"O[−-]"/);
+  expect(saved).not.toMatch(arabicLetters);
   await page.getByRole('button', { name: 'نعم', exact: true }).click();
   const medication = page.getByRole('combobox', { name: 'اسم الدواء' });
   await medication.fill('paracetamol');

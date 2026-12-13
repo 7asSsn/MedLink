@@ -61,7 +61,10 @@ async function signIn(page, owner) {
 }
 const arabic = page => page.addInitScript(() => localStorage.setItem('medlink-language', 'ar'));
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-const missing = page => page.evaluate(() => [...(window.__medlinkMissingArabic ?? [])]);
+// /e/ must never load the shared i18n module (lightweight responder route); app pages report their missing Arabic keys.
+const missing = page => page.evaluate(() => location.pathname.startsWith('/e/')
+  ? (window.__medlinkMissingArabic === undefined ? [] : ['shared i18n module loaded on /e/'])
+  : [...window.__medlinkMissingArabic]);
 // Latin words that must not appear in the Arabic UI (allowlist: brand, standards, units, synthetic data).
 const allowed = /^(MedLink|NFC|QR|PDF|PNG|AI|https|NTAG\d*|Tools|Write|Add|record|URL|URI|Synthetic|Patient|Mother|peanut|Contact|address|iPhone|Android|Chrome|XS|OR|O|A|B|AB|e|invalid|example|medicine|note|for|responders|Unknown|ev|link|and|or|later|local|test|the|a|English)$/i;
 async function latinWords(page) {

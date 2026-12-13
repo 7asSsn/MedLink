@@ -52,7 +52,7 @@ export default {
   'Sample Patient': 'مريض افتراضي',
   'Penicillin, Peanuts': 'البنسلين، الفول السوداني',
   'Penicillin · Severe': 'البنسلين · حساسية شديدة',
-  'Chronic Conditions': 'الحالات المزمنة',
+  'Chronic Conditions': 'الأمراض المزمنة',
   'Hypertension': 'ارتفاع ضغط الدم',
   'Current Medications': 'الأدوية الحالية',
   'Current medications': 'الأدوية الحالية',

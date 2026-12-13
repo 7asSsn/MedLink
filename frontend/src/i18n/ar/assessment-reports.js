@@ -83,9 +83,9 @@ export default {
   'Model predictions are unavailable in this public preview.': 'توقعات النموذج غير متاحة في هذه المعاينة العامة.',
 
   // Results
-  'Informational assessment only. This is not a diagnosis.': 'تقييم معلوماتي فقط. هذا ليس تشخيصًا.',
-  'Model found a disease-present pattern': 'وجد النموذج نمطًا يُشير إلى وجود المرض',
-  'Model found a disease-absent pattern': 'وجد النموذج نمطًا يُشير إلى غياب المرض',
+  'Informational assessment only. This is not a diagnosis.': 'هذا التقييم لأغراض معلوماتية فقط ولا يُعدّ تشخيصًا.',
+  'Model found a disease-present pattern': 'وجد النموذج نمطًا مرتبطًا بوجود المرض',
+  'Model found a disease-absent pattern': 'وجد النموذج نمطًا مرتبطًا بغياب المرض',
   'This research score is not a diagnosis or your personal chance of heart disease.': 'هذه النتيجة البحثية ليست تشخيصًا ولا تمثل احتمال إصابتك الشخصي بأمراض القلب.',
   'High model confidence': 'ثقة النموذج مرتفعة',
   'Medium model confidence': 'ثقة النموذج متوسطة',
