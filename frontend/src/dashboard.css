@@ -337,9 +337,10 @@
 }
 
 .dashboard-search input, .dashboard-search input:focus {
-  color: #123557; caret-color: #175d9b; -webkit-text-fill-color: #123557; opacity: 1;
+  color: #013a67; caret-color: #175d9b; -webkit-text-fill-color: #013a67; opacity: 1;
 }
-.dashboard-search input::placeholder { color: #526e89; -webkit-text-fill-color: #526e89; opacity: 1; }
+/* Field text and placeholder use the shared field token (#013a67), enforced by pages-preview.spec.js. */
+.dashboard-search input::placeholder { color: #013a67; -webkit-text-fill-color: #013a67; opacity: 1; }
 .dashboard-search input::selection { background: #c8e4ff; color: #102e4b; }
 .assessment-score-announcement { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
 .dashboard-nav .dashboard-nav-icon {

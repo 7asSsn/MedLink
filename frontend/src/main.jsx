@@ -118,7 +118,6 @@ function AuthScreen() {
   }
   const title = reset ? 'Reset your password' : register ? 'Create your account' : 'Welcome back';
   return <main className={mode}>{!reset && <BrandPanel/>}<section>
-    <LanguageSwitch/>
     {reset && <Brand/>}
     <div className="card"><header><h1><span className="desktop">{t(title)}</span><span className="mobile">{t(reset ? title : register ? 'Sign Up' : 'Sign In')}</span></h1>
     <p>{t(reset ? 'Enter your email and we will send you a reset link.' : register ? 'Start your emergency medical profile.' : 'Log in to manage your medical profile.')}</p></header>
@@ -131,7 +130,9 @@ function AuthScreen() {
     <button className="primary star-border" disabled={busy}><span className="desktop">{t(reset ? 'Send reset link' : register ? 'Create account' : 'Log in')}</span><span className="mobile">{t(reset ? 'Send reset link' : register ? 'Sign Up' : 'Sign In')}</span></button>
     </form>
     <div className="switch">{reset ? <a className="animated-link" href={appPath('/login')}>{t('Back to log in')}</a> : register ? <>{t('Already have an account?')} <a className="animated-link" href={appPath('/login')}>{t('Log in')}</a></> : <><span className="desktop">{t('New to MedLink?')} <a className="animated-link" href={appPath('/register')}>{t('Create an account')}</a></span><span className="mobile">{t('Don’t have an account?')} <a className="animated-link" href={appPath('/register')}>{t('Sign up')}</a></span></>}</div>
-    <div role="status">{t(message)}</div></div></section></main>;
+    <div role="status">{t(message)}</div></div>
+    {/* Last in tab order so Email stays the first stop; absolutely positioned, so it still shows in the top corner. */}
+    <LanguageSwitch/></section></main>;
 }
 
 function App() {
