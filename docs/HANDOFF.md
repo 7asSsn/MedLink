@@ -3,7 +3,7 @@
 **Next for Codex (from 20:00) · branch `feat/arabic-rtl` · 2026-12-13:** Arabic/RTL is committed locally (`4145fa3`, `63fe62b`, `fbfb9b7`) on top of checkpoint `7db4d64`. Session log: [2026-12-13 Claude fallback](11-Session-Logs/2026-12-13_claude-fallback-arabic-rtl.md). Nothing pushed or merged.
 
 - **P0 (presentation-blocking):**
-  - Owner decision on `tests/landing.spec.js:86` (asserts register is `lang=en` after choosing Arabic; real behaviour is `ar`/`rtl`; passes only via a race).
+  - ~~Owner decision on `tests/landing.spec.js:86`~~ Done in `a7bb68e` (owner-approved): Register keeps Arabic; Sub-Brain 04 final verdict APPROVED.
   - Owner native-Arabic read of consent and disclaimer wording.
   - Fix the report P0 claims (owner and docs): 85% accuracy claim against measured 73.8%, and the other P0 items in the audit.
   - THIRD-PARTY-NOTICES for the new anatomy art.
