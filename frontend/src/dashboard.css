@@ -261,48 +261,6 @@
 @keyframes nav-icon-pulse { 28%, 65% { transform: scale(1.14); } 48% { transform: scale(.98); } }
 @keyframes nav-icon-turn { 46% { transform: rotate(25deg); } }
 
-.assessment-summary-emblem {
-  position: relative; isolation: isolate; display: grid; align-self: stretch; place-items: center;
-  padding-inline-end: 12%; color: #fff;
-}
-.assessment-summary-emblem::before, .assessment-summary-emblem::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; transform-origin: top right;
-  border-end-end-radius: 76% 63%; transform: skewX(-12deg);
-}
-.assessment-summary-emblem::before { background: #48b8ee; inset-inline-end: 3px; }
-.assessment-summary-emblem::after {
-  inset-inline-end: 9px; background: linear-gradient(150deg, #1598e4, #135aab 62%, #233c90);
-}
-[dir="rtl"] .assessment-summary-emblem::before, [dir="rtl"] .assessment-summary-emblem::after { transform: skewX(12deg); transform-origin: top left; }
-.assessment-summary-copy { padding-block: 14px; }
-.assessment-summary-copy h2 { font-size: clamp(19px, 2vw, 25px); line-height: 1.12; }
-.assessment-hero-copy :is(.assessment-summary-copy, .assessment-summary-result) p { margin: 4px 0 0; color: #385b7e; font-size: 13px; line-height: 1.4; }
-.assessment-summary-badge { display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 999px; background: #e8e2fb; color: #5136a1; font-size: 11px; font-weight: 650; }
-.assessment-summary-result { display: flex; align-items: center; gap: 10px; padding-inline-start: 13px; border-inline-start: 1px solid #c6d9ec; }
-.assessment-summary-ring { display: grid; place-items: center; flex: none; width: 62px; height: 62px; font-variant-numeric: tabular-nums; }
-.assessment-summary-ring > * { grid-area: 1 / 1; }
-.assessment-summary-ring svg { width: 100%; }
-.assessment-summary-ring strong { font-size: 12px; }
-.assessment-summary-result > div + div > strong { font-size: 14px; }
-
-.dashboard-hero .dashboard-assessment {
-  display: grid; grid-template-columns: clamp(52px, 9vw, 124px) minmax(0, 1fr);
-  align-items: stretch; gap: clamp(12px, 2.5vw, 30px); min-height: 224px;
-  padding: 0; border: 1px solid #a8cef4; border-radius: 24px;
-  background: radial-gradient(ellipse at 100% 95%, #d9edff 5%, transparent 52%), #f3f9ff;
-  box-shadow: 0 6px 18px #2165a512;
-}
-.dashboard-assessment .assessment-hero-copy {
-  display: grid; align-content: center; grid-template-columns: minmax(0, 1fr) minmax(148px, auto);
-  gap: 8px 18px; max-width: none; box-sizing: border-box;
-  padding-block: 15px; padding-inline: 0 calc(clamp(100px, 22%, 246px) + 18px);
-}
-.assessment-summary-copy { padding: 0; }
-.dashboard-hero #home-assessment { margin: 0; font-size: clamp(22px, 2.4vw, 32px); line-height: 1.16; }
-.dashboard-assessment .assessment-badge { display: block; padding: 0; background: none; color: var(--medlink-heading); font-weight: 700; }
-.assessment-summary-pattern, .assessment-summary-notice, .dashboard-assessment .assessment-hero-actions { grid-column: 1 / -1; }
-.dashboard-assessment .assessment-summary-notice { margin: 0; font-size: 13px; color: var(--medlink-text); }
-.dashboard-assessment .assessment-figure { inset-block: 0; inset-inline: auto 5px; width: min(24%, 248px); height: 100%; }
 .dashboard-assessment .assessment-figure .anatomy-ferro { margin-inline: auto; }
 .dashboard-shortcuts .shortcut-icon {
   display: grid; place-items: center; width: 38px; height: 38px;
@@ -318,21 +276,7 @@
   .dashboard-shortcuts [data-shortcut-icon="Pill"]:is(:hover, :focus-visible) .shortcut-icon img { animation-name: nav-icon-turn; }
   .dashboard-shortcuts [data-shortcut-icon="ShieldAlert"]:is(:hover, :focus-visible) .shortcut-icon img { animation-name: nav-icon-pulse; }
 }
-@media (max-width: 1080px) {
-  .dashboard-assessment .assessment-hero-copy { grid-template-columns: minmax(0, 1fr); }
-  .assessment-summary-result { padding: 0; border: 0; }
-}
 @media (max-width: 720px) {
-  .dashboard-hero .dashboard-assessment { grid-template-columns: 34px minmax(0, 1fr); gap: 10px; min-height: 176px; border-radius: 16px; }
-  .assessment-summary-emblem svg { width: 22px; height: 22px; }
-  .dashboard-assessment .assessment-hero-copy { padding-block: 12px; padding-inline: 0 12px; gap: 8px; }
-  .dashboard-assessment .assessment-hero-copy :is(h2, p) { margin-inline-end: 0; }
-  .dashboard-assessment :is(.assessment-summary-copy, .assessment-summary-result) { padding-inline-end: 86px; }
-  .dashboard-assessment .assessment-figure { inset-block: 7px auto; inset-inline: auto 0; width: 87px; height: 125px; }
-  .assessment-summary-ring { width: 40px; height: 40px; }
-  .assessment-summary-ring strong { font-size: 9px; }
-  .assessment-summary-result { gap: 6px; }
-  .assessment-summary-result > div + div > strong { font-size: 12px; }
   .dashboard-shortcuts :is(button, .blood-card) { grid-template-columns: 38px minmax(0, 1fr); }
 }
 
@@ -342,7 +286,6 @@
 /* Field text and placeholder use the shared field token (#013a67), enforced by pages-preview.spec.js. */
 .dashboard-search input::placeholder { color: #013a67; -webkit-text-fill-color: #013a67; opacity: 1; }
 .dashboard-search input::selection { background: #c8e4ff; color: #102e4b; }
-.assessment-score-announcement { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
 .dashboard-nav .dashboard-nav-icon {
   display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 9px;
   background: linear-gradient(150deg, #ffffffed, #c9e0fa90 85%);
@@ -381,5 +324,4 @@
 .dashboard-language:focus-visible { outline: 2px solid #126cc1; outline-offset: 2px; }
 /* RTL: <html dir="rtl"> mirrors the grid, so the sidebar moves to the right; its flat base colour and the hero glow follow it. Waves and the nav pill are positioned physically on purpose so they stay stable. */
 [dir="rtl"] .dashboard { background-position: right top, center; }
-[dir="rtl"] .dashboard-hero .dashboard-assessment { background: radial-gradient(ellipse at 0% 95%, #d9edff 5%, transparent 52%), #f3f9ff; }
 @media (max-width: 720px) { [dir="rtl"] .dashboard { background-position: 0 0; } }

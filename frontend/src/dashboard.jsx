@@ -10,9 +10,11 @@ import { mapProfileToEmergency, sameValue } from './emergency-mapping';
 import { Avatar, EditPhotoButton, usePhotoEditor } from './profile-photo';
 import { AnimatedContent } from './ui/motion/animated-content';
 import AnatomyFerrofluid from './ui/anatomy-ferrofluid';
+import { AssessmentSummary } from './assessment-summary';
 import { FolderGlyph } from './ui/motion/reports-effects';
 import { SloshGauge } from './ui/motion/misc-effects';
 import './dashboard.css';
+import './assessment-summary.css';
 
 // Display-only percentage (value is already 0-100, up to one decimal). Arabic gets Arabic-Indic digits and the Arabic percent sign.
 export const percent = value => formatNumber(value / 100, { style: 'percent', maximumFractionDigits: 1 });
@@ -263,37 +265,11 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
       </header>
       <div className="dashboard-hero">
         <section className="dashboard-assessment" aria-labelledby="home-assessment">
-          <div className="assessment-summary-emblem" aria-hidden="true">
-            <svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M24 40 8 25C-1 16 11 5 19 11l5 4 5-4c8-6 20 5 11 14Z"/>
-              <path d="M10 23h8l3-7 4 14 3-7h7"/>
-            </svg>
-          </div>
           <div className="assessment-figure" data-native-cursor>
             <AnatomyFerrofluid/>
           </div>
           <div className="assessment-hero-copy">
-            <div className="assessment-summary-copy">
-              <h2 id="home-assessment">{t('AI Assessment')}</h2>
-              <p>{t('Heart disease pattern (Random Forest)')}</p>
-              <span className="assessment-summary-badge">{t('Experimental')}</span>
-            </div>
-            <div className="assessment-summary-result">
-              <div className="assessment-summary-ring" aria-hidden="true">
-                <svg viewBox="0 0 64 64" focusable="false">
-                  <circle cx="32" cy="32" r="26" fill="none" stroke="#ccdaea" strokeWidth="6"/>
-                  {confidence && <circle cx="32" cy="32" r="26" fill="none" stroke="#1686db" strokeWidth="6" strokeLinecap="round"
-                    pathLength="100" strokeDasharray={`${confidence.percent} 100`} transform="rotate(-90 32 32)"/>}
-                </svg>
-                <strong>{confidence ? percent(confidence.percent) : latest ? '—' : percent(0)}</strong>
-              </div>
-              <div>
-                <strong className="assessment-badge">{confidence ? t(`${confidence.label} model confidence`) : latest ? t('Research result saved') : t('Not assessed yet')}</strong>
-                <p>{confidence ? <span className="assessment-score-announcement">{`${t('Model score')} ${percent(confidence.percent)}`}</span> : latest ? t('Model score unavailable') : t('0% assessment progress')}</p>
-              </div>
-            </div>
-            {latest && <p className="assessment-summary-pattern">{latest.disease_pattern ? t('Disease-present pattern') : t('Disease-absent pattern')} · {t('Research result')}</p>}
-            {latest && <p className="assessment-summary-notice">{t('Informational assessment only. This is not a diagnosis.')}</p>}
+            <AssessmentSummary latest={latest} confidence={confidence} percent={percent}/>
             <div className="assessment-hero-actions">
               <a className="dashboard-cta motion-pass" href={appPath('/assessment')}>{t('Continue assessment')}</a>
               {latest && <button className="dashboard-cta dashboard-cta-quiet" disabled={removing} type="button" onClick={removeAssessment}>{t('Remove saved assessment')}</button>}
