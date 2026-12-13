@@ -1,0 +1,49 @@
+# Claude fallback · Arabic and RTL localisation · 2026-12-13
+
+- **Context:** Codex quota exhausted until about 20:00 Cairo time, so Claude continued the work. Codex was verified idle (last edit 15:57).
+- **Branch:** `feat/arabic-rtl` (worktree `.worktrees/design`). Nothing pushed, nothing merged. PR #16 branch `feat/design-motion-pass` untouched at `4815ecb` (CI green).
+- **Checkpoint:** commit `7db4d64` on `feat/arabic-rtl` preserves all uncommitted Codex and Claude work: WebGL AnatomyFerrofluid and anatomy-surface assets, owner-approved High/Medium/Low confidence bands, Home Arabic start, allergies manager, Claude's Home disclaimer restore, card pointer-events fix and regression test updates. Backup branch: `checkpoint/codex-wip-2026-12-13`.
+- **Commits on `feat/arabic-rtl`:**
+  - `4145fa3` shared i18n core: `frontend/src/i18n/index.js` (`t()`, `useT()`, `useLanguage()`, `setLanguage`/`toggleLanguage`, `formatNumber`/`formatDate`). English text is the key. Storage key `medlink-language` (migrates legacy `medlink-home-language`); `?lang=ar|en` override; sets `html lang` and `dir`; missing keys collected in `window.__medlinkMissingArabic`. Per-area dictionaries in `frontend/src/i18n/ar/`: `common`, `auth-landing`, `profile-setup`, `home-pages`, `assessment-reports`, `emergency-public` (908+ keys).
+  - `63fe62b` Arabic localisation and RTL across all routes: landing, login, register and forgot password (with language switch), setup and profile workflow including allergies manager and medications, Home dashboard with sidebar and mobile nav, Medical Profile summary, Settings with new language preference, AI Assessment, Medical Reports and OCR review, NFC and Emergency, Manage Visibility, Emergency Profile Preview, and the `/e/` responder page.
+  - `fbfb9b7` review fixes (see review below).
+- **Design rules applied:**
+  - Stored values stay English canonical (proven by an emulator read-back test).
+  - Drug names, units, blood types, phones, emails, URLs and "Random Forest" stay LTR and English.
+  - Disclaimers keep the same strength in both languages.
+  - The 73.8% figure is unchanged.
+  - Logical CSS properties are used; anatomy is not mirrored.
+  - `/e/` does not load the shared i18n module, so it stays light.
+- **Intentional English changes:**
+  - Auth pages gained a language switch.
+  - The allergy edit grid collapses to one column at 900 px and below (was 720 px), fixing an 85 px overflow at 768 px in English.
+- **Tests run (local emulators, Chrome):**
+  - Full Playwright suite: 222 passed, 0 failed, 4 skipped.
+  - New specs: `i18n-auth-landing`, `i18n-profile-setup`, `i18n-home-pages`, `i18n-emergency-public`, `i18n-assessment-reports`, `i18n-dictionaries`.
+  - Production build passed.
+  - Widths checked: 390, 768 and 1440 px (overflow tests), plus manual 768 px checks of Home and Assessment.
+  - Not checked in Arabic: 320 and 1024 px, reduced motion, keyboard-only navigation.
+- **Screenshots:** 51 Arabic screens in `.data/arabic-screens/` (gitignored, local only).
+- **Independent review:** Sub-Brain 04 (Opus) on `7db4d64..63fe62b`: CHANGES REQUIRED, no Critical or High findings.
+  - M1: wrong "None known" wording.
+  - M2: conflicting keys.
+  - M4: no stored-value test.
+  - L1: stronger pattern wording.
+  - All fixed in `fbfb9b7`. Re-verification requested; verdict pending.
+- **Open issues:**
+  - M3: `tests/landing.spec.js:86` asserts register is `lang=en` after choosing Arabic. Browser behaviour is `ar`/`rtl`, and the assertion passes only through a race. The workstream edit was refused by the permission system, so the owner must decide.
+  - L3: mixed Arabic-Indic and Western digits on some screens.
+  - L4: Arabic plural agreement for counts of 11 or more.
+  - L5: English design changes (auth language switch, allergy grid breakpoint) need recording with before and after screenshots.
+  - L6: a long LTR email is clipped at the start in Arabic Settings.
+  - L7: Arabic names typed under "Other" are not detected as duplicates of listed conditions.
+  - Native-Arabic review of consent and medical wording is recommended.
+  - Codex review leftovers still open:
+    - the pause button lacks `:focus-visible`;
+    - no Save-Data or narrow-screen gating for the WebGL anatomy;
+    - `THIRD-PARTY-NOTICES` needs the new anatomy art source and BodyParts3D credit cleanup;
+    - dead anatomy-turntable frames and `AnatomyTurntable`;
+    - the allergies manager has Arabic coverage but limited English tests.
+- **Report audit (not changed in this session):** `docs/09-Testing/2026-12-13_report-vs-implementation-audit.md` (reported as existing in the main checkout; not present in this worktree). P0 items: the 85% accuracy claim against measured 73.8%; Low/Medium/High risk stored and shown on the emergency page is not implemented; Kaggle versus UCI Cleveland dataset; `nfcAccessId`/UUID versus the revocable token `/e/<token>`; admin dashboard and Firebase Hosting, Railway and Render not built; unmeasured NFC, 2 s and 99.5% claims; wrong citations and dates (December 2025).
+- **Changed in this session (docs only):** `docs/STATUS.md`, `docs/HANDOFF.md`, `docs/10-Decisions/README.md`, `docs/09-Testing/README.md`, this log. No code changed. No commit.
+- **Next:** see the [handoff](../HANDOFF.md), section "Next for Codex (from 20:00)".

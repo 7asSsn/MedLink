@@ -1,5 +1,31 @@
 # Next session
 
+**Next for Codex (from 20:00) · branch `feat/arabic-rtl` · 2026-12-13:** Arabic/RTL is committed locally (`4145fa3`, `63fe62b`, `fbfb9b7`) on top of checkpoint `7db4d64`. Session log: [2026-12-13 Claude fallback](11-Session-Logs/2026-12-13_claude-fallback-arabic-rtl.md). Nothing pushed or merged.
+
+- **P0 (presentation-blocking):**
+  - Owner decision on `tests/landing.spec.js:86` (asserts register is `lang=en` after choosing Arabic; real behaviour is `ar`/`rtl`; passes only via a race).
+  - Owner native-Arabic read of consent and disclaimer wording.
+  - Fix the report P0 claims (owner and docs): 85% accuracy claim against measured 73.8%, and the other P0 items in the audit.
+  - THIRD-PARTY-NOTICES for the new anatomy art.
+- **P1:**
+  - Pause button `:focus-visible`; Save-Data and narrow-screen gating for AnatomyFerrofluid.
+  - Unify digits (L3).
+  - Arabic plurals (L4).
+  - Email clipping (L6).
+  - Arabic duplicate condition detection (L7).
+  - Arabic checks at 320 and 1024 px, reduced motion and keyboard.
+  - Record English design changes with before and after screenshots (L5).
+- **P2:**
+  - Remove dead turntable frames and `AnatomyTurntable`.
+  - English tests for the allergies manager.
+  - Report P1 and P2 items.
+  - CI run for `feat/arabic-rtl` once pushed (needs owner approval to push and open a PR).
+- **Rules for Codex:**
+  - Work on `feat/arabic-rtl`, not `feat/design-motion-pass`, unless the owner says so.
+  - Reuse the i18n core: every new user-facing string goes through `t()` with an entry in the right `ar/*.js` file.
+  - Run `tests/i18n-*.spec.js` plus the full suite.
+  - Never commit, push or merge without owner approval.
+
 **Current branch · 2026-12-12:** `feat/design-motion-pass` (worktree `.worktrees/design`) is `main` plus open PRs #12–#15 and bug fixes, with 20 motion effects in `frontend/src/ui/motion`. The owner decided that "Not assessed yet" must be completely still. Home shows "Ready to share" only with consent, a token and a live, current published copy; otherwise "Sharing on". Tests: 181 passed, 0 failed, 4 skipped; Sub-Brain 04 APPROVED after one CHANGES REQUIRED round. Open for the owner: confirm the Commons Clause licence term for the React Bits-inspired code; blocked HTTPS staging items (Blaze for Storage; Flask hosting approval; a 360° model or turntable frames for the anatomy view). Next: owner review of the preview (recordings in `.data/demo-videos/`), then the merge decision (this branch supersedes PRs #12–#15 if merged) and the staging billing decision. Details: [STATUS](STATUS.md) and the [session log](11-Session-Logs/2026-12-12_design-motion-pass.md).
 
 **2026-12-13 · Demo and 360° turntable (`feat/design-motion-pass`, uncommitted; PR #16):** the 360° Home turntable uses 48 owner-approved WebP frames adapted from BodyParts3D (CC BY 4.0, attributed). Owner constraint: zero budget through the presentation. Staging `medlink-staging-a90e4b` stays on Spark (no Blaze, billing or paid services); HTTPS staging is a UI preview only. The complete demo is local emulators plus Flask (`scripts/demo.sh`, [DEMO](../docs/DEMO.md)). Full suite 194 passed, 1 failed (`demo.spec.js:363` OCR, CDN-dependent; passes alone), 4 skipped. Rehearsal 11/11 locally and on LAN with external requests blocked. Not verified: real iPhone Safari and Home Screen, physical second device. Sub-Brain 04 review of `87c8100` is pending. Next: owner phone checks; merge decision on PR #16; optional approval to vendor tesseract language data for offline OCR.
