@@ -768,7 +768,8 @@ test('Back is labelled "Log out" only on the first setup step, never when editin
   await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /Medical Profile/ }).click();
   await page.locator('.profile-sections').getByRole('button', { name: /Personal Information/ }).click();
   await expect(page.getByRole('heading', { name: 'Personal Information', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '← Back', exact: true })).toBeVisible();
+  // Signed-in editing uses the plain "Back" label (the arrow is only shown during first-time setup).
+  await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Log out', exact: true })).toHaveCount(0);
   const fresh = await account(request, { name: 'Synthetic Patient' }, 0);
   await page.context().clearCookies();

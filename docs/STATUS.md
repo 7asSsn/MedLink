@@ -223,3 +223,7 @@ Owner approved Phase 4 today. Implemented on `feat/p4-nfc-management` from `main
   - (b) HTTPS staging assessment: Firebase Hosting serves `index.html` for `POST /api/assessment` because no Flask backend is deployed. Flask was verified locally (200 for valid input, 422 out of range, 400 missing). Hosting options need approval; Cloud Run behind a Hosting rewrite requires Blaze.
   - (c) 360° character rotation needs a 3D model or a turntable of at least 24 frames in `public/design/anatomy-turntable/` for the AnatomyTurntable hook.
 - **Next:** owner review of the preview; merge decision (this branch supersedes PRs #12–#15 if merged); staging billing decision.
+
+## 2026-12-13 · Home and anatomy polish
+
+Local follow-up on `feat/design-motion-pass` combines the assessment summary, adds explicit research confidence bands, switches the anatomy art to a continuously turning, surface-masked WebGL view sequence, and polishes navigation, search, profile controls and the signed-in Allergies editor. See the [session log](11-Session-Logs/2026-12-12_design-motion-pass.md) for benchmark results and limitations.

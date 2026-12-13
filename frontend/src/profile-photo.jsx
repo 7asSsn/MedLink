@@ -184,5 +184,5 @@ export function usePhotoEditor({ uid, photo, initials, onChange }) {
 /** "Edit photo" trigger button. */
 export function EditPhotoButton({ editor, className = 'photo-edit-button', children = 'Edit photo' }) {
   const button = useRef(null);
-  return <button ref={button} type="button" className={className} onClick={() => editor.open(button)}><svg className="photo-edit-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 13.5l.7-3.2 7.2-7.2a1.4 1.4 0 012 0l.5.5a1.4 1.4 0 010 2L5.7 12.8l-3.2.7z"/></svg><span className="photo-edit-label">{children}</span></button>;
+  return <button ref={button} type="button" className={className} aria-label={children} title={children} onClick={() => editor.open(button)}><svg className="photo-edit-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 13.5l.7-3.2 7.2-7.2a1.4 1.4 0 012 0l.5.5a1.4 1.4 0 010 2L5.7 12.8l-3.2.7z"/></svg><span className="photo-edit-label">{children}</span></button>;
 }

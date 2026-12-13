@@ -361,7 +361,7 @@ main.assessment { align-items: stretch; color: var(--medlink-heading); }
   line-height: 1.05;
 }
 .assessment-accuracy-value strong span { color: #7fe8f2; font-size: 20px; }
-.assessment-accuracy-value small { color: #d8f0ff; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.assessment-accuracy-value small { color: #d8f0ff; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .assessment-accuracy-count {
   display: grid;
   justify-items: center;

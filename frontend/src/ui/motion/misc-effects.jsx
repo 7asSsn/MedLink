@@ -9,7 +9,7 @@ export function SloshGauge({ value, label }) {
   const pct = Math.max(0, Math.min(100, Math.round(value)));
   return <span className="motion-slosh" data-motion="slosh">
     <span className="motion-slosh-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={`${pct}%`}>
-      <span className="motion-slosh-fill" style={{ width: `${pct}%` }}><i/><i/></span>
+      <span className="motion-slosh-fill" style={{ width: `${pct}%` }}><i/></span>
     </span>
     <strong className="motion-slosh-text">{pct}%</strong>
   </span>;

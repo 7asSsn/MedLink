@@ -96,11 +96,10 @@
 
 /* SloshGauge: the value is plain text beside the bar, never over the moving fill. */
 .motion-slosh { display: flex; align-items: center; gap: 10px; }
-.motion-slosh-bar { position: relative; display: block; flex: 1; height: 16px; overflow: hidden; border-radius: 999px; background: #c9ddf4; }
-.motion-slosh-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; border-radius: 999px; background: #0a4f93; transition: width 500ms cubic-bezier(.22, 1, .36, 1); }
-.motion-slosh-fill i { position: absolute; top: -7px; width: 220%; height: 12px; border-radius: 45%; background: #58a5ff; opacity: .5; animation: motion-slosh 2.4s ease-in-out 2 alternate; }
-.motion-slosh-fill i + i { top: 11px; opacity: .35; background: #8cc3f7; animation-duration: 3s; animation-direction: alternate-reverse; }
-@keyframes motion-slosh { from { transform: translateX(-30%) rotate(-2deg); } to { transform: translateX(0) rotate(2deg); } }
+.motion-slosh-bar { position: relative; display: block; flex: 1; height: 7px; overflow: hidden; border-radius: 999px; background: #d6e5f4; }
+.motion-slosh-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; border-radius: 999px; background: #2168b4; transition: width 500ms cubic-bezier(.22, 1, .36, 1); }
+.motion-slosh-fill i { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #ffffff38, transparent); transform: translateX(-100%); animation: motion-slosh 850ms ease-out 1; }
+@keyframes motion-slosh { to { transform: translateX(100%); } }
 .motion-slosh-text { min-width: 3ch; font-size: 14px; font-weight: 700; color: var(--medlink-heading); }
 
 /* One-shot gradient sweep for Enter manually / Review values (class set for ~1.1s by useOnceWhenEnabled) */

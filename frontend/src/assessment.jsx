@@ -4,6 +4,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { DashboardNav } from './dashboard';
+import { assessmentConfidence } from './assessment-confidence';
 import { BackgroundBox } from './ui/background-box';
 import { MaskedHeading } from './ui/masked-heading';
 import Ferrofluid from './ui/ferrofluid';
@@ -77,7 +78,8 @@ function Icon({ name }) {
 }
 
 function AccuracyGauge({ holdout, modelScore, reducedMotion }) {
-  const target = Math.max(0, Math.min(100, Number(modelScore || 0) * 100));
+  const confidence = assessmentConfidence(modelScore);
+  const target = confidence?.percent ?? 0;
   const validation = Math.max(0, Math.min(100, Number(holdout?.accuracy || 0) * 100));
   const [displayed, setDisplayed] = useState(reducedMotion ? target : 0);
   const gradientId = useId().replace(/:/g, '');
@@ -103,7 +105,7 @@ function AccuracyGauge({ holdout, modelScore, reducedMotion }) {
   }, [reducedMotion, target]);
 
   return <div className="assessment-accuracy" role="img"
-    aria-label={`Random Forest model score for these entered values: ${target.toFixed(1)} percent. Separate Cleveland validation accuracy: ${validation.toFixed(1)} percent, ${correct} of ${rows} past records correct. The score is not a diagnosis or personal disease probability.`}>
+    aria-label={`Random Forest model score for these entered values: ${target.toFixed(1)} percent, ${confidence?.label ?? 'unavailable'} model confidence. Separate Cleveland validation accuracy: ${validation.toFixed(1)} percent, ${correct} of ${rows} past records correct. The score is not a diagnosis or personal disease probability.`}>
     <div className="assessment-accuracy-gauge">
       <svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
         <defs>
@@ -129,7 +131,7 @@ function AccuracyGauge({ holdout, modelScore, reducedMotion }) {
       </svg>
       <div className="assessment-accuracy-value" aria-hidden="true">
         <strong>{displayed.toFixed(1)}<span>%</span></strong>
-        <small>MODEL SCORE</small>
+        <small>{confidence ? `${confidence.label} model confidence` : 'Model score'}</small>
       </div>
     </div>
     <p className="assessment-accuracy-count"><span>Validation accuracy</span><strong>{validation.toFixed(1)}% · {correct}/{rows}</strong></p>

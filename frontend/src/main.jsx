@@ -132,5 +132,5 @@ function App() {
 
 createRoot(document.getElementById('root')).render(<>
   {currentPath === '/assessment' ? <Assessment/> : <App/>}
-  <GlobalCursor/>
+  {currentPath !== '/account' && currentPath !== '/assessment' && <GlobalCursor/>}
 </>);

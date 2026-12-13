@@ -98,7 +98,7 @@ test('Home search shows exactly one keyboard focus indicator on the pill', async
       pillOutline: getComputedStyle(pill).outlineWidth, pillRadius: getComputedStyle(pill).borderTopLeftRadius };
   });
   expect(state.indicators).toEqual(['dashboard-search']);
-  expect(state.pillOutline).toBe('3px');
+  expect(state.pillOutline).toBe('2px');
   expect(parseFloat(state.pillRadius)).toBeGreaterThanOrEqual(25);
   await page.screenshot({ path: test.info().outputPath('search-focus.png'), clip: { x: 300, y: 30, width: 640, height: 90 } });
 });
@@ -122,13 +122,13 @@ const sidebar = async page => {
     brandTop: Math.round(document.querySelector('.dashboard-nav > .dashboard-brand').getBoundingClientRect().top),
     labels: items.map(i => i.querySelector('span').textContent.trim()),
     icons: items.map(i => i.querySelector('img').getAttribute('src')),
-    iconSizes: items.map(i => rect(i.querySelector('img'))),
+    iconSizes: items.map(i => { const img = i.querySelector('img'); return [img.offsetWidth, img.offsetHeight]; }),
     itemBoxes: items.map(rect),
     itemTops: items.map(i => Math.round(i.getBoundingClientRect().top)),
     active: active?.querySelector('span').textContent.trim(),
     pillOffset: Math.round((pill.getBoundingClientRect().top - active.getBoundingClientRect().top) * 10) / 10,
     pillBox: rect(pill),
-    pillBar: getComputedStyle(pill, '::before').backgroundColor,
+    pillBar: getComputedStyle(pill.querySelector('b')).backgroundColor,
     waves: rect(waves),
     waveFills: [...waves.querySelectorAll('svg')].map(svg => svg.outerHTML.match(/fill(?:-opacity)?="[^"]+"|stop-color="[^"]+"|stop-opacity="[^"]+"/g).join()),
     base: getComputedStyle(document.querySelector('.dashboard-nav')).backgroundColor,
@@ -158,7 +158,7 @@ test('all five screens share one sidebar: same icons, sizes, active indicator an
   }
   expect(reference.icons).toHaveLength(5);
   expect(new Set(reference.iconSizes.map(String)).size).toBe(1);
-  expect(reference.pillBar).toBe('rgb(10, 99, 223)');
+  expect(reference.pillBar).toBe('rgb(212, 232, 253)');
 });
 
 test('waves keep their base colour and position through scroll, page changes and resizing', async ({ page, request }) => {

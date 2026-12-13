@@ -33,33 +33,45 @@
 @keyframes sidebar-wave-left { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
 @keyframes sidebar-wave-right { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
 @media (prefers-reduced-motion: reduce) { .sidebar-wave { animation: none; } }
-.dashboard-nav-indicator::before { content: ""; position: absolute; inset-block: 22% ; inset-inline-start: 0; width: 4px; border-radius: 4px; background: #0a63df; }
-.dashboard-nav-indicator { position: absolute; z-index: 0; top: 0; left: 0; right: 0; opacity: 0; border-radius: 40px; background: #bce2f4; pointer-events: none; will-change: transform; }
+.dashboard-nav-filter { position: absolute; }
+.dashboard-nav :is(.dashboard-nav-indicator, .dashboard-nav-indicator-mobile) {
+  position: absolute; z-index: 0; top: 0; left: 0; pointer-events: none; visibility: hidden;
+  filter: var(--nav-goo);
+}
+.dashboard-nav .has-pill > :is(.dashboard-nav-indicator, .dashboard-nav-indicator-mobile) { visibility: visible; }
+.dashboard-nav :is(.dashboard-nav-indicator, .dashboard-nav-indicator-mobile) b {
+  position: absolute; inset: 2px; border-radius: 14px; background: #d4e8fd;
+}
+.dashboard-nav :is(.dashboard-nav-indicator, .dashboard-nav-indicator-mobile) i {
+  position: absolute; inset: 50% auto auto 50%; margin: -5px 0 0 -5px;
+  width: 10px; height: 10px; border-radius: 50%; background: #a4ccf7; opacity: 0;
+}
 .dashboard-brand { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 700; }
 .dashboard-nav > .dashboard-brand { padding-left: 20px; }
 .dashboard-brand picture { display: grid; place-items: center; width: 40px; height: 40px; }
 .dashboard-brand img { max-width: 100%; max-height: 100%; }
 .dashboard-nav nav.dashboard-nav-mobile { display: none; }
 .dashboard-nav nav { display: grid; gap: 8px; margin-top: 43px; }
-.dashboard-nav nav.dashboard-nav-desktop { position: relative; }
+.dashboard-nav nav { position: relative; }
 .dashboard-nav :is(nav a, nav button, .dashboard-logout) {
   display: flex; align-items: center; gap: 16px; min-height: 48px; width: 100%;
-  padding: 8px 18px; border-radius: 40px; background: transparent; color: inherit;
+  padding: 8px 18px; border-radius: 14px; background: transparent; color: inherit;
   text-decoration: none; font-size: 14px; font-weight: 600; text-align: left;
 }
-.dashboard-nav-desktop :is(a, button) { position: relative; z-index: 1; }
+.dashboard-nav nav :is(a, button) { position: relative; z-index: 1; }
 /* No hover lift: the pill sits exactly behind its item. */
 .dashboard-nav-desktop :is(a, button):is(:hover, :active) { transform: none; }
 .dashboard-nav nav :is(a, button)[aria-current] { color: #075dc3; }
 /* Fallback until the gliding pill is placed (e.g. mounted while the desktop nav was hidden). */
-.dashboard-nav nav.dashboard-nav-desktop:not(.has-pill) :is(a, button)[aria-current] { background: #bce2f4; }
+.dashboard-nav nav.dashboard-nav-desktop:not(.has-pill) :is(a, button)[aria-current] { background: #d4e8fd; }
 .dashboard-nav nav.dashboard-nav-desktop :is(a, button)[aria-current] { transition: none; }
 @media (forced-colors: active) {
   .dashboard-nav nav :is(a, button)[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; text-decoration: underline; }
-  .dashboard-nav-indicator { display: none; }
+  .dashboard-nav :is(.dashboard-nav-indicator, .dashboard-nav-indicator-mobile) { display: none; }
 }
 .dashboard-nav nav :is(a, button):not([aria-current]):hover { background: #dbeafb; }
 .dashboard-nav nav picture { flex: none; width: 24px; }
+.dashboard-nav-icon { transform-origin: center; }
 .dashboard-nav nav img { max-width: 100%; }
 .dashboard-nav nav small, .dashboard-mobile-header, .assessment-mobile-state, .dashboard-greeting p span + span { display: none; }
 .dashboard-nav-message { padding: 10px 16px; font-size: 13px; }
@@ -73,8 +85,8 @@
 }
 .dashboard-search input { min-width: 0; flex: 1; background: transparent; font-size: 14px; }
 /* One focus indicator: the pill itself. The bare input never draws its own outline. */
-.dashboard-search input:focus-visible { outline: none; }
-.dashboard-search:has(input:focus-visible) { outline: 3px solid #2979c1; outline-offset: 2px; }
+.dashboard-search input:focus { outline: none; box-shadow: none; }
+.dashboard-search:focus-within { border-color: transparent; background: #f5faff; outline: 2px solid #317ac4; outline-offset: -2px; }
 .dashboard-search kbd { border-radius: 16px; padding: 3px 8px; background: #d4e5f7; white-space: nowrap; }
 .dashboard-account { position: relative; z-index: 2; }
 .dashboard-account summary { display: flex; cursor: pointer; align-items: center; gap: 12px; list-style: none; border-radius: 32px; padding: 5px 12px 5px 5px; background: #f2f7ff; font-size: 15px; font-weight: 600; }
@@ -186,7 +198,7 @@
   .dashboard-nav nav.dashboard-nav-mobile { display: grid; }
   .dashboard-nav nav { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 2px; margin-top: 0; }
   .dashboard-nav :is(nav a, nav button) { height: 50px; justify-content: center; flex-direction: column; min-height: 48px; gap: 3px; padding: 4px; border-radius: 28px; }
-  .dashboard-nav nav :is(a, button)[aria-current] { background: #e4f0ff; }
+  .dashboard-nav nav:not(.has-pill) :is(a, button)[aria-current] { background: #d4e8fd; }
   .dashboard-nav nav picture { width: 20px; }
   .dashboard-nav nav small { display: block; font-size: 11px; line-height: 1.15; color: inherit; font-weight: 500; }
   .dashboard-nav .dashboard-logout { font-size: 13px; padding-block: 2px; min-height: 34px; justify-content: center; }
@@ -204,7 +216,7 @@
   .assessment-hero-copy { display: grid; justify-items: normal; gap: 11.5px; max-width: none; }
   /* The copy box spans the card; only its children take the pointer so the figure stays draggable. */
   .dashboard-assessment .assessment-hero-copy { pointer-events: none; }
-  .dashboard-assessment .assessment-hero-copy > * { pointer-events: auto; }
+  .dashboard-assessment .assessment-hero-copy :is(a, button, h2, p, strong, span, svg) { pointer-events: auto; }
   .dashboard-assessment .assessment-hero-copy :is(h2, p) { margin-right: 108px; }
   .assessment-hero-copy p { font-size: 14px; color: var(--medlink-text); }
   .assessment-hero-copy .assessment-mobile-state { display: block; padding: 4px 7px; color: #0066df; font-size: 13px; font-weight: 600; }
@@ -232,3 +244,147 @@
 }
 .dashboard-shortcuts .dashboard-completion .motion-slosh-text { display: inline; margin: 0; font-size: 14px; font-weight: 700; color: var(--medlink-heading); }
 .dashboard-shortcuts .dashboard-completion .motion-slosh-bar, .dashboard-shortcuts .dashboard-completion .motion-slosh-fill { width: auto; }
+
+.dashboard-nav nav.dashboard-nav-mobile > .dashboard-nav-indicator-mobile { display: block; }
+.shortcut-arrow { color: #1768be; }
+[dir="rtl"] :is(.shortcut-arrow, .cta-chevron) { scale: -1 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-nav nav :is(a, button):is(:hover, :focus-visible, [aria-current]) .dashboard-nav-icon {
+    animation: nav-icon-rise .38s ease-out both;
+  }
+  .dashboard-nav [data-nav-icon="Heart"]:is(:hover, :focus-visible, [aria-current]) .dashboard-nav-icon { animation-name: nav-icon-pulse; }
+  .dashboard-nav [data-nav-icon="Nfc"]:is(:hover, :focus-visible, [aria-current]) .dashboard-nav-icon { animation-name: nav-icon-pulse; }
+  .dashboard-nav [data-nav-icon="Settings"]:is(:hover, :focus-visible, [aria-current]) .dashboard-nav-icon { animation-name: nav-icon-turn; }
+}
+@keyframes nav-icon-rise { 45% { transform: translateY(-3px) scale(1.07); } }
+@keyframes nav-icon-pulse { 28%, 65% { transform: scale(1.14); } 48% { transform: scale(.98); } }
+@keyframes nav-icon-turn { 46% { transform: rotate(25deg); } }
+
+.assessment-summary-emblem {
+  position: relative; isolation: isolate; display: grid; align-self: stretch; place-items: center;
+  padding-inline-end: 12%; color: #fff;
+}
+.assessment-summary-emblem::before, .assessment-summary-emblem::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; transform-origin: top right;
+  border-end-end-radius: 76% 63%; transform: skewX(-12deg);
+}
+.assessment-summary-emblem::before { background: #48b8ee; inset-inline-end: 3px; }
+.assessment-summary-emblem::after {
+  inset-inline-end: 9px; background: linear-gradient(150deg, #1598e4, #135aab 62%, #233c90);
+}
+[dir="rtl"] .assessment-summary-emblem::before, [dir="rtl"] .assessment-summary-emblem::after { transform: skewX(12deg); transform-origin: top left; }
+.assessment-summary-copy { padding-block: 14px; }
+.assessment-summary-copy h2 { font-size: clamp(19px, 2vw, 25px); line-height: 1.12; }
+.assessment-hero-copy :is(.assessment-summary-copy, .assessment-summary-result) p { margin: 4px 0 0; color: #385b7e; font-size: 13px; line-height: 1.4; }
+.assessment-summary-badge { display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 999px; background: #e8e2fb; color: #5136a1; font-size: 11px; font-weight: 650; }
+.assessment-summary-result { display: flex; align-items: center; gap: 10px; padding-inline-start: 13px; border-inline-start: 1px solid #c6d9ec; }
+.assessment-summary-ring { display: grid; place-items: center; flex: none; width: 62px; height: 62px; font-variant-numeric: tabular-nums; }
+.assessment-summary-ring > * { grid-area: 1 / 1; }
+.assessment-summary-ring svg { width: 100%; }
+.assessment-summary-ring strong { font-size: 12px; }
+.assessment-summary-result > div + div > strong { font-size: 14px; }
+
+.dashboard-hero .dashboard-assessment {
+  display: grid; grid-template-columns: clamp(52px, 9vw, 124px) minmax(0, 1fr);
+  align-items: stretch; gap: clamp(12px, 2.5vw, 30px); min-height: 224px;
+  padding: 0; border: 1px solid #a8cef4; border-radius: 24px;
+  background: radial-gradient(ellipse at 100% 95%, #d9edff 5%, transparent 52%), #f3f9ff;
+  box-shadow: 0 6px 18px #2165a512;
+}
+.dashboard-assessment .assessment-hero-copy {
+  display: grid; align-content: center; grid-template-columns: minmax(0, 1fr) minmax(148px, auto);
+  gap: 8px 18px; max-width: none; box-sizing: border-box;
+  padding: 15px calc(clamp(100px, 22%, 246px) + 18px) 15px 0;
+}
+.assessment-summary-copy { padding: 0; }
+.dashboard-hero #home-assessment { margin: 0; font-size: clamp(22px, 2.4vw, 32px); line-height: 1.16; }
+.dashboard-assessment .assessment-badge { display: block; padding: 0; background: none; color: var(--medlink-heading); font-weight: 700; }
+.assessment-summary-pattern, .assessment-summary-notice, .dashboard-assessment .assessment-hero-actions { grid-column: 1 / -1; }
+.dashboard-assessment .assessment-summary-notice { margin: 0; font-size: 13px; color: var(--medlink-text); }
+.dashboard-assessment .assessment-figure { inset: 0 5px 0 auto; width: min(24%, 248px); height: 100%; }
+.dashboard-assessment .assessment-figure .anatomy-ferro { margin-inline: auto; }
+.dashboard-shortcuts .shortcut-icon {
+  display: grid; place-items: center; width: 38px; height: 38px;
+  border: 1px solid #d8e7f6; border-radius: 12px; background: #edf5ff;
+}
+.dashboard-shortcuts .shortcut-icon img { width: 21px; height: 21px; }
+.dashboard-shortcuts [data-shortcut-icon="Droplet"] .shortcut-icon { background: #e8f5fd; border-color: #d4e9f6; }
+.dashboard-shortcuts [data-shortcut-icon="ShieldAlert"] .shortcut-icon { background: #fbf1e4; border-color: #f3e6d5; }
+.dashboard-shortcuts [data-shortcut-icon="Pill"] .shortcut-icon { background: #efedff; border-color: #e4e0fb; }
+.dashboard-shortcuts [data-shortcut-icon="Users"] .shortcut-icon { background: #e7f4f0; border-color: #d7ebe4; }
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-shortcuts button:is(:hover, :focus-visible) .shortcut-icon img { animation: nav-icon-rise .38s ease-out both; }
+  .dashboard-shortcuts [data-shortcut-icon="Pill"]:is(:hover, :focus-visible) .shortcut-icon img { animation-name: nav-icon-turn; }
+  .dashboard-shortcuts [data-shortcut-icon="ShieldAlert"]:is(:hover, :focus-visible) .shortcut-icon img { animation-name: nav-icon-pulse; }
+}
+@media (max-width: 1080px) {
+  .dashboard-assessment .assessment-hero-copy { grid-template-columns: minmax(0, 1fr); }
+  .assessment-summary-result { padding: 0; border: 0; }
+}
+@media (max-width: 720px) {
+  .dashboard-hero .dashboard-assessment { grid-template-columns: 34px minmax(0, 1fr); gap: 10px; min-height: 176px; border-radius: 16px; }
+  .assessment-summary-emblem svg { width: 22px; height: 22px; }
+  .dashboard-assessment .assessment-hero-copy { padding: 12px 12px 12px 0; gap: 8px; }
+  .dashboard-assessment .assessment-hero-copy :is(h2, p) { margin-right: 0; }
+  .dashboard-assessment :is(.assessment-summary-copy, .assessment-summary-result) { padding-inline-end: 86px; }
+  .dashboard-assessment .assessment-figure { inset: 7px 0 auto auto; width: 87px; height: 125px; }
+  .assessment-summary-ring { width: 40px; height: 40px; }
+  .assessment-summary-ring strong { font-size: 9px; }
+  .assessment-summary-result { gap: 6px; }
+  .assessment-summary-result > div + div > strong { font-size: 12px; }
+  .dashboard-shortcuts :is(button, .blood-card) { grid-template-columns: 38px minmax(0, 1fr); }
+}
+
+.dashboard-search input, .dashboard-search input:focus {
+  color: #123557; caret-color: #175d9b; -webkit-text-fill-color: #123557; opacity: 1;
+}
+.dashboard-search input::placeholder { color: #526e89; -webkit-text-fill-color: #526e89; opacity: 1; }
+.dashboard-search input::selection { background: #c8e4ff; color: #102e4b; }
+.assessment-score-announcement { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+.dashboard-nav .dashboard-nav-icon {
+  display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 9px;
+  background: linear-gradient(150deg, #ffffffed, #c9e0fa90 85%);
+  box-shadow: inset 0 1px 1px #fff, 0 2px 5px #2d659d24;
+}
+.dashboard-nav .dashboard-nav-icon img { width: 18px; height: 18px; }
+.dashboard-nav [aria-current] .dashboard-nav-icon {
+  background: linear-gradient(145deg, #eff8ff, #a9cff6); box-shadow: inset 0 1px 1px #fff, 0 2px 6px #256bab29;
+}
+@media (max-width: 720px) {
+  .dashboard-nav {
+    inset: auto max(9px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
+    border: 1px solid #e5f1ff; border-radius: 23px; padding: 4px 6px;
+    background: #f2f8fdeb; box-shadow: inset 0 1px 1px #fff, 0 6px 22px #204a782c;
+    backdrop-filter: blur(16px) saturate(145%);
+  }
+  .dashboard-nav nav.dashboard-nav-mobile :is(a, button) { min-height: 52px; height: 52px; padding: 2px; gap: 3px; }
+  .dashboard-nav .dashboard-nav-icon { width: 27px; height: 27px; }
+  .dashboard-nav .dashboard-nav-icon img { width: 17px; height: 17px; }
+  .dashboard-nav .dashboard-nav-indicator-mobile b { inset: 1px 3px; border-radius: 15px; background: #d1e6fc; }
+}
+
+.dashboard-assessment .assessment-hero-copy { pointer-events: none; }
+.dashboard-assessment .assessment-hero-copy :is(a, button, h2, p, strong, span, svg) { pointer-events: auto; }
+
+.dashboard-language {
+  float: inline-end;
+  padding: 7px 16px;
+  border: 1px solid #aac9e5;
+  border-radius: 12px;
+  color: #164c7b;
+  background: #f7fbff;
+  font: inherit;
+  cursor: pointer;
+}
+.dashboard-language:focus-visible { outline: 2px solid #126cc1; outline-offset: 2px; }
+.dashboard[dir="rtl"] { background-position: right top, center; }
+.dashboard[dir="rtl"] .dashboard-greeting h1,
+.dashboard[dir="rtl"] .dashboard-nav nav :is(button, a),
+.dashboard[dir="rtl"] .dashboard-shortcuts button { text-align: start; }
+.dashboard[dir="rtl"] .dashboard-assessment .assessment-figure { right: auto; left: 5px; }
+.dashboard[dir="rtl"] .dashboard-assessment .assessment-hero-copy { padding-inline: 0 calc(clamp(100px, 22%, 246px) + 18px); }
+@media (max-width: 720px) {
+  .dashboard[dir="rtl"] .dashboard-assessment .assessment-hero-copy { padding-inline: 0 12px; }
+  .dashboard[dir="rtl"] .dashboard-assessment .assessment-figure { left: 0; }
+}

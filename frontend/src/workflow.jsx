@@ -86,11 +86,23 @@ const allergyTypes = [
   ...['Food', 'Insect', 'Environmental', 'Other'].map(value => ({ value, label: value })),
 ];
 
-function Entries({ step, values, change }) {
+function Entries({ step, values, change, managing }) {
   const allergy = step === 3;
   const label = allergy ? 'Allergy' : 'Medication';
   const key = allergy ? 'allergies' : 'medications';
   const items = values[key] ?? [{}];
+  const allergyList = allergy && managing;
+  const [edited, setEdited] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const [undo, setUndo] = useState(null);
+  const storedAllergies = values.allergiesAnswer === 'Yes' ? items.filter(item => item.name?.trim()) : [];
+  const addAllergy = () => {
+    const next = values.allergiesAnswer === 'Yes' ? items.filter(item => item.name?.trim() || item.severity) : [];
+    change('allergiesAnswer', 'Yes');
+    change('allergies', [...next, {}]);
+    setEdited(next.length);
+  };
+
   function changeEntriesAnswer(answer) {
     change(key + 'Answer', answer);
     if (answer === 'No') change(key, []);
@@ -117,11 +129,71 @@ function Entries({ step, values, change }) {
     return other < 0 ? '' : `Medication ${other + 1}${items[other].name ? ` (${items[other].name})` : ''}`;
   }
   const remove = index => change(key, items.length > 1 ? items.filter((_, i) => i !== index) : [{}]);
+  const fields = (item, index) => <>
+    <SelectionMenu label="Allergy Type" placeholder="Select type" value={item.type} options={allergyTypes} onChange={value => edit(index, 'type', value)}/>
+    <Field label="Allergy Name" value={item.name} change={value => edit(index, 'name', value)} required maxLength={60}/>
+    <Field label="Severity" value={item.severity} change={value => edit(index, 'severity', value)} options={['Mild', 'Moderate', 'Severe']} required/>
+  </>;
+
+  if (allergyList) return <div className="allergy-manager">
+    <aside className="allergy-manager-help">
+      <img src={appPath('/design/home-ShieldAlert.svg')} alt=""/>
+      <strong>Keep your allergy information up to date</strong>
+      <p>Review what you have recorded and update it when needed.</p>
+    </aside>
+    <div className="allergy-manager-content">
+      <div className="allergy-manager-header">
+        <h2>Your allergies ({storedAllergies.length})</h2>
+        <button type="button" className="workflow-primary" onClick={addAllergy}>Add allergy</button>
+      </div>
+      {values.allergiesAnswer !== 'Yes' ? <>
+        <p>{values.allergiesAnswer === 'No' ? 'No known allergies recorded.' : 'Allergy information has not been recorded.'}</p>
+        {values.allergiesAnswer !== 'No' && <button type="button" onClick={() => changeEntriesAnswer('No')}>No known allergies</button>}
+      </> : items.map((item, index) => {
+        const name = item.name?.trim() || `Allergy ${index + 1}`;
+        if (edited === index || !item.name?.trim() || !item.severity) return <fieldset className="workflow-entry workflow-entry-allergy" key={index}>
+          <legend>{name}</legend>{fields(item, index)}
+          <button type="button" disabled={!item.name?.trim() || !item.severity} onClick={() => setEdited(null)}>Done editing</button>
+        </fieldset>;
+        return <div className="allergy-record" key={index}>
+          <span className="allergy-record-icon" aria-hidden="true"><img src={appPath('/design/home-ShieldAlert.svg')} alt=""/></span>
+          <div><strong>{name}</strong><p>{item.reaction || allergyTypes.find(type => type.value === item.type)?.label || 'Type not recorded'}</p></div>
+          <span className="allergy-severity" data-severity={item.severity}>{item.severity}</span>
+          <div className="allergy-record-actions">
+            <button type="button" aria-label={`Edit ${name}`} onClick={() => setEdited(index)}>
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="m2.5 13.5.6-3.1 7.4-7.4a1.4 1.4 0 0 1 2 0l.5.5a1.4 1.4 0 0 1 0 2l-7.4 7.4z"/></svg>
+            </button>
+            <button type="button" aria-label={`Remove ${name}`} onClick={() => setRemoving(index)}>
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M3 4h10M6 4V2.5h4V4m2 0-.6 9h-6.8L4 4m3 2v5m2-5v5"/></svg>
+            </button>
+          </div>
+          {removing === index && <div className="allergy-remove-confirm">
+            <p>Remove {name} from this draft?</p>
+            <button type="button" onClick={() => setRemoving(null)}>Cancel</button>
+            <button type="button" onClick={() => {
+              setUndo({ item, index });
+              change('allergies', items.filter((_, i) => i !== index));
+              if (items.length === 1) change('allergiesAnswer', '');
+              setRemoving(null);
+              setEdited(null);
+            }}>Remove allergy</button>
+          </div>}
+        </div>;
+      })}
+      {undo && <button type="button" onClick={() => {
+        const current = values.allergiesAnswer === 'Yes' ? items : [];
+        change('allergies', [...current.slice(0, undo.index), undo.item, ...current.slice(undo.index)]);
+        change('allergiesAnswer', 'Yes');
+        setUndo(null);
+      }}>Undo removal</button>}
+    </div>
+  </div>;
+
   return <>
     <Choices label={allergy ? 'Do you have any allergies?' : 'Are you currently taking any medications?'}
       options={['No', 'Yes']} selected={[values[key + 'Answer']]} choose={answer => changeEntriesAnswer(answer)}/>
     {values[key + 'Answer'] === 'Yes' && <>
-      {items.map((item, i) => <fieldset className="workflow-entry" key={i}><legend>{label} {i + 1}</legend>
+      {items.map((item, i) => <fieldset className={allergy ? "workflow-entry workflow-entry-allergy" : "workflow-entry"} key={i}><legend>{label} {i + 1}</legend>
         {allergy && <SelectionMenu label="Allergy Type" placeholder="Select type" value={item.type}
           options={allergyTypes} onChange={value => edit(i, 'type', value)}/>}
         {allergy ? <Field label="Allergy Name" value={item.name} change={v => edit(i, 'name', v)} required maxLength={60}/>
@@ -381,7 +453,7 @@ function Setup({ user, saved }) {
             <ConditionsField values={values} change={patch} draft={conditionDraft} setDraft={setConditionDraft}
               error={conditionError} setError={setConditionError}/>
           </>}
-          {(step === 3 || step === 4) && <Entries step={step} values={values} change={change}/>}
+          {(step === 3 || step === 4) && <Entries key={step} step={step} values={values} change={change} managing={completed}/>}
           {position === 5 && (pagesPreview
             ? <><h2>Upload a medical report</h2><p>Private report uploads are unavailable in this preview.</p></>
             : <MedicalReports uid={user.uid} duringSetup/>)}
@@ -408,7 +480,7 @@ function Setup({ user, saved }) {
         </div>
         {position === 2 && <p className="workflow-privacy">{sharingActive ? changesNotice : 'Information here is shared only if you turn it on in Manage Visibility and save.'}</p>}
         {position < 9 && <div className="workflow-actions workflow-controls">
-          <button type="button" disabled={busy} onClick={back}>{settingUp && position === 0 ? 'Log out' : '← Back'}</button>
+          <button type="button" disabled={busy} onClick={back}>{settingUp && position === 0 ? 'Log out' : completed ? 'Back' : '← Back'}</button>
           <button className="workflow-primary" type="submit" disabled={busy}>{position === 8 ? 'Get Started' : submitLabel}</button>
         </div>}
         {settingUp && position === 0 && pagesPreview &&

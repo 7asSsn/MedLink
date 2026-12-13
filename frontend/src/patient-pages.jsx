@@ -57,16 +57,17 @@ export function ProfileOverview({ values, completeness, move }) {
         <progress max={100} value={completeness} aria-label="Profile completeness"/>
       </section>
       <div className="profile-sections">
-        {matching.map(([name, explanation, mobileCopy, icon, destination], index) =>
+        {matching.map(([name, explanation, mobileCopy, icon, destination]) =>
           <button type="button" key={name} data-icon={icon} onClick={() => move(destination)}>
             <span className="profile-section-icon"><Icon asset={icon === 'UserRound' ? 'home-mobile-LucideUserRound' : 'home-mobile-Lucide' + icon}/></span>
             <span className="profile-section-text"><strong>{name}</strong>
               <small className="desktop">{explanation}</small>
               {summaries[name] && (text => <em className="profile-section-value" data-empty={text === 'Not recorded' || undefined}>{text}</em>)(summaries[name](values))}
               {!summaries[name] && <small className="mobile">{mobileCopy}</small>}
-              <span>View &amp; Edit →</span>
             </span>
-            <Icon asset={index === 1 ? 'home-ChevronRight1' : 'home-mobile-LucideChevronRight'}/>
+            <span className="profile-edit-glyph" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 10-.8 3.8L6 13l7-7a1.4 1.4 0 0 0 0-2L12 3a1.4 1.4 0 0 0-2 0zM9 4l3 3"/></svg>
+            </span>
           </button>)}
         {!matching.length && <p>No matching sections.</p>}
       </div>

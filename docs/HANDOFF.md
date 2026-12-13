@@ -101,3 +101,5 @@ Next: owner review and approval to commit and push, then a stacked PR into `feat
 
 
 **2026-12-12 · Concept A motion:** PR open on `feat/visibility-motion` (review APPROVED; not merged). HTTPS staging project `medlink-staging-a90e4b` is created but not deployed; it needs the owner's console sign-in to enable Firestore and email sign-in.
+
+**2026-12-13 · Home and anatomy follow-up:** Local, uncommitted changes on `feat/design-motion-pass`. The uploaded front/side/back art drives the eight-view WebGL anatomy loop. Review visual balance at real device sizes and complete the separate organized Chronic Conditions, Emergency Contacts and Medications screens from the existing Figma references. See the [session log](11-Session-Logs/2026-12-12_design-motion-pass.md).

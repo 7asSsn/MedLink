@@ -68,9 +68,10 @@ test('reduced motion shows the badge immediately with no animation', async ({ pa
   expect(await settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
 });
 
-test('mobile keeps the badge hidden and runs no badge animation', async ({ page, request }) => {
+test('mobile shows the status as still text inside the result summary and runs no badge animation', async ({ page, request }) => {
+  // The redesigned card moves the status next to the result ring, which is shown on mobile too.
   await page.setViewportSize({ width: 402, height: 874 });
   await signIn(page, request);
-  await expect(badge(page)).toBeHidden();
-  expect(await badge(page).evaluate(el => el.getAnimations().length)).toBe(0);
+  await expect(badge(page)).toHaveText('Not assessed yet');
+  expect(await settled(page)).toEqual({ animations: 0, opacity: '1', transform: 'none' });
 });

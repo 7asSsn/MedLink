@@ -31,9 +31,6 @@
 .photo-host { display: contents; }
 .photo-dialog progress.is-idle { visibility: hidden; }
 
-.photo-edit-icon { display: none; width: 18px; height: 18px; fill: currentColor; }
-@media (max-width: 1040px) and (min-width: 721px) {
-  .dashboard-toolbar .photo-edit-button { width: 44px; padding: 0; justify-content: center; }
-  .dashboard-toolbar .photo-edit-icon { display: block; }
-  .dashboard-toolbar .photo-edit-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
+.photo-edit-button { width: 44px; padding: 0; justify-content: center; border: 1px solid #c7dff6; background: linear-gradient(#f9fcff, #e3f0fd); }
+.photo-edit-icon { width: 18px; height: 18px; fill: currentColor; }
+.photo-edit-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

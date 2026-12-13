@@ -506,3 +506,47 @@
 .reports-folder-row { position: relative; display: flex; align-items: center; min-height: 34px; }
 .reports-folder-glyph { width: 40px; height: 35px; }
 .report-save-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.workflow-account .workflow-entry-allergy {
+  grid-template-columns: minmax(110px, 1fr) minmax(170px, 1.4fr) minmax(105px, 1fr);
+  align-items: start; gap: 10px 12px; padding: 11px 14px;
+  width: min(100%, 780px); background: #f9fbff;
+}
+.workflow-account .workflow-entry-allergy legend { color: #16446f; font-size: 15px; }
+.workflow-account .workflow-entry-allergy > button { justify-self: start; grid-column: 1/-1; }
+.workflow-account .workflow-entry-allergy :is(input, select, button[aria-haspopup]) { border-radius: 12px; }
+.workflow-account .workflow-controls { gap: 8px; }
+.workflow-account .workflow-controls > button {
+  min-height: 42px; padding-inline: 16px; border-radius: 12px; box-shadow: none;
+}
+.workflow-account .workflow-controls > button::after { display: none; }
+.workflow-account .workflow-controls > button:not(.workflow-primary) { border: 1px solid #c5dbef; background: #f8fbff; color: #155a9b; }
+@media (max-width: 720px) {
+  .workflow-account .workflow-entry-allergy { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+
+.allergy-manager { display: grid; grid-template-columns: minmax(138px, 26%) minmax(0, 1fr); gap: 16px; }
+.workflow .allergy-manager-help { display: grid; align-content: start; gap: 7px; padding: 12px; border-radius: 14px; background: #fff5e8; color: #543615; }
+.allergy-manager-help img { width: 38px; height: 38px; }
+.allergy-manager-help p, .allergy-manager-content p { margin: 0; font-size: 12px; }
+.allergy-manager-content { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.allergy-manager-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.allergy-manager-header h2 { font-size: 18px; }
+.allergy-record { display: grid; grid-template-columns: 34px minmax(0,1fr) auto auto; align-items: center; gap: 9px; padding: 8px; border-radius: 12px; border: 1px solid #dbe7f5; background: #f6f9fd; }
+.allergy-record-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #f9ebdc; }
+.allergy-record-icon img { width: 19px; }
+.allergy-record-actions { display: flex; gap: 4px; }
+.workflow .allergy-record-actions button { display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; border: 1px solid #cadaee; border-radius: 11px; background: #fff; }
+.allergy-record p { color: #48637c; }
+.allergy-severity { padding: 3px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.allergy-severity[data-severity="Mild"] { color: #1b634b; background: #deefe5; }
+.allergy-severity[data-severity="Moderate"] { color: #6c4a05; background: #fff0ca; }
+.allergy-severity[data-severity="Severe"] { color: #98293c; background: #f9e1e6; }
+.allergy-remove-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; grid-column: 1/-1; }
+@media (max-width: 720px) {
+  .allergy-manager { grid-template-columns: minmax(0, 1fr); }
+  .workflow .allergy-manager-help { display: none; }
+  .allergy-record { grid-template-columns: 29px minmax(0,1fr) auto; }
+  .allergy-record-actions { grid-column: 2/-1; }
+  .workflow .allergy-record-actions button { min-height: 44px; width: 44px; }
+}
