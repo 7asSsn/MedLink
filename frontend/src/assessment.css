@@ -496,4 +496,5 @@ main.assessment { align-items: stretch; color: var(--medlink-heading); }
 }
 
 /* Arabic / RTL: numeric inputs stay LTR (dir="ltr" in markup; right-aligned by styles.css); the forward chevron mirrors. */
-html[dir="rtl"] .assessment .cta-chevron { transform: scaleX(-1); }
+/* Same property as the shared dashboard.css rule, so the two rules never compound into a double flip. */
+html[dir="rtl"] .assessment .cta-chevron { scale: -1 1; }

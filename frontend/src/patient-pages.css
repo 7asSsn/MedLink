@@ -185,3 +185,5 @@
 [dir="rtl"] .profile-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--profile-banner) right center / auto 100% no-repeat; transform: scaleX(-1); }
 @media (max-width: 720px) { [dir="rtl"] .profile-hero::before { display: none; } }
 [dir="rtl"] .patient-mobile-bar button img { transform: scaleX(-1); } /* back arrow points toward the start side */
+/* Forward chevrons (Manage Visibility row, Settings tabs) point toward the reading end. `scale` composes with any transform, so it never double-flips. */
+[dir="rtl"] :is(.profile-visibility button, .settings-tabs button) img:last-child { scale: -1 1; }

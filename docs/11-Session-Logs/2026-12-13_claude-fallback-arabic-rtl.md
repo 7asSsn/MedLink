@@ -47,3 +47,32 @@
 - **Report audit (not changed in this session):** `docs/09-Testing/2026-12-13_report-vs-implementation-audit.md` (reported as existing in the main checkout; not present in this worktree). P0 items: the 85% accuracy claim against measured 73.8%; Low/Medium/High risk stored and shown on the emergency page is not implemented; Kaggle versus UCI Cleveland dataset; `nfcAccessId`/UUID versus the revocable token `/e/<token>`; admin dashboard and Firebase Hosting, Railway and Render not built; unmeasured NFC, 2 s and 99.5% claims; wrong citations and dates (December 2025).
 - **Changed in this session (docs only):** `docs/STATUS.md`, `docs/HANDOFF.md`, `docs/10-Decisions/README.md`, `docs/09-Testing/README.md`, this log. No code changed. No commit.
 - **Next:** see the [handoff](../HANDOFF.md), section "Next for Codex (from 20:00)".
+
+## RTL directional icon audit (18:25–19:00 EET)
+
+- **Method:** a rendered sweep in Playwright Chrome, read-only. It covered profile positions 0–15 plus `/`, `/login`, `/register`, `/assessment` and `/e/<invalid>`, in English and Arabic, at 390, 768 and 1440 px: 126 pages in total. For each directional glyph it composed transform, scale and rotate up the ancestor chain and compared the rendered direction with the glyph's role. Back and previous should point to the start edge; forward and next to the end edge; dropdowns stay vertical.
+- **Wrong before the fix, all in Arabic:**
+  - The Profile "Manage Visibility" row chevron pointed right.
+  - The 4 Settings tab chevrons (768 and 1440 px) pointed right.
+  - The Assessment "Review values" chevron was double-mirrored: `assessment.css` used `transform: scaleX(-1)` while `dashboard.css` also applied `scale: -1 1`, so it pointed right.
+  - The desktop profile-setup Back button lost its arrow in Arabic, while English shows "← Back".
+- **Already correct:**
+  - back arrows in Settings, Manage Visibility, Preview and NFC
+  - the mobile setup back chevron (rotated)
+  - landing carousel previous and next, including keyboard
+  - the circular ring
+  - the hero CTA arrow
+  - dropdown chevrons (not mirrored)
+- **Fixes:**
+  - `patient-pages.css`: `[dir="rtl"] :is(.profile-visibility button, .settings-tabs button) img:last-child { scale: -1 1; }`
+  - `assessment.css`: the chevron rule now uses `scale: -1 1`, the same property as the shared rule, so the two cannot compound.
+  - `workflow.jsx`: in Arabic the Back button shows `<span aria-hidden>→</span> رجوع`; its accessible name stays "رجوع". English is unchanged.
+- **Verified:**
+  - The sweep after the fix: 88 glyph renders, 0 wrong.
+  - The new `tests/rtl-arrows.spec.js`: 4/4, including a live en→ar→en switch on Settings. It fails when the old double-flip rule is restored.
+  - Full suite: 226 passed, 0 failed, 4 skipped.
+  - Screenshots: `.data/arabic-screens/arrows-*.png` (gitignored).
+- **Not covered:** breadcrumbs and pagination (none exist in the app), a real iPhone, and 320 px.
+- **Review:** Sub-Brain 04 (Sonnet) APPROVED with two Low notes.
+  - Low 1, an English assertion for the mobile setup back chevron, is fixed: the spec is now 5/5, and `i18n-profile-setup` still passes.
+  - Low 2 is open for later: the English "← Back" accessible name includes the arrow, while the Arabic arrow is `aria-hidden`.
