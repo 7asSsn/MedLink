@@ -10,7 +10,7 @@ import { readEmergencyProfile } from './emergency-data';
 import { mapProfileToEmergency, sameValue } from './emergency-mapping';
 import { Avatar, EditPhotoButton, usePhotoEditor } from './profile-photo';
 import { AnimatedContent } from './ui/motion/animated-content';
-import AnatomyFerrofluid from './ui/anatomy-ferrofluid';
+import AnatomyPulse from './ui/anatomy-pulse';
 import { AssessmentSummary } from './assessment-summary';
 import { FolderGlyph } from './ui/motion/reports-effects';
 import { SloshGauge } from './ui/motion/misc-effects';
@@ -329,7 +329,7 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
         </div>
         <div className="home-anatomy">
           <div className="assessment-figure" data-native-cursor>
-            <AnatomyFerrofluid/>
+            <AnatomyPulse/>
           </div>
         </div>
         <div className="home-side home-side-end">

@@ -1,0 +1,5 @@
+Male anatomy figure by C.J..Goldman
+https://sketchfab.com/3d-models/male-anatomy-figure-e39449c8c59346788834b94706faf4bb
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Adapted and reduced to 150,000 triangles by https://plan.tattoo/guides/free-3d-body-models
+MedLink decoded Draco, changed framing, material and lighting, added motion and rendered the fallback image.

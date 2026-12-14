@@ -24,30 +24,47 @@ async function signIn(page, email) {
   await page.getByRole('button', { name: /^(Log in|Sign In)$/ }).click();
 }
 const home = async (page, request) => { await signIn(page, await makeAccount(request, 9)); await expect(page.getByRole('heading', { name: /Good morning/i })).toBeVisible(); };
-const anatomy = page => page.locator('.anatomy-ferro');
+const anatomy = page => page.locator('.anatomy-spin');
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-test('Home shows one assessment card and loads the anatomical WebGL turntable', async ({ page, request }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await home(page, request);
+test('Home turns once, lights up under the pointer and returns to the same pose', async ({page,request}) => {
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.setViewportSize({ width:1440, height:900 });
+  // Keep the rendered pixels for comparison independent of page motion and overlays.
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, options) {
+      return get.call(this, type, type === 'webgl2' ? {...options, preserveDrawingBuffer:true} : options);
+    };
+  });
+  await home(page,request);
+  const viewer = anatomy(page), art = viewer.locator('canvas');
   await expect(page.locator('.dashboard-assessment')).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'Continue assessment' })).toHaveCount(1);
-  await expect(anatomy(page)).toHaveAttribute('data-anatomy-render', 'webgl');
-  const canvas = anatomy(page).locator('canvas');
-  await expect(canvas).toHaveAttribute('data-view', '4', { timeout: 7000 }); // rear view
-  await expect(canvas).toHaveAttribute('data-view', '0', { timeout: 9000 }); // wraps to front
-  await page.getByRole('button', { name: 'Pause anatomy animation' }).click();
-  await expect(page.getByRole('button', { name: 'Resume anatomy animation' })).toBeVisible();
-  await page.getByRole('button', { name: 'Resume anatomy animation' }).click();
-  await expect(page.getByRole('button', { name: 'Pause anatomy animation' })).toBeVisible();
+  await expect(art).toHaveAttribute('data-phase','turning');
+  await expect(art).toHaveAttribute('data-phase','still');
+  await expect(viewer.getByRole('button')).toHaveCount(0);
+  await page.mouse.move(0,0);
+  const chest = () => art.evaluate(canvas => {
+    const sample = document.createElement('canvas');
+    sample.width = sample.height = 24;
+    sample.getContext('2d').drawImage(canvas, canvas.width/2-12, canvas.height/2-12, 24,24, 0,0,24,24);
+    return sample.toDataURL();
+  });
+  const before = await chest();
+  await art.hover();
+  await expect.poll(async () => (await chest()) !== before).toBe(true);
+  await page.mouse.move(0,0);
+  await expect.poll(async () => (await chest()) === before).toBe(true);
+  await expect(art).toHaveAttribute('data-phase','still');
 });
 
-test('the anatomy remains visible with Reduced Motion or WebGL unavailable', async ({ page, request }) => {
+test('the anatomy stays visible and still with Reduced Motion or WebGL unavailable', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await home(page, request);
-  await expect(anatomy(page)).toHaveAttribute('data-anatomy-render', 'static');
-  await expect(anatomy(page).locator('img')).toBeVisible();
-  await expect(anatomy(page).locator('canvas')).toHaveCount(0);
+  await expect(anatomy(page).locator('canvas')).toHaveAttribute('data-phase', 'still');
+  await expect(anatomy(page).locator('canvas')).toBeVisible();
+
+  await expect(anatomy(page).locator('canvas')).toHaveCSS('animation-name', 'none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
@@ -56,8 +73,8 @@ test('the anatomy remains visible with Reduced Motion or WebGL unavailable', asy
     };
   });
   await page.reload();
-  await expect(anatomy(page).locator('img')).toBeVisible();
-  await expect(anatomy(page)).toHaveAttribute('data-anatomy-render', 'static');
+  await expect(anatomy(page).locator('canvas')).toBeVisible();
+  await expect(anatomy(page).locator('canvas')).toHaveAttribute('data-phase', 'fallback');
 });
 
 for (const width of [320, 390, 1440]) {
@@ -104,20 +121,6 @@ test('mobile: a vertical swipe over the anatomy still scrolls the page', async (
       .filter(el => ['none', 'pan-x'].includes(getComputedStyle(el).touchAction)).map(el => el.className || el.tagName);
   });
   expect(blocking).toEqual([]);
-});
-
-test('the anatomy pause control is reachable and operable from the keyboard', async ({ page, request }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await home(page, request);
-  const pause = page.getByRole('button', { name: 'Pause anatomy animation' });
-  await expect(pause).toBeVisible();
-  await pause.focus();
-  await expect(pause).toBeFocused();
-  await page.keyboard.press('Enter');
-  const resume = page.getByRole('button', { name: 'Resume anatomy animation' });
-  await expect(resume).toBeFocused();
-  await page.keyboard.press('Space');
-  await expect(page.getByRole('button', { name: 'Pause anatomy animation' })).toBeFocused();
 });
 
 test('no simulated phone chrome anywhere: sign-in, register, setup and Home', async ({ page, request }) => {
