@@ -1,3 +1,4 @@
+import './theme';
 import { appPath, currentPath } from './paths';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -7,6 +8,7 @@ import { Assessment } from './assessment';
 import { GlobalCursor } from './ui/global-cursor';
 import { useT, useLanguage, toggleLanguage } from './i18n';
 import './styles.css';
+import './theme-dark.css';
 
 const asset = name => appPath('/design/' + name + '.svg');
 const icon = name => <img alt="" src={asset(name)} />;

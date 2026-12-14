@@ -47,10 +47,11 @@ test('Settings tab chevrons point to the reading end and flip when the language 
   await expect(chevron).toBeVisible();
   expect(await direction(chevron)).toBe(1);
   await page.locator('.settings-tabs').getByRole('button', { name: 'Preferences' }).click();
-  await page.getByRole('button', { name: 'العربية' }).click();
+  // The Preferences tab's own language control (the utility bar has a second, equivalent switch).
+  await page.locator('.settings-language').getByRole('button', { name: 'العربية' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   expect(await direction(chevron)).toBe(-1);
-  await page.getByRole('button', { name: 'English' }).click();
+  await page.locator('.settings-language').getByRole('button', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   expect(await direction(chevron)).toBe(1);
 });

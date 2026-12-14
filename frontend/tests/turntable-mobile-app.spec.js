@@ -69,7 +69,12 @@ for (const width of [320, 390, 1440]) {
     await expect(page.getByRole('link', { name: 'Continue assessment' })).toBeVisible();
     const fig = await anatomy(page).boundingBox();
     const heading = await page.locator('#home-assessment').boundingBox();
-    expect(heading.x + heading.width).toBeLessThanOrEqual(fig.x + 1);
+    // The model sits in its own centre column (desktop) or below the assessment card (phone): it never overlaps the heading.
+    expect(heading.x + heading.width <= fig.x + 1 || fig.x + fig.width <= heading.x + 1 || fig.y >= heading.y + heading.height - 1).toBe(true);
+    if (width >= 1181) {
+      const content = await page.locator('.dashboard-home').boundingBox();
+      expect(Math.abs((fig.x + fig.width / 2) - (content.x + content.width / 2))).toBeLessThanOrEqual(2); // centred
+    }
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     // The figure never covers the heading, status, model text or the actions: each one is the element under its own centre.
     const covered = await page.evaluate(() => [
@@ -86,7 +91,6 @@ for (const width of [320, 390, 1440]) {
     const cta = await page.locator('.dashboard-assessment .dashboard-cta').boundingBox();
     const overlaps = !(cta.x + cta.width <= fig.x || fig.x + fig.width <= cta.x || cta.y + cta.height <= fig.y || fig.y + fig.height <= cta.y);
     expect(overlaps).toBe(false);
-    if (width < 721) expect(cta.y).toBeGreaterThanOrEqual(fig.y + fig.height - 1);
   });
 }
 

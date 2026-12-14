@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { formatNumber, toggleLanguage, useLanguage, useT } from './i18n';
+import { toggleTheme, useTheme } from './theme';
 import { appPath } from './paths';
 import { pagesPreview } from './auth';
 import { readProfile } from './patient-data';
@@ -13,8 +14,11 @@ import AnatomyFerrofluid from './ui/anatomy-ferrofluid';
 import { AssessmentSummary } from './assessment-summary';
 import { FolderGlyph } from './ui/motion/reports-effects';
 import { SloshGauge } from './ui/motion/misc-effects';
+import { GlassShape, searchPath, sidebarPath, useElementSize } from './ui/organic-shape';
 import './dashboard.css';
 import './assessment-summary.css';
+import './app-shell.css';
+import './home-layout.css';
 
 // Display-only percentage (value is already 0-100, up to one decimal). Arabic gets Arabic-Indic digits and the Arabic percent sign.
 export const percent = value => formatNumber(value / 100, { style: 'percent', maximumFractionDigits: 1 });
@@ -47,30 +51,6 @@ function Art({ name, mobileName, extension = 'svg', className }) {
 const navSelectionKey = 'medlink-patient-nav';
 let lastNavSelection = null;
 const mobileNavItems = [navItems[0], navItems[2], navItems[1], navItems[3], navItems[4]];
-// Every screen mounts a fresh sidebar (Assessment is even a separate page load); the waves take their phase from the wall clock,
-// so they resume where they were instead of restarting from zero.
-const waveDelay = period => ({ animationDelay: `-${((Date.now() / 1000) % period).toFixed(3)}s` });
-
-// Two horizontally periodic waves (period = half the SVG width) so a -50% translate loops seamlessly.
-const wavePaths = [
-  'M0 70C200 20 300 20 500 70S800 120 1000 70S1300 20 1500 70S1800 120 2000 70V302H0Z',
-  'M0 96C250 140 250 140 500 96S750 52 1000 96S1250 140 1500 96S1750 52 2000 96V302H0Z',
-];
-
-function SidebarWaves() {
-  return <div className="dashboard-sidebar-waves" aria-hidden="true">
-    <svg className="sidebar-wave sidebar-wave-1" style={waveDelay(31)} viewBox="0 0 2000 300" preserveAspectRatio="none" focusable="false">
-      <defs><linearGradient id="sidebar-wave-fill" x1="0" y1="1" x2="1" y2="0">
-        <stop stopColor="#BDDCF6" stopOpacity=".62"/><stop offset="1" stopColor="#C7E2FA" stopOpacity=".25"/>
-      </linearGradient></defs>
-      <path d={wavePaths[0]} fill="url(#sidebar-wave-fill)"/>
-    </svg>
-    <svg className="sidebar-wave sidebar-wave-2" style={waveDelay(22)} viewBox="0 0 2000 300" preserveAspectRatio="none" focusable="false">
-      <path d={wavePaths[1]} fill="#E6F2FF" fillOpacity=".45"/>
-    </svg>
-  </div>;
-}
-
 // Small decorative chevron for pill CTAs.
 function NavIndicator({ active, previous, className }) {
   const reduced = useReducedMotion();
@@ -117,13 +97,18 @@ function NavIndicator({ active, previous, className }) {
       });
     };
     place(true);
-    let observed = false;
+    // Re-place whenever the list's size changes (breakpoints, and the web font loading after first paint widens the pills).
+    // The observer's first callback is skipped only if nothing changed since the initial placement.
+    const size = () => { const box = list.getBoundingClientRect(); return `${box.width}x${box.height}`; };
+    let placedAt = size();
     const observer = new ResizeObserver(() => {
-      if (observed) place(false);
-      observed = true;
+      const now = size();
+      if (now !== placedAt) { placedAt = now; place(false); }
     });
     observer.observe(list);
-    return () => { observer.disconnect(); runs.forEach(run => run.stop()); };
+    let alive = true;
+    document.fonts?.ready.then(() => { if (alive && size() !== placedAt) { placedAt = size(); place(false); } });
+    return () => { alive = false; observer.disconnect(); runs.forEach(run => run.stop()); };
   }, [active, previous, reduced]);
   return <>
     <svg className="dashboard-nav-filter" width="0" height="0" aria-hidden="true" focusable="false">
@@ -153,26 +138,67 @@ export function DashboardNav({ active, move }) {
     lastNavSelection = activeIcon;
     try { sessionStorage.setItem(navSelectionKey, activeIcon); } catch { /* storage unavailable */ }
   }, [activeIcon]);
+  const arabic = useLanguage() === 'ar';
+  const dark = useTheme() === 'dark';
+  const themeLabel = t('Dark mode'); // static name; aria-pressed carries the state
+  const [shape, size] = useElementSize();
+  // Desktop items are icon-only: the label stays in the DOM (visually hidden) as the accessible name and shows as a tooltip.
   const renderItem = ([label, shortLabel, icon, phoneIcon, destination]) => {
     const content = <><Art name={icon} mobileName={phoneIcon} className="dashboard-nav-icon"/><span>{t(label)}</span><small>{t(shortLabel)}</small></>;
     const current = label === active ? 'page' : undefined;
     return typeof destination === 'string'
-      ? <a key={label} href={appPath(destination)} data-nav-icon={icon} aria-current={current}>{content}</a>
-      : <button key={label} type="button" data-nav-icon={icon} aria-current={current}
+      ? <a key={label} href={appPath(destination)} data-nav-icon={icon} data-tooltip={t(label)} aria-current={current}>{content}</a>
+      : <button key={label} type="button" data-nav-icon={icon} data-tooltip={t(label)} aria-current={current}
           onClick={() => move(destination)}>{content}</button>;
   };
-  return <aside className="dashboard-nav" data-native-cursor>
-    <SidebarWaves/>
-    <div className="dashboard-brand"><Art name="MedLinkBrandMark" mobileName="MedLinkBrandMark"/>MedLink</div>
-    <nav className="dashboard-nav-desktop" aria-label="MedLink">
-      <NavIndicator active={active} previous={selection.previous} className="dashboard-nav-indicator"/>
-      {navItems.map(renderItem)}
-    </nav>
+  // WCAG 1.4.13: Escape dismisses the tooltip until the pointer leaves or focus moves on.
+  const hideTips = event => { if (event.key === 'Escape') event.currentTarget.dataset.tooltipsHidden = 'true'; };
+  const showTips = event => { delete event.currentTarget.dataset.tooltipsHidden; };
+  return <aside ref={shape} className="dashboard-nav" data-native-cursor onKeyDown={hideTips} onMouseLeave={showTips} onFocus={showTips}>
+    <GlassShape path={size.width > 0 && size.height > 0 ? sidebarPath(size.width, size.height) : ''}/>
+    <div className="dashboard-brand"><Art name="MedLinkBrandMark" mobileName="MedLinkBrandMark"/><span>MedLink</span></div>
+    <div className="sidebar-middle">
+      <nav className="dashboard-nav-desktop" aria-label="MedLink">
+        <NavIndicator active={active} previous={selection.previous} className="dashboard-nav-indicator"/>
+        {navItems.map(renderItem)}
+      </nav>
+      <button type="button" className="utility-button sidebar-language" onClick={toggleLanguage} lang={arabic ? 'en' : 'ar'} data-tooltip={arabic ? 'English' : 'العربية'}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+        <span className="utility-label">{arabic ? 'English' : 'العربية'}</span>
+      </button>
+    </div>
+    <div className="sidebar-bottom">
+      <button type="button" className="theme-switch" onClick={toggleTheme} aria-pressed={dark} data-tooltip={themeLabel}>
+        <span className="utility-label">{themeLabel}</span>
+        <span className="theme-switch-track" aria-hidden="true"/>
+        <span className="theme-switch-knob" aria-hidden="true">
+          {dark ? <svg viewBox="0 0 24 24" focusable="false"><path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6Z"/></svg>
+            : <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>}
+        </span>
+      </button>
+    </div>
     <nav className="dashboard-nav-mobile" aria-label="MedLink">
       <NavIndicator active={active} previous={selection.previous} className="dashboard-nav-indicator-mobile"/>
       {mobileNavItems.map(renderItem)}
     </nav>
   </aside>;
+}
+
+// Stored measurements: the four values saved with the latest assessment (owner-entered, synthetic in demos). Values only:
+// no reference ranges, sparklines or status labels, because the app has no validated meaning for them.
+const savedMeasurements = [['age', 'Age', 'years'], ['trestbps', 'Resting systolic blood pressure', 'mmHg'],
+  ['chol', 'Total cholesterol', 'mg/dL'], ['thalach', 'Maximum heart rate achieved', 'bpm']];
+function SavedMeasurements({ inputs }) {
+  const t = useT();
+  return <section className="home-card home-measurements" aria-labelledby="home-measurements">
+    <h2 id="home-measurements">{t('Clinical measurements')}</h2>
+    {inputs ? <><p className="home-card-note">{t('From your saved assessment')}</p>
+      <dl>{savedMeasurements.map(([key, label, unit]) => {
+        const value = inputs[key];
+        const recorded = value !== '' && value !== null && value !== undefined && Number.isFinite(Number(value));
+        return <div key={key}><dt>{t(label)}</dt><dd>{recorded ? <><bdi>{formatNumber(Number(value))}</bdi> <small>{t(unit)}</small></> : t('Not recorded')}</dd></div>;
+      })}</dl></> : <p className="home-card-note">{t('Saved after you run and save an assessment.')}</p>}
+  </section>;
 }
 
 export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, completeness, move, signOut, onRemoveAssessment }) {
@@ -184,6 +210,7 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
   const [status, setStatus] = useState('');
   const [removing, setRemoving] = useState(false);
   const search = useRef(null);
+  const [searchShape, searchSize] = useElementSize();
   // Read-only reuse of the NFC / Manage Visibility rules for "ready": consent and a token are not enough. The live public copy must be
   // readable and the published values must still match the Medical Profile (not stale). Anything less shows plain "Sharing on".
   const [link, setLink] = useState(pagesPreview ? 'preview' : 'checking');
@@ -242,9 +269,12 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
           <Avatar uid={uid} photo={photo} initials={initials} className="dashboard-avatar" decorative/>
           <svg className="photo-avatar-badge" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="8"/><path d="M4.5 11.5l.5-2.2 4.6-4.6a.9.9 0 011.3 0l.4.4a.9.9 0 010 1.3L6.7 11 4.5 11.5z"/></svg></button></span></div>
       <header className="dashboard-toolbar">
-        <label className="dashboard-search" data-native-cursor><Art name="Search"/>
+        {/* Organic search (brief reference 01): one continuous capsule + neck + circular lobe; the lobe holds the search icon. */}
+        <label ref={searchShape} className="dashboard-search" data-native-cursor>
+          <GlassShape path={searchSize.width > 0 ? searchPath(searchSize.width, searchSize.height) : ''}/>
           <input ref={search} type="search" placeholder={t('Search MedLink…')} aria-label={t('Search')} value={query} onChange={event => setQuery(event.target.value)}/>
           <kbd dir="ltr">⌘ K</kbd>
+          <span className="dashboard-search-lobe"><Art name="Search"/></span>
         </label>
         <div className="dashboard-account-actions">
           <details className="dashboard-notifications">
@@ -259,60 +289,69 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
         </div>
       </header>
       <header className="dashboard-greeting">
-        <button className="dashboard-language" type="button" onClick={toggleLanguage} lang={arabic ? 'en' : 'ar'}>{arabic ? 'English' : 'العربية'}</button>
         <h1>{t('Good morning,')} <bdi>{firstName}</bdi><Art name="MdiHandWave"/></h1>
         <p><span>{t('Your health, always connected.')}</span><span>{t('Your MedLink overview')}</span></p>
       </header>
-      <div className="dashboard-hero">
-        <section className="dashboard-assessment" aria-labelledby="home-assessment">
+      {editor.dialogs}
+      <p className="dashboard-feedback" role="status">{t(status)}</p>
+      {/* Home layout: cards on both sides of the centred anatomy model. DOM order = reading order (start cards, model, end cards). */}
+      <div className="dashboard-home">
+        <div className="home-side home-side-start">
+          <div className="dashboard-hero">
+            <section className="dashboard-assessment" aria-labelledby="home-assessment">
+              <div className="assessment-hero-copy">
+                <AssessmentSummary latest={latest} confidence={confidence} percent={percent}/>
+                <div className="assessment-hero-actions">
+                  <a className="dashboard-cta motion-pass" href={appPath('/assessment')}>{t('Continue assessment')}</a>
+                  {latest && <button className="dashboard-cta dashboard-cta-quiet" disabled={removing} type="button" onClick={removeAssessment}>{t('Remove saved assessment')}</button>}
+                </div>
+              </div>
+            </section>
+          </div>
+          <SavedMeasurements inputs={latest?.inputs}/>
+          <section className="dashboard-emergency" aria-labelledby="home-emergency">
+            <span className="emergency-shield" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M12 3 5 5.8v5.6c0 4.4 2.8 7.8 7 9.6 4.2-1.8 7-5.2 7-9.6V5.8Z"/><path d="m8.8 12.2 2.4 2.4 4.2-4.6"/></svg>
+            </span>
+            <div className="emergency-copy">
+              <h2 id="home-emergency">{t('Emergency Sharing')}</h2>
+              {/* "Ready to share" only when consent, a token, a readable live published copy and up-to-date values are all confirmed (effect above). */}
+              <p className="emergency-connection" data-state={link}>
+                <motion.span key={link} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>{t(linkText)}</motion.span></p>
+              <p>{t('Review what your NFC tag opens.')}</p>
+              <p className="emergency-patient"><bdi>{fullName}</bdi><small><bdi>{display(blood)}</bdi></small></p>
+            </div>
+            <div className="emergency-actions">
+              <button type="button" onClick={() => move(14)}><Art name="Nfc" mobileName="LucideEye"/>{t('Preview Emergency Profile')}</button>
+              <button type="button" onClick={() => move(15)}>{t('Manage NFC Tag')}</button>
+            </div>
+          </section>
+        </div>
+        <div className="home-anatomy">
           <div className="assessment-figure" data-native-cursor>
             <AnatomyFerrofluid/>
           </div>
-          <div className="assessment-hero-copy">
-            <AssessmentSummary latest={latest} confidence={confidence} percent={percent}/>
-            <div className="assessment-hero-actions">
-              <a className="dashboard-cta motion-pass" href={appPath('/assessment')}>{t('Continue assessment')}</a>
-              {latest && <button className="dashboard-cta dashboard-cta-quiet" disabled={removing} type="button" onClick={removeAssessment}>{t('Remove saved assessment')}</button>}
-            </div>
-          </div>
-        </section>
-      </div>
-      {editor.dialogs}
-      <p className="dashboard-feedback" role="status">{t(status)}</p>
-      <section className="dashboard-quick">
-        <h2><span className="desktop">{t('Quick Access')}</span><span className="mobile">{t('Quick access')}</span></h2>
-        <div className="dashboard-shortcuts">
-          {cards.map(([label, value, target], index) => {
-            const icons = shortcutIcons[label];
-            return <AnimatedContent as="button" delay={index * 60} key={label} type="button" className={target === 2 ? 'blood-card' : ''} data-shortcut-icon={icons?.[0]} onClick={() => move(target)}>
-              {icons && <Art name={icons[0]} mobileName={icons[1]} className="shortcut-icon"/>}
-              <span>{t(label)}{value !== '' && <strong data-text={String(value).length > 4 || undefined}><bdi>{display(value)}</bdi></strong>}</span>
-            </AnimatedContent>;
-          })}
-          {!cards.length && <p>{t('No matching sections.')}</p>}
-          {!normalized && <AnimatedContent as="button" delay={cards.length * 60} className="dashboard-completion" data-native-cursor type="button" onClick={() => move(12)}>
-            <Art name="Layers" className="shortcut-icon"/><span>{t('Profile Completion')} <SloshGauge value={completeness} label={t('Profile completion')}/><strong>{t('Review medical profile')}</strong></span>
+        </div>
+        <div className="home-side home-side-end">
+          {!normalized && <AnimatedContent as="button" className="dashboard-completion home-card" data-native-cursor type="button" onClick={() => move(12)}>
+                <Art name="Layers" className="shortcut-icon"/><span>{t('Profile Completion')} <SloshGauge value={completeness} label={t('Profile completion')}/><strong>{t('Review medical profile')}</strong></span>
           </AnimatedContent>}
+          <section className="dashboard-quick">
+            <h2><span className="desktop">{t('Quick Access')}</span><span className="mobile">{t('Quick access')}</span></h2>
+            <div className="dashboard-shortcuts">
+              {cards.map(([label, value, target], index) => {
+                const icons = shortcutIcons[label];
+                return <AnimatedContent as="button" delay={index * 60} key={label} type="button" className={target === 2 ? 'blood-card' : ''} data-shortcut-icon={icons?.[0]} onClick={() => move(target)}>
+                  {icons && <Art name={icons[0]} mobileName={icons[1]} className="shortcut-icon"/>}
+                  <span>{t(label)}{value !== '' && <strong data-text={String(value).length > 4 || undefined}><bdi>{display(value)}</bdi></strong>}</span>
+                </AnimatedContent>;
+              })}
+              {!cards.length && <p>{t('No matching sections.')}</p>}
+            </div>
+            {!normalized && <div className="dashboard-utility"><button type="button" className="dashboard-folder" onClick={() => move(10)}><FolderGlyph/>{t('Medical Reports')}</button></div>}
+          </section>
         </div>
-        {!normalized && <div className="dashboard-utility"><button type="button" className="dashboard-folder" onClick={() => move(10)}><FolderGlyph/>{t('Medical Reports')}</button></div>}
-      </section>
-      <section className="dashboard-emergency" aria-labelledby="home-emergency">
-        <span className="emergency-shield" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M12 3 5 5.8v5.6c0 4.4 2.8 7.8 7 9.6 4.2-1.8 7-5.2 7-9.6V5.8Z"/><path d="m8.8 12.2 2.4 2.4 4.2-4.6"/></svg>
-        </span>
-        <div className="emergency-copy">
-          <h2 id="home-emergency">{t('Emergency Sharing')}</h2>
-          {/* "Ready to share" only when consent, a token, a readable live published copy and up-to-date values are all confirmed (effect above). */}
-          <p className="emergency-connection" data-state={link}>
-            <motion.span key={link} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>{t(linkText)}</motion.span></p>
-          <p>{t('Review what your NFC tag opens.')}</p>
-          <p className="emergency-patient"><bdi>{fullName}</bdi><small><bdi>{display(blood)}</bdi></small></p>
-        </div>
-        <div className="emergency-actions">
-          <button type="button" onClick={() => move(14)}><Art name="Nfc" mobileName="LucideEye"/>{t('Preview Emergency Profile')}</button>
-          <button type="button" onClick={() => move(15)}>{t('Manage NFC Tag')}</button>
-        </div>
-      </section>
+      </div>
     </div>
   </main>;
 }

@@ -1,4 +1,4 @@
-// Desktop sidebar: stable height/base, animated waves behind the nav, gliding active indicator.
+// Organic glass sidebar (Liquid Glass brief): logo, five destinations with a gliding tinted indicator, language and theme switch.
 // Local emulators and synthetic data only.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -34,13 +34,11 @@ const desktopNav = page => page.locator('nav.dashboard-nav-desktop');
 const go = (page, name) => desktopNav(page).getByRole('button', { name }).click();
 const geometry = page => page.evaluate(() => {
   const aside = document.querySelector('.dashboard-nav').getBoundingClientRect();
-  const waves = document.querySelector('.dashboard-sidebar-waves').getBoundingClientRect();
-  return { asideTop: aside.top, asideHeight: aside.height, wavesBottom: waves.bottom, wavesTop: waves.top,
-    viewport: innerHeight, overflow: document.documentElement.scrollWidth - innerWidth };
+  return { asideTop: aside.top, asideHeight: aside.height, viewport: innerHeight, overflow: document.documentElement.scrollWidth - innerWidth };
 });
 
 for (const [width, height] of [[1440, 900], [1280, 680]]) {
-  test(`sidebar stays viewport-tall and the waves stay put across pages at ${width}x${height}`, async ({ page, request }) => {
+  test(`the sidebar floats at a fixed inset, viewport-tall, across pages at ${width}x${height}`, async ({ page, request }) => {
     await page.setViewportSize({ width, height });
     await login(page, await account(request));
     let reference;
@@ -50,37 +48,40 @@ for (const [width, height] of [[1440, 900], [1280, 680]]) {
       for (const scroll of [0, 99999]) {
         await page.evaluate(y => scrollTo(0, y), scroll);
         const g = await geometry(page);
-        expect(g.asideHeight).toBe(g.viewport);
-        // A fractional page height can leave the sticky aside up to 1px short at the very end of the scroll.
-        expect(Math.abs(g.asideTop)).toBeLessThanOrEqual(1);
-        expect(Math.abs(g.wavesBottom - g.viewport)).toBeLessThanOrEqual(1);
+        // Fills the viewport minus the floating inset; never shorter than its 600px minimum (short screens scroll it).
+        expect(Math.abs(g.asideHeight - Math.max(600, g.viewport - 2 * 20))).toBeLessThanOrEqual(1);
+        if (g.viewport >= 640) expect(Math.abs(g.asideTop - 20)).toBeLessThanOrEqual(1);
         expect(g.overflow).toBeLessThanOrEqual(0);
-        reference ??= g.wavesTop;
-        expect(Math.abs(g.wavesTop - reference)).toBeLessThanOrEqual(1);
+        reference ??= g.asideHeight;
+        expect(Math.abs(g.asideHeight - reference)).toBeLessThanOrEqual(1);
       }
     }
-    // Waves never sit over the nav items: each item receives its own hit-test.
+    // Every destination and both tools receive their own hit-test (the glass silhouette never takes the pointer).
     await page.evaluate(() => scrollTo(0, 0));
-    const hits = await page.evaluate(() => [...document.querySelectorAll('.dashboard-nav-desktop > :is(a, button)')].map(item => {
+    const hits = await page.evaluate(() => [...document.querySelectorAll('.dashboard-nav-desktop > :is(a, button), .sidebar-language, .theme-switch')].map(item => {
       const r = item.getBoundingClientRect();
       return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('a, button') === item;
     }));
-    expect(hits).toEqual([true, true, true, true, true]);
-    const { items, waves } = await page.evaluate(() => ({
-      items: Math.max(...[...document.querySelectorAll('.dashboard-nav-desktop > :is(a, button)')].map(i => i.getBoundingClientRect().bottom)),
-      waves: document.querySelector('.dashboard-sidebar-waves').getBoundingClientRect().top }));
-    expect(waves).toBeGreaterThanOrEqual(items);
+    expect(hits).toEqual([true, true, true, true, true, true, true]);
   });
 }
 
-test('the waves animate, and stop under reduced motion', async ({ page, request }) => {
+test('no navigation is duplicated: one sidebar nav, and the tools are language and theme only', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, await account(request));
-  const running = () => page.evaluate(() => document.getAnimations()
-    .filter(a => a.effect?.target?.matches?.('.sidebar-wave') && a.playState === 'running').length);
-  expect(await running()).toBe(2);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await running()).toBe(0);
+  await expect(page.locator('.dashboard-nav :is(.sidebar-middle, .sidebar-bottom) > button')).toHaveCount(2);
+  await expect(page.locator('header nav, .dashboard-toolbar nav')).toHaveCount(0); // no horizontal top navigation
+  await expect(page.getByRole('navigation', { name: 'MedLink' }).filter({ visible: true })).toHaveCount(1);
+  // One static name ("Dark mode"); the pressed state alone says whether it is on.
+  const theme = page.getByRole('button', { name: 'Dark mode', exact: true });
+  await expect(theme).toHaveAttribute('aria-pressed', 'false');
+  await theme.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); // the choice is remembered
+  await theme.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
 test('the active indicator glides to the new item and is decorative', async ({ page, request }) => {
@@ -122,4 +123,23 @@ test('mounted at phone width, the indicator is placed after resizing to desktop'
   const box = await pill.boundingBox();
   expect(Math.abs(box.y - item.y)).toBeLessThanOrEqual(0.5);
   expect(Math.abs(box.height - item.height)).toBeLessThanOrEqual(0.5);
+});
+
+test('the sidebar language switch flips direction, persists, and Escape dismisses its tooltip', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(page, await account(request));
+  const toArabic = page.locator('.sidebar-language');
+  await toArabic.focus();
+  await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab'); // keyboard focus -> :focus-visible tooltip
+  await expect.poll(() => toArabic.evaluate(el => getComputedStyle(el, '::before').opacity)).toBe('1');
+  await page.keyboard.press('Escape');
+  await expect.poll(() => toArabic.evaluate(el => getComputedStyle(el, '::before').opacity)).toBe('0');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('heading', { name: /صباح الخير/ })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  expect(await page.evaluate(() => localStorage.getItem('medlink-language'))).toBe('en');
 });

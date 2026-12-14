@@ -1,0 +1,154 @@
+/* Shared patient shell (Liquid Glass brief, references 01/02/03): a floating organic glass sidebar on the inline-start side
+   (left in English, right in Arabic) holding the logo, the five primary destinations, the language switch and the light/dark
+   switch. No top navigation. Phones keep the compact bottom tab bar. Dark values derive from these via vite-plugin-dark-theme.js. */
+:root {
+  --glass-fill: rgba(255, 255, 255, .42);
+  --glass-fill-strong: rgba(255, 255, 255, .74);
+  --glass-line: rgba(255, 255, 255, .9);
+  --glass-edge: rgba(120, 150, 185, .28);
+  --glass-shadow: 0 10px 30px rgba(28, 61, 94, .08);
+  --glass-blur: blur(24px) saturate(140%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass-fill: rgba(246, 250, 254, .96); --glass-fill-strong: rgba(246, 250, 254, .98); } /* opaque, readable fallback */
+}
+
+main:has(> .dashboard-nav) {
+  --sidebar-w: 84px; --sidebar-inset: 20px; --s: .84; /* --s = sidebar width / 100 (the brief's viewBox width) */
+  display: grid;
+  grid-template-columns: calc(var(--sidebar-w) + var(--sidebar-inset) * 2) minmax(0, 1fr);
+  align-items: start;
+}
+main:has(> .dashboard-nav) > :not(.dashboard-nav) { grid-column: 2; min-width: 0; }
+
+/* ---------- organic sidebar ---------- */
+main > aside.dashboard-nav {
+  grid-column: 1; grid-row: 1 / span 3;
+  position: sticky; top: var(--sidebar-inset); z-index: 6; display: block; overflow: visible; isolation: isolate;
+  width: var(--sidebar-w); height: max(600px, calc(100dvh - var(--sidebar-inset) * 2)); min-width: 0;
+  margin: var(--sidebar-inset); padding: 0; color: var(--medlink-heading); background: none;
+}
+.glass-shape { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.glass-shape-fill { position: absolute; inset: 0; background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+.glass-shape-line, .glass-shape-shadow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Soft lift under the silhouette (a blurred copy of the path; a filter on the parent would break the backdrop blur). */
+.glass-shape-shadow path { fill: rgba(28, 61, 94, .09); filter: blur(10px); transform: translateY(6px); }
+/* The sidebar and search sit directly on the page background, so they use a denser glass than cards. */
+.dashboard-nav .glass-shape-fill, .dashboard-search .glass-shape-fill { background: var(--glass-fill-strong); }
+.glass-shape-line path { fill: none; stroke: var(--glass-line); stroke-width: 1.2; filter: drop-shadow(0 0 .6px var(--glass-edge)); }
+
+main > .dashboard-nav > .dashboard-brand {
+  position: absolute; top: 0; inset-inline: 0; height: calc(var(--s) * 92px);
+  display: grid; place-content: center; justify-items: center; gap: 2px; padding: 0;
+  color: var(--medlink-heading); font-size: 11px; font-weight: 600; letter-spacing: .01em;
+}
+main > .dashboard-nav > .dashboard-brand picture { width: 30px; height: 30px; }
+
+.sidebar-middle {
+  position: absolute; inset-inline: 0; top: calc(var(--s) * 164px + 4px); bottom: calc(var(--s) * 135px + 4px);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding-block: 6px;
+}
+.dashboard-nav nav.dashboard-nav-desktop { position: relative; display: grid; gap: 10px; margin: 0; }
+.dashboard-nav nav.dashboard-nav-desktop :is(a, button) {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 50px; height: 50px; min-height: 0; padding: 0;
+  border: 0; border-radius: 17px; background: transparent; color: inherit; text-decoration: none;
+  transition: background-color .2s ease;
+}
+.dashboard-nav nav.dashboard-nav-desktop :is(a, button):is(:hover, :active) { transform: none; } /* the pill sits exactly behind its item */
+.dashboard-nav nav.dashboard-nav-desktop :is(a, button):not([aria-current]):hover { background: rgba(255, 255, 255, .55); }
+.dashboard-nav nav.dashboard-nav-desktop :is(a, button):focus-visible { outline: 2px solid #126cc1; outline-offset: 2px; }
+/* Icon-only: the label stays as the accessible name (and for tests) but is visually hidden; the tooltip shows it. */
+.dashboard-nav nav.dashboard-nav-desktop :is(a, button) > small { display: none; } /* short phone label: not part of the desktop name */
+.dashboard-nav nav.dashboard-nav-desktop :is(a, button) > span,
+.utility-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dashboard-nav nav.dashboard-nav-desktop picture { width: 22px; height: 22px; }
+.dashboard-nav nav.dashboard-nav-desktop img { width: 22px; height: 22px; }
+.dashboard-nav nav.dashboard-nav-desktop .dashboard-nav-icon { background: none; box-shadow: none; width: 22px; height: 22px; }
+.dashboard-nav .dashboard-nav-indicator { position: absolute; z-index: 0; top: 0; left: 0; pointer-events: none; visibility: hidden; filter: var(--nav-goo); }
+.dashboard-nav .has-pill > .dashboard-nav-indicator { visibility: visible; }
+.dashboard-nav .dashboard-nav-indicator b { position: absolute; inset: 0; border-radius: 17px; background: rgba(10, 99, 223, .13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+.dashboard-nav .dashboard-nav-indicator i { background: rgba(10, 99, 223, .25); }
+.dashboard-nav nav.dashboard-nav-desktop:not(.has-pill) [aria-current] { background: rgba(10, 99, 223, .13); }
+@media (forced-colors: active) {
+  .dashboard-nav nav.dashboard-nav-desktop [aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+.dashboard-nav .utility-button {
+  position: relative; display: grid; place-items: center; width: 46px; height: 46px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: #0e3d6a; cursor: pointer; transition: background-color .2s ease, color .2s ease;
+}
+.dashboard-nav .utility-button:hover { background: rgba(255, 255, 255, .6); color: #0a63df; transform: none; }
+.dashboard-nav :is(.utility-button, .theme-switch):focus-visible { outline: 2px solid #126cc1; outline-offset: 2px; }
+.dashboard-nav .utility-button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.sidebar-bottom { position: absolute; inset-inline: 0; bottom: calc(var(--s) * 38px - 22px); display: grid; place-items: center; }
+/* Light/dark switch in the bottom lobe: a 44px-tall hit area around a compact track. */
+.dashboard-nav .theme-switch {
+  position: relative; display: grid; place-items: center; width: 60px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.theme-switch-track {
+  width: 52px; height: 30px; border-radius: 999px; background: #cfdcea; box-shadow: inset 0 1px 2px rgba(28, 61, 94, .15);
+  transition: background-color .25s ease;
+}
+.theme-switch[aria-pressed="true"] .theme-switch-track { background: #0a63df; }
+.theme-switch-knob {
+  position: absolute; top: 50%; inset-inline-start: 7px; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -12px;
+  border-radius: 50%; background: #fff; color: #0e3d6a; box-shadow: 0 1px 3px rgba(28, 61, 94, .25);
+  transition: translate .3s cubic-bezier(.22, 1, .36, 1);
+}
+.theme-switch[aria-pressed="true"] .theme-switch-knob { translate: 22px 0; color: #0a63df; }
+[dir="rtl"] .theme-switch[aria-pressed="true"] .theme-switch-knob { translate: -22px 0; }
+.theme-switch-knob svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dashboard-nav .theme-switch:is(:hover, :active) { transform: none; }
+
+/* Tooltips (translated labels) on the inline-end side of the sidebar. */
+:is(.dashboard-nav-desktop > *, .sidebar-language, .theme-switch)[data-tooltip] { overflow: visible; } /* some screens clip buttons; the tooltip must escape */
+.dashboard-nav :is(.dashboard-nav-desktop > *, .sidebar-language, .theme-switch)[data-tooltip]::before {
+  content: attr(data-tooltip) / ""; /* empty alt: the visible tooltip must not repeat the accessible name */
+  position: absolute; z-index: 10; inset-inline-start: calc(100% + 16px); top: 50%; translate: 0 -50%;
+  width: max-content; padding: 6px 10px; border-radius: 9px; white-space: nowrap; pointer-events: none;
+  background: rgba(15, 42, 69, .92); color: #fff; font-size: 12px; font-weight: 500; line-height: 1.3;
+  opacity: 0; transition: opacity .18s ease .12s;
+  /* ::before, because every button's ::after carries the global star-border hover ring. */
+}
+.dashboard-nav :is(.dashboard-nav-desktop > *, .sidebar-language, .theme-switch)[data-tooltip]:is(:hover, :focus-visible)::before { opacity: 1; }
+.dashboard-nav[data-tooltips-hidden] [data-tooltip]::before { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch-knob, .theme-switch-track, .dashboard-nav [data-tooltip]::before { transition: none; }
+}
+
+/* Tablet: slimmer sidebar. */
+@media (max-width: 1080px) {
+  main:has(> .dashboard-nav) { --sidebar-w: 76px; --sidebar-inset: 14px; --s: .76; }
+  .dashboard-nav nav.dashboard-nav-desktop :is(a, button) { width: 46px; height: 46px; }
+  .dashboard-nav nav.dashboard-nav-desktop { gap: 8px; }
+}
+
+/* Phone: the compact bottom tab bar, with a small row for language and theme inside the same bar. */
+@media (max-width: 720px) {
+  main:has(> .dashboard-nav) { display: block; }
+  main > aside.dashboard-nav {
+    position: fixed; top: auto; height: auto; width: auto; margin: 0; display: block;
+    inset: auto max(9px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
+    padding: 4px 6px; border: 1px solid #e5f1ff; border-radius: 23px; z-index: 5;
+    background: #f2f8fdeb; box-shadow: inset 0 1px 1px #fff, 0 6px 22px #204a782c; backdrop-filter: blur(16px) saturate(145%);
+  }
+  .dashboard-nav .glass-shape, main > .dashboard-nav > .dashboard-brand, .dashboard-nav nav.dashboard-nav-desktop { display: none; }
+  /* Tools sit in a compact row inside the bar (above the tabs), never floating over page content. */
+  main > aside.dashboard-nav { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; column-gap: 4px; }
+  .sidebar-middle, .sidebar-bottom { position: static; display: block; padding: 0; }
+  .dashboard-nav nav.dashboard-nav-mobile { flex-basis: 100%; }
+  .dashboard-nav :is(.sidebar-language, .theme-switch) { width: 60px; height: 44px; }
+  main:has(> .dashboard-nav) { padding-bottom: 52px; } /* room for the taller bar */
+  .dashboard-nav :is(.sidebar-language, .theme-switch)[data-tooltip]::before { inset-inline-start: auto; inset-inline-end: 0; top: auto; bottom: calc(100% + 8px); translate: none; }
+}
+
+/* Windows High Contrast / forced colours: blur, shadows and white strokes vanish, so draw real system-colour edges. */
+@media (forced-colors: active) {
+  .glass-shape-line path { stroke: CanvasText; stroke-width: 1.5; filter: none; }
+  .glass-shape-shadow { display: none; }
+  .theme-switch-track { border: 1px solid ButtonBorder; background: Canvas; }
+  .theme-switch[aria-pressed="true"] .theme-switch-track { background: Highlight; }
+  .theme-switch-knob { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+  .dashboard-nav [data-tooltip]::before { border: 1px solid CanvasText; }
+}

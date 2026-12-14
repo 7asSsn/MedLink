@@ -65,9 +65,10 @@ test('Arabic Home: RTL document, sidebar on the right, translated content, no ov
   await expect(page.getByText('هذا التقييم لأغراض معلوماتية فقط ولا يُعدّ تشخيصًا.').or(page.getByText('لم تُجرِ تقييمًا بعد'))).toBeVisible();
   await expect(page.getByRole('link', { name: 'متابعة التقييم' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'تعديل الصورة' }).first()).toBeAttached();
-  // Sidebar sits on the right edge; the anatomy WebGL figure is unmodified.
+  // The organic sidebar floats on the right; the anatomy WebGL figure is unmodified.
   const box = await page.locator('aside.dashboard-nav').boundingBox();
-  expect(box.x + box.width).toBeGreaterThan(1440 - 2);
+  expect(1440 - (box.x + box.width)).toBeGreaterThanOrEqual(16); // floating glass sidebar, inset 16-24px from the right edge
+  expect(1440 - (box.x + box.width)).toBeLessThanOrEqual(24);
   await expect(page.locator('.anatomy-ferro')).toHaveCount(1);
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -108,8 +109,9 @@ test('Arabic Medical Profile summary and Settings, with the language switch', as
     await page.setViewportSize({ width: 1440, height: 900 });
   }
   // Language setting switches live and persists; stored profile values are untouched.
-  await expect(page.getByRole('button', { name: 'العربية', pressed: true })).toBeVisible();
-  await page.getByRole('button', { name: 'English' }).click();
+  // Settings › Preferences has its own language control; the utility bar offers the same switch.
+  await expect(page.locator('.settings-language').getByRole('button', { name: 'العربية', pressed: true })).toBeVisible();
+  await page.locator('.settings-language').getByRole('button', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(page.getByText('There are no preferences to set yet.')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('medlink-language'))).toBe('en');
@@ -142,5 +144,6 @@ test('English Home, Medical Profile and Settings keep their original text', asyn
   await nav(page, 'Settings').click();
   await expect(page.getByRole('heading', { name: 'My Account' }).first()).toBeVisible();
   const box = await page.locator('aside.dashboard-nav').boundingBox();
-  expect(box.x).toBeLessThan(2);
+  expect(box.x).toBeGreaterThanOrEqual(16); // floating glass sidebar on the left, inset 16-24px
+  expect(box.x).toBeLessThanOrEqual(24);
 });
