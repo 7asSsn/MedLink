@@ -10,7 +10,9 @@ Files in this project that say they are adapted from React Bits (verified by the
 
 - `src/ui/ferrofluid.jsx` (Ferrofluid; styles in `src/ui/ferrofluid.css`)
 - `src/ui/hold-button.jsx` (Hold Button)
+- `src/ui/scroll-reveal.jsx` (Scroll Reveal, adapted word fade and blur)
 - `src/ui/fade-content.jsx` (Fade Content)
+- `src/ui/liquid-glass/GlassSurface.jsx` and `SpotlightCard.jsx` (Glass Surface, Spotlight Card; source unchanged, upstream CSS alongside; MedLink props and wrapper in `src/ui/liquid-glass/glass-card.jsx`/`.css`; upstream licence text kept verbatim in `src/ui/liquid-glass/LICENSE.md`)
 
 The components in `src/ui/motion/` are MedLink's own implementations inspired by the React Bits catalogue; they contain no React Bits source.
 
@@ -32,6 +34,19 @@ For purposes of the foregoing, "Sell" means practicing any or all of the rights 
 
 
 ---
+
+## Male anatomy figure by C.J. Goldman (Home 3D anatomy model)
+
+Files: `frontend/public/design/goldman/Goldman.glb` and the rendered fallback `PulseTurn.png`
+(credits kept alongside in `frontend/public/design/goldman/credits.txt`).
+
+"Male anatomy figure" by C.J. Goldman, https://sketchfab.com/3d-models/male-anatomy-figure-e39449c8c59346788834b94706faf4bb,
+licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+
+- Obtained as a version reduced to 150,000 triangles via https://plan.tattoo/guides/free-3d-body-models.
+- Adaptations by MedLink: decoded the Draco compression, changed framing, material and lighting, added motion
+  and rendered the fallback image.
+- Keep this attribution wherever the model or its renders are distributed.
 
 ## BodyParts3D (Home 3D anatomy turntable)
 

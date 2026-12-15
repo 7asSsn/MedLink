@@ -4,9 +4,10 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes, randomUUID } from 'node:crypto';
 import jsQR from 'jsqr';
+import { AUTH, FIRESTORE, firestoreChannel } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const admin = { Authorization: 'Bearer owner' }; // emulator-only rules bypass, used to seed and inspect state
 const password = 'SyntheticNfc8!';
 const newToken = () => randomBytes(32).toString('base64url');
@@ -215,10 +216,10 @@ test.describe('states without hardware', () => {
   test('load failure shows Retry and recovers', async ({ page, request }) => {
     const owner = await account(request);
     await signIn(page, owner);
-    await page.route(/127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Listen\/channel/, route => route.abort());
+    await page.route(firestoreChannel('Listen'), route => route.abort());
     await page.getByRole('button', { name: 'Manage NFC Tag' }).click();
     await expect(page.getByRole('alert')).toContainText(/did not answer in time|Could not load your emergency link/, { timeout: 30000 });
-    await page.unroute(/127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Listen\/channel/);
+    await page.unroute(firestoreChannel('Listen'));
     await page.getByRole('button', { name: 'Retry' }).click();
     await expect(page.getByText('Sharing is off', { exact: true })).toBeVisible({ timeout: 20000 });
   });
@@ -467,7 +468,7 @@ test.describe('simulated Web NFC', () => {
     await page.getByRole('button', { name: 'Replace lost card' }).click();
     const dialog = page.getByRole('dialog', { name: 'Replace lost card?' });
     // The service is unreachable while rotating: the first read fails, so nothing is written.
-    const listen = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Listen\/channel/;
+    const listen = firestoreChannel('Listen');
     await page.route(listen, route => route.abort());
     await dialog.getByRole('button', { name: 'Replace link' }).click();
     await expect(dialog.getByRole('alert')).toBeVisible({ timeout: 40000 });
@@ -478,7 +479,7 @@ test.describe('simulated Web NFC', () => {
     await expect(page.getByText('Emergency link on', { exact: true })).toBeVisible({ timeout: 20000 });
 
     // Pending: the dialog stays locked and no success is claimed until the server acknowledges.
-    const write = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Write\/channel/;
+    const write = firestoreChannel('Write');
     await page.getByRole('button', { name: 'Replace lost card' }).click();
     // The service answers slowly: every write request is held for 25 s (well past the 8 s slow notice) before it is let through.
     await page.route(write, async route => { await new Promise(resolve => setTimeout(resolve, 25000)); await route.continue().catch(() => {}); });

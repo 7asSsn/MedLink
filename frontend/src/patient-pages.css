@@ -56,7 +56,7 @@
 .settings-tabs p { padding: 0 8px 8px; text-transform: uppercase; color: var(--medlink-text); font-size: 12px; }
 .settings-tabs button { display: flex; align-items: center; width: 100%; min-height: 49px; text-align: start; padding: 0 18px; border-radius: 12px; }
 .settings-tabs button:hover { background: #eef5fe; }
-.settings-tabs button[aria-current] { color: #0066e7; background: #e4f0ff; font-weight: 600; }
+.settings-tabs button[aria-current] { color: #005fd6; background: #e4f0ff; font-weight: 600; } /* 5.05:1 on #e4f0ff (was #0066e7, 4.49:1) */
 .settings-tabs img { display: none; }
 .settings-content { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; padding: 24px 27px 22px; color: var(--medlink-heading); }
 .settings-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -100,7 +100,7 @@
   .patient-mobile-bar span, .patient-mobile-bar button { display: flex; align-items: center; gap: 8px; }
   .patient-mobile-bar span { color: var(--medlink-heading); font-size: 21px; }
   .patient-mobile-bar span img { width: 20px; }
-  .patient-mobile-bar button { border-radius: 30px; background: #e4f0ff; color: #0966e6; padding: 10px; min-height: 46px; }
+  .patient-mobile-bar button { border-radius: 30px; background: #e4f0ff; color: #005fd6; padding: 10px; min-height: 46px; }
   .profile-toolbar, .profile-hero-icon, .profile-progress p, .profile-section-text small.desktop, .profile-section-text > span,
   .profile-visibility > span, .settings-toolbar, .settings-hero, .settings-fields header, .settings-tabs p { display: none; }
   .profile-hero { display: block; min-height: 0; margin: 16px 0 16px; padding: 0; border-radius: 0; background: transparent; color: var(--medlink-heading); }
@@ -108,7 +108,7 @@
   .profile-hero p, .settings-page .settings-mobile-description { color: var(--medlink-text); font-size: 14px; line-height: 1.4; }
   .profile-progress { min-height: 0; display: grid; grid-template-columns: 1fr; justify-items: start; gap: 12px; margin: 0 0 14px; padding: 16px; border-radius: 16px; background: white; box-shadow: none; }
   .profile-progress h2 { font-size: 20px; }
-  .profile-progress strong { order: initial; font-size: 13px; font-weight: 600; color: #0068e5; background: #e4f0ff; border-radius: 25px; padding: 6px 8px; }
+  .profile-progress strong { order: initial; font-size: 13px; font-weight: 600; color: #005fd6; background: #e4f0ff; border-radius: 25px; padding: 6px 8px; }
   .profile-progress strong span { display: inline; }
   .profile-progress progress { height: 7px; background: #e3effc; }
   .profile-sections { padding: 10px 16px; gap: 0; grid-template-columns: 1fr; border: 1px solid #dbe8f9; border-radius: 16px; background: white; }
@@ -187,3 +187,88 @@
 [dir="rtl"] .patient-mobile-bar button img { transform: scaleX(-1); } /* back arrow points toward the start side */
 /* Forward chevrons (Manage Visibility row, Settings tabs) point toward the reading end. `scale` composes with any transform, so it never double-flips. */
 [dir="rtl"] :is(.profile-visibility button, .settings-tabs button) img:last-child { scale: -1 1; }
+
+/* Account settings */
+.dashboard.settings-page {
+  --panel: linear-gradient(125deg,#ffffffdc,#ffffff75);
+  --edge: #ffffffee;
+  --wash: #ffffff8c;
+  --ink: #075bbc;
+  background: radial-gradient(ellipse 54% 480px at 90% 260px,#80def980,transparent),
+    radial-gradient(ellipse 65% 520px at 16% 300px,#a6caff99,transparent),#edf4fd;
+}
+[data-theme=dark] .dashboard.settings-page {
+  --panel: linear-gradient(125deg,#233951dc,#13263bbd);
+  --edge: #cbeaff30;
+  --wash: #10243b99;
+  --ink: #a6d6ff;
+  background: radial-gradient(ellipse 80% 540px at 72% 300px,#154968,transparent),#101b29;
+}
+.settings-page .settings-toolbar,.settings-tabs > p { display:none; }
+.settings-page .settings-hero { background:none; padding:0; margin:24px 0; }
+.settings-hero h1 img { background:var(--wash); border:1px solid var(--edge); }
+.settings-page .settings-hero p { margin:2px 0 0; margin-inline-start:66px; }
+.settings-page :is(.settings-tabs,.settings-content) {
+  background:var(--panel);
+  border:1px solid var(--edge);
+  border-radius:24px;
+  box-shadow:inset 0 1px var(--edge),0 12px 32px -15px #164f8b35;
+  -webkit-backdrop-filter:blur(20px);
+  backdrop-filter:blur(20px);
+}
+.settings-page .settings-tabs { padding:10px; }
+.settings-page .settings-tabs button {
+  display:flex;
+  gap:12px;
+  border-radius:15px;
+  padding:10px 14px;
+  transition:background-color .18s;
+}
+.settings-tabs button > :first-child { display:block; flex:none; width:21px; height:21px; }
+.settings-page .settings-tabs button:hover { background:var(--wash); }
+.settings-page .settings-tabs button[aria-current] {
+  background:linear-gradient(115deg,#1473df,#0755bc);
+  color:white;
+  box-shadow:0 5px 14px #0755bc24;
+}
+.settings-tabs button[aria-current] > :first-child { filter:brightness(0) invert(1); }
+.settings-page .settings-account {
+  border:1px solid var(--edge);
+  border-radius:20px;
+  background:radial-gradient(circle at 84% 145%,#ffffff29 22%,transparent 22.3%),
+    radial-gradient(circle at 92% 120%,#32bfff28 32%,transparent 32.3%),
+    linear-gradient(110deg,#499aff22,#69d8ff23);
+}
+.settings-page .settings-initials {
+  /* White initials need AA on every stop: the old #42bdff start measured 2.11:1; #1b6ff0 is 4.59:1 (review, 15 Dec 2026). */
+  background:linear-gradient(140deg,#1b6ff0,#0867dc 60%,#19479c);
+  color:white;
+  border:2px solid var(--edge);
+  box-shadow:0 5px 14px #0059ba24;
+}
+.settings-account > div { min-width:0; overflow-wrap:anywhere; }
+.settings-inputs .workflow-field input {
+  background:var(--wash);
+  border:1px solid #729aca80;
+  border-radius:14px;
+  min-width:0;
+}
+.settings-inputs input:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+.settings-inputs input[readonly] { background:#809aca12; border-color:transparent; }
+.settings-page .settings-controls button[type=submit] {
+  background:linear-gradient(115deg,#126fde,#0755bc);
+  box-shadow:0 5px 14px #0755bc21;
+}
+@media(max-width:720px){
+  .settings-page .settings-content { padding:16px; }
+  .settings-page .settings-account { padding:12px; }
+  .settings-page .settings-tabs button { gap:7px; padding:8px; font-size:14px; }
+  .settings-page .settings-tabs { padding:6px; }
+  .settings-page .settings-inputs { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:720px){
+  .settings-page .settings-fields { padding:0; background:none; border:0; }
+  .settings-page .patient-page-content { padding-bottom:calc(112px + env(safe-area-inset-bottom)); }
+  .settings-page .settings-controls { scroll-margin-bottom:112px; }
+}
+[data-theme=dark] .settings-page :is(.settings-tabs button:not([aria-current]) > :first-child,.settings-hero h1 img) { filter:brightness(1.9) saturate(.7); }

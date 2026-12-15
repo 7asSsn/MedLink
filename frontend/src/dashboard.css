@@ -115,6 +115,10 @@
 .dashboard-account-actions { display: flex; align-items: center; gap: 20px; }
 .dashboard-notifications { position: relative; }
 .dashboard-notifications summary { display: grid; place-items: center; cursor: pointer; list-style: none; }
+/* Same round button as the toolbar's edit-photo pencil. */
+.dashboard-toolbar .dashboard-notifications summary { width: 44px; height: 44px; border: 1px solid #c7dff6; border-radius: 50%; background: linear-gradient(#f9fcff, #e3f0fd); }
+.dashboard-toolbar .dashboard-notifications summary:hover { background: #e4f0ff; }
+.dashboard-toolbar .dashboard-notifications summary:focus-visible { outline: 3px solid #075dc3; outline-offset: 2px; }
 .dashboard-notifications summary::-webkit-details-marker { display: none; }
 .dashboard-notifications p { position: absolute; inset-inline-end: 0; width: max-content; z-index: 3; margin: 8px 0 0; padding: 12px; border-radius: 12px; background: white; box-shadow: 0 8px 18px #23568933; }
 .dashboard-search input { height: auto; padding: 0; border: 0; }
@@ -240,7 +244,7 @@
   .dashboard-shortcuts [data-shortcut-icon="ShieldAlert"]:is(:hover, :focus-visible) .shortcut-icon img { animation-name: nav-icon-pulse; }
 }
 @media (max-width: 720px) {
-  .dashboard-shortcuts :is(button, .blood-card) { grid-template-columns: 38px minmax(0, 1fr); }
+  .dashboard-shortcuts :is(button, .blood-card) { grid-template-columns: 38px auto; justify-content: center; }
 }
 
 .dashboard-search input, .dashboard-search input:focus {
@@ -269,8 +273,32 @@
   .dashboard-nav .dashboard-nav-icon { width: 27px; height: 27px; }
   .dashboard-nav .dashboard-nav-icon img { width: 17px; height: 17px; }
   .dashboard-nav .dashboard-nav-indicator-mobile b { inset: 1px 3px; border-radius: 15px; background: #d1e6fc; }
+
+  /* Raised central AI Assessment button — 3rd item in the 5-tab mobile bar */
+  .dashboard-nav nav.dashboard-nav-mobile { align-items: flex-end; }
+  .dashboard-nav nav.dashboard-nav-mobile > a[data-nav-icon="Heart"] {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
+    min-height: 0;
+    border-radius: 50%;
+    background: linear-gradient(115deg, #091833 25%, #18438a 68%, #35afd7);
+    color: white;
+    justify-self: center;
+    translate: 0 -18px;
+    box-shadow: 0 8px 18px rgba(18, 63, 133, 0.42), inset 1px 1px 3px rgba(255, 255, 255, 0.47);
+    gap: 0;
+    padding: 0;
+  }
+  .dashboard-nav nav.dashboard-nav-mobile > a[data-nav-icon="Heart"] small { display: none; }
+  .dashboard-nav nav.dashboard-nav-mobile > a[data-nav-icon="Heart"] .dashboard-nav-icon {
+    width: 26px;
+    height: 26px;
+    box-shadow: none;
+    background: center / 26px 26px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M10 3Q11 11 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3M19 1Q20 5 24 6Q20 7 19 11Q18 7 14 6Q18 5 19 1'/%3E%3C/svg%3E") !important;
+  }
+  .dashboard-nav nav.dashboard-nav-mobile > a[data-nav-icon="Heart"] .dashboard-nav-icon img { visibility: hidden; }
 }
 
 .dashboard-assessment .assessment-hero-copy { pointer-events: none; }
 .dashboard-assessment .assessment-hero-copy :is(a, button, h2, p, strong, span, svg) { pointer-events: auto; }
-

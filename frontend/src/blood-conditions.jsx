@@ -6,13 +6,13 @@ import {
 import { useT } from './i18n';
 
 /** Single-choice group built on native radios: arrow keys, one tab stop and screen-reader state for free. */
-export function RadioChips({ legend, name, options, value, onChange, className = '', describedBy }) {
+export function RadioChips({ legend, name, options, value, onChange, className = '', describedBy, required = false }) {
   const t = useT();
   return <fieldset className={'choice-group ' + className} aria-describedby={describedBy}>
     <legend>{t(legend)}</legend>
     <div className="choice-chips">
       {options.map(option => <label key={option.value} className="choice-chip" data-wide={option.wide || undefined}>
-        <input type="radio" name={name} value={option.value} checked={value === option.value}
+        <input type="radio" required={required} name={name} value={option.value} checked={value === option.value}
           onChange={() => onChange(option.value)}/>
         <span>{option.ltr ? <bdi dir="ltr">{option.label}</bdi> : t(option.label)}</span>
       </label>)}
@@ -21,21 +21,45 @@ export function RadioChips({ legend, name, options, value, onChange, className =
 }
 
 const bloodOptions = [
-  ...BLOOD_TYPES.map(value => ({ value, label: value, ltr: true })),
+  ...[...new Set(BLOOD_TYPES.map(type => type.slice(0, -1)))].map(value => ({ value, label: value, ltr: true })),
   { value: 'Unknown', label: 'I don’t know', wide: true },
 ];
 
 export function BloodTypeField({ value, onChange }) {
   const t = useT();
   const id = useId();
+  const [pending, setPending] = React.useState('');
+  const known = BLOOD_TYPES.includes(value);
+  const group = known ? value.slice(0, -1) : value === 'Unknown' ? value : pending;
+  const sign = known ? value.slice(-1) : '';
+  function chooseGroup(next) {
+    setPending(next === 'Unknown' ? '' : next);
+    onChange(next === 'Unknown' ? next : '');
+  }
+  const display = group === 'Unknown' ? '?' : known ? value : group || '—';
   return <div className="blood-field" role="group" aria-labelledby={id + 'h'}>
     <h2 id={id + 'h'}>{t('Blood Type')}</h2>
     <div className="choice-hint">
       <p id={id + 'hint'}>{t('Choose your blood type if you know it. Skipping this leaves it as “Not recorded”.')}</p>
-      {value && <button type="button" className="choice-clear" onClick={() => onChange('')}>{t('Clear selection')}</button>}
+      {group && <button type="button" className="choice-clear" onClick={() => chooseGroup('')}>{t('Clear selection')}</button>}
     </div>
-    <RadioChips legend="Blood type" name="blood" options={bloodOptions} value={value ?? ''}
-      onChange={onChange} className="blood-chips" describedBy={id + 'hint' + (value === 'Unknown' ? ' ' + id + 'unknown' : '')}/>
+    <div className="blood-picker">
+    <div>
+    <RadioChips legend="Blood type" name="blood" options={bloodOptions} value={group}
+      onChange={chooseGroup} className="blood-chips" describedBy={id + 'hint' + (value === 'Unknown' ? ' ' + id + 'unknown' : '')}/>
+    {group && group !== 'Unknown' && <RadioChips key={group} legend="Rh factor" name="blood-rh"
+      options={[{ value: '+', label: 'Positive (+)' }, { value: '−', label: 'Negative (−)' }]}
+      required value={sign} className="rh-options" onChange={rh => onChange(group + rh)}/>}
+    </div>
+    <div className="blood-preview" key={display} aria-hidden="true">
+      <svg viewBox="0 0 120 148">
+        <defs><linearGradient id={id + 'drop'} x2=".8" y2="1"><stop stopColor="#ff899a"/><stop offset=".55" stopColor="#ec3056"/><stop offset="1" stopColor="#a30c34"/></linearGradient></defs>
+        <path fill={`url(#${id}drop)`} d="M60 3C49 29 8 65 8 92a52 52 0 1 0 104 0C112 64 70 25 60 3"/>
+        <path d="M22 94Q21 76 43 52" stroke="#ffffff80" strokeWidth="7" strokeLinecap="round" fill="none"/>
+      </svg>
+      <bdi dir="ltr" >{display}</bdi>
+    </div>
+    </div>
     {value === 'Unknown' && <p id={id + 'unknown'} className="choice-state">{t('Saved as “I don’t know”, which is different from not answering.')}</p>}
   </div>;
 }
@@ -114,7 +138,7 @@ export function ConditionsField({ values, change, draft, setDraft, error, setErr
       </fieldset>
       {otherOn && <div className="other-conditions">
         <div className="workflow-field">
-          <label htmlFor={id + 'other'}>{t('Other condition')}</label>
+          <label className="condition-caption" htmlFor={id + 'other'}>{t('Other condition')}<bdi dir="ltr" aria-hidden="true">{draft.length} / {MAX_CONDITION_TEXT}</bdi></label>
           <div className="other-conditions-row">
             <input id={id + 'other'} ref={input} type="text" maxLength={MAX_CONDITION_TEXT} value={draft}
               placeholder={t('For example: Hypothyroidism')} aria-invalid={error ? true : undefined}

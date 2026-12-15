@@ -3,10 +3,11 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
+import { AUTH, FIRESTORE, STORAGE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
-const bucket = 'http://127.0.0.1:9199/v0/b/demo-medlink.appspot.com/o';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
+const bucket = STORAGE + '/v0/b/demo-medlink.appspot.com/o';
 const admin = { Authorization: 'Bearer owner' };
 const password = 'SyntheticPhoto8!';
 const profile = { name: 'Synthetic Patient', gender: 'Female', blood: 'O+', allergiesAnswer: 'No', medicationsAnswer: 'No' };

@@ -1,0 +1,34 @@
+/* MedLink wrapper styles for the React Bits glass card (see glass-card.jsx). The wrapper owns the outer radius, clipping and
+   shadow; the inner card keeps its own translucent CSS glass as the readable surface. */
+.dashboard-home .spotlight-card.home-glass {
+  --home-card-surface: transparent;
+  --home-card-border: rgba(255, 255, 255, .55);
+  --home-card-shadow: 0 12px 22px -11px rgba(22, 135, 245, .30);
+  padding: 0; border-radius: 26px; min-width: 0;
+}
+.dashboard-home .home-glass > .home-glass-surface { box-shadow: none; position: absolute; inset: 0; z-index: -2; pointer-events: none; }
+.dashboard-home .home-glass > .home-glass-surface .glass-surface__content { display: none; }
+/* The wrapper carries the outer shadow; the card inside keeps only its inner highlights (its outer shadow would be clipped). */
+.dashboard-home .home-glass > :is(.home-card, .dashboard-emergency, .dashboard-quick, .dashboard-hero) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95); margin: 0; }
+.dashboard-home .home-glass > .dashboard-hero > .dashboard-assessment { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95); }
+@media (prefers-reduced-motion: reduce) {
+  .home-glass :is(.spotlight-card__light, .spotlight-card__edge) { display: none; }
+}
+@media (forced-colors: active) {
+  .home-glass :is(.spotlight-card__light, .spotlight-card__edge, .spotlight-card__border), .home-glass-surface { display: none; }
+}
+
+/* Keyboard focus must stay visible inside the clipping wrapper (overflow: hidden for the rounded glass). A control that fills
+   the whole card draws its ring inside its own edge; every other control in a card has padding around it. */
+.dashboard-home .home-glass > :is(button, a):focus-visible { outline: 3px solid #126cc1; outline-offset: -4px; }
+.dashboard-home .home-glass:has(> :is(button, a):focus-visible) { box-shadow: var(--spotlight-card-shadow), 0 0 0 3px rgba(18, 108, 193, .35); }
+
+/* Keep the shadow on the outer surface so the rounded clip never cuts it off. */
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-home .spotlight-card.home-glass:hover {
+    --home-card-shadow: 0 13px 24px -11px rgba(22, 135, 245, .34);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-home .spotlight-card.home-glass { transition: box-shadow .22s ease; }
+}

@@ -1,9 +1,10 @@
 // Arabic + RTL for Home, Medical Profile summary and Settings (shared i18n core). Local emulators and synthetic data only.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticI18nHome8!';
 const str = stringValue => ({ stringValue });
 
@@ -40,7 +41,7 @@ async function latinWords(page) {
       for (const w of node.textContent.match(/[A-Za-z][A-Za-z+−-]{1,}/g) ?? []) found.add(w);
     }
     for (const el of document.querySelectorAll('[aria-label], [placeholder], [title]')) {
-      if (el.closest('svg, bdi, [dir="ltr"], .anatomy-ferro')) continue; // anatomy widget copy belongs to another workstream
+      if (el.closest('svg, bdi, [dir="ltr"], .anatomy-spin')) continue; // anatomy widget copy belongs to another workstream
       for (const attr of ['aria-label', 'placeholder', 'title']) for (const w of (el.getAttribute(attr) ?? '').match(/[A-Za-z][A-Za-z+−-]{1,}/g) ?? []) found.add(w);
     }
     return [...found];
@@ -69,7 +70,7 @@ test('Arabic Home: RTL document, sidebar on the right, translated content, no ov
   const box = await page.locator('aside.dashboard-nav').boundingBox();
   expect(1440 - (box.x + box.width)).toBeGreaterThanOrEqual(16); // floating glass sidebar, inset 16-24px from the right edge
   expect(1440 - (box.x + box.width)).toBeLessThanOrEqual(24);
-  await expect(page.locator('.anatomy-ferro')).toHaveCount(1);
+  await expect(page.locator('.anatomy-spin')).toHaveCount(1);
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await overflow(page), `overflow at ${width}`).toBeLessThanOrEqual(0);

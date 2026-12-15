@@ -8,7 +8,10 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT = 'demo-medlink';
-const AUTH = 'http://127.0.0.1:9099', FS = 'http://127.0.0.1:8080', ST = 'http://127.0.0.1:9199';
+// Same defaults as firebase.json; MEDLINK_*_PORT match scripts/test-stack.sh and the browser tests.
+const port = (name, fallback) => Number(process.env[name] || fallback);
+const AUTH = `http://127.0.0.1:${port('MEDLINK_AUTH_PORT', 9099)}`, FS = `http://127.0.0.1:${port('MEDLINK_FIRESTORE_PORT', 8080)}`,
+  ST = `http://127.0.0.1:${port('MEDLINK_STORAGE_PORT', 9199)}`;
 const accounts = `${AUTH}/identitytoolkit.googleapis.com/v1/accounts`;
 const documents = `${FS}/v1/projects/${PROJECT}/databases/(default)/documents`;
 const docName = p => `projects/${PROJECT}/databases/(default)/documents/${p}`;
@@ -83,9 +86,20 @@ async function userFor({ email, password }) {
 
 async function main() {
   // Wiping is destructive for anything else using these emulators (e.g. a Playwright run), so it needs an explicit opt-in.
-  if (process.env.MEDLINK_DEMO_WIPE !== '1') throw new Error('This resets the local demo-medlink emulators. Re-run with MEDLINK_DEMO_WIPE=1 (scripts/demo.sh does this).');
+  if (!['1', 'force'].includes(process.env.MEDLINK_DEMO_WIPE)) throw new Error('This resets the local demo-medlink emulators. Re-run with MEDLINK_DEMO_WIPE=1 (scripts/demo.sh does this).');
   const cfg = await call(`${AUTH}/emulator/v1/projects/${PROJECT}/config`).catch(() => null);
-  if (!cfg) throw new Error('Auth emulator not reachable on 127.0.0.1:9099 (project demo-medlink). Start the emulators first.');
+  if (!cfg) throw new Error(`Auth emulator not reachable on ${AUTH} (project demo-medlink). Start the emulators first.`);
+  // Never wipe emulators someone else is using: anything other than the two demo accounts means the
+  // state belongs to another run (a developer session, a test suite). MEDLINK_DEMO_WIPE=force overrides.
+  // The check looks at Auth accounts only; Firestore or Storage data written without any account would
+  // not be detected (the app always writes through a signed-in account). A failed query aborts the wipe.
+  const existing = await call(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:query`, json('POST', {}, admin));
+  const demoEmails = new Set([DEMO.email, DEMO.other.email]);
+  const foreign = (existing.userInfo ?? []).filter(u => !demoEmails.has((u.email ?? '').toLowerCase()));
+  if (foreign.length && process.env.MEDLINK_DEMO_WIPE !== 'force') {
+    throw new Error(`These emulators hold ${foreign.length} other account(s), so they are not the demo's. Nothing was wiped. ` +
+      'Stop the other emulators and use scripts/demo.sh, or re-run with MEDLINK_DEMO_WIPE=force to erase them.');
+  }
   // Fresh start: wipe Firestore and Auth emulator state for the demo project only.
   await call(`${FS}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
   await call(`${AUTH}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });

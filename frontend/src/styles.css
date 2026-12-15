@@ -51,12 +51,17 @@ form{gap:22px}.field{gap:6px}label{font-size:16px}input{padding-inline:16px}inpu
 @media(max-width:720px){main.login a.forgot{display:block;align-self:flex-end;margin:-8px 0 0;line-height:44px;font-size:14px}}
 
 /* Language switch: out of flow at the inline-end corner, so neither language shifts the form. */
-.auth-language.animated-link{position:absolute;inset-block-start:16px;inset-inline-end:20px;z-index:2;display:grid;min-width:44px;min-height:44px;align-items:center;padding-inline:8px;text-align:center;color:var(--medlink-heading);font:700 14px/1.4 var(--medlink-font)}
+.auth-preferences{position:absolute;inset-block-start:12px;inset-inline-end:20px;z-index:2;display:flex;gap:8px}
+.auth-preferences button{border:0;border-radius:22px;background:#568afa18;cursor:pointer;}
+.auth-preferences button,.auth-language.animated-link{min-width:44px;min-height:44px;align-items:center;padding-inline:8px;text-align:center;color:var(--medlink-heading);font:700 14px/1.4 var(--medlink-font)}
 .auth-language:hover{text-decoration:none}
-@media(max-width:720px){.auth-language{inset-block-start:max(8px,env(safe-area-inset-top));inset-inline-end:max(12px,env(safe-area-inset-right))}}
+@media(max-width:720px){.auth-preferences{inset-block-start:max(8px,env(safe-area-inset-top));inset-inline-end:max(12px,env(safe-area-inset-right))}}
 /* RTL: email/password are left-to-right data typed in an RTL form; keep them right-aligned and move the eye to the inline end (left). */
 html[dir=rtl] input[dir=ltr]{text-align:right}
 html[dir=rtl] .eye{right:auto;left:2px}
 html[dir=rtl] input[type=password],html[dir=rtl] .input-wrap:has(.eye) input{padding-right:14px;padding-left:48px}
 @media(max-width:720px){html[dir=rtl] input[type=password],html[dir=rtl] .input-wrap:has(.eye) input{padding-right:16px}}
 html[dir=rtl] input::placeholder{text-align:right}
+
+@media(min-width:721px){section:has(>.auth-preferences){padding-block-start:68px}}
+@media(max-width:720px){section:has(>.auth-preferences)>.card{padding-top:max(68px,12vh)} .reset section:has(>.auth-preferences){padding-top:calc(64px + env(safe-area-inset-top))}}

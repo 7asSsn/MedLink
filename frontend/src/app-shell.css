@@ -2,7 +2,8 @@
    (left in English, right in Arabic) holding the logo, the five primary destinations, the language switch and the light/dark
    switch. No top navigation. Phones keep the compact bottom tab bar. Dark values derive from these via vite-plugin-dark-theme.js. */
 :root {
-  --glass-fill: rgba(255, 255, 255, .42);
+  --glass-fill: rgba(255, 255, 255, .35); /* brief §5 light material */
+  --glass-inner: rgba(255, 255, 255, .3); /* panels and tiles inside a glass card */
   --glass-fill-strong: rgba(255, 255, 255, .74);
   --glass-line: rgba(255, 255, 255, .9);
   --glass-edge: rgba(120, 150, 185, .28);
@@ -10,7 +11,7 @@
   --glass-blur: blur(24px) saturate(140%);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --glass-fill: rgba(246, 250, 254, .96); --glass-fill-strong: rgba(246, 250, 254, .98); } /* opaque, readable fallback */
+  :root { --glass-fill: rgba(246, 250, 254, .96); --glass-fill-strong: rgba(246, 250, 254, .98); --glass-inner: rgba(255, 255, 255, .98); } /* opaque, readable fallback */
 }
 
 main:has(> .dashboard-nav) {
@@ -84,7 +85,7 @@ main > .dashboard-nav > .dashboard-brand picture { width: 30px; height: 30px; }
 .sidebar-bottom { position: absolute; inset-inline: 0; bottom: calc(var(--s) * 38px - 22px); display: grid; place-items: center; }
 /* Light/dark switch in the bottom lobe: a 44px-tall hit area around a compact track. */
 .dashboard-nav .theme-switch {
-  position: relative; display: grid; place-items: center; width: 60px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  position: relative; display: grid; place-items: center; width: 60px; height: 44px; padding: 0; border: 0; border-radius: 99999px; background: none; cursor: pointer;
 }
 .theme-switch-track {
   width: 52px; height: 30px; border-radius: 999px; background: #cfdcea; box-shadow: inset 0 1px 2px rgba(28, 61, 94, .15);
@@ -104,6 +105,7 @@ main > .dashboard-nav > .dashboard-brand picture { width: 30px; height: 30px; }
 /* Tooltips (translated labels) on the inline-end side of the sidebar. */
 :is(.dashboard-nav-desktop > *, .sidebar-language, .theme-switch)[data-tooltip] { overflow: visible; } /* some screens clip buttons; the tooltip must escape */
 .dashboard-nav :is(.dashboard-nav-desktop > *, .sidebar-language, .theme-switch)[data-tooltip]::before {
+  content: attr(data-tooltip); /* fallback for engines without CSS alt text */
   content: attr(data-tooltip) / ""; /* empty alt: the visible tooltip must not repeat the accessible name */
   position: absolute; z-index: 10; inset-inline-start: calc(100% + 16px); top: 50%; translate: 0 -50%;
   width: max-content; padding: 6px 10px; border-radius: 9px; white-space: nowrap; pointer-events: none;
@@ -115,6 +117,11 @@ main > .dashboard-nav > .dashboard-brand picture { width: 30px; height: 30px; }
 .dashboard-nav[data-tooltips-hidden] [data-tooltip]::before { opacity: 0 !important; }
 @media (prefers-reduced-motion: reduce) {
   .theme-switch-knob, .theme-switch-track, .dashboard-nav [data-tooltip]::before { transition: none; }
+}
+
+/* A tall sticky sidebar must not leave its last controls below a short viewport. */
+@media (min-width: 721px) and (max-height: 650px) {
+  main.dashboard:has(.dashboard-home) > aside.dashboard-nav { position: relative; top: auto; }
 }
 
 /* Tablet: slimmer sidebar. */
@@ -130,17 +137,12 @@ main > .dashboard-nav > .dashboard-brand picture { width: 30px; height: 30px; }
   main > aside.dashboard-nav {
     position: fixed; top: auto; height: auto; width: auto; margin: 0; display: block;
     inset: auto max(9px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
-    padding: 4px 6px; border: 1px solid #e5f1ff; border-radius: 23px; z-index: 5;
-    background: #f2f8fdeb; box-shadow: inset 0 1px 1px #fff, 0 6px 22px #204a782c; backdrop-filter: blur(16px) saturate(145%);
+    padding: 4px 6px max(10px, env(safe-area-inset-bottom)); border: 1px solid #e5f1ff; border-radius: 23px; z-index: 5;
+    background: #f2f8fdeb; box-shadow: inset 0 1px 1px #fff, 0 6px 22px #204a782c; backdrop-filter: blur(16px) saturate(145%); -webkit-backdrop-filter: blur(16px) saturate(145%);
   }
   .dashboard-nav .glass-shape, main > .dashboard-nav > .dashboard-brand, .dashboard-nav nav.dashboard-nav-desktop { display: none; }
-  /* Tools sit in a compact row inside the bar (above the tabs), never floating over page content. */
-  main > aside.dashboard-nav { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; column-gap: 4px; }
-  .sidebar-middle, .sidebar-bottom { position: static; display: block; padding: 0; }
-  .dashboard-nav nav.dashboard-nav-mobile { flex-basis: 100%; }
-  .dashboard-nav :is(.sidebar-language, .theme-switch) { width: 60px; height: 44px; }
-  main:has(> .dashboard-nav) { padding-bottom: 52px; } /* room for the taller bar */
-  .dashboard-nav :is(.sidebar-language, .theme-switch)[data-tooltip]::before { inset-inline-start: auto; inset-inline-end: 0; top: auto; bottom: calc(100% + 8px); translate: none; }
+  /* Language and theme live in Settings › Preferences on phones (owner, 2026-12-14); the bar holds the five tabs only. */
+  .sidebar-middle, .sidebar-bottom { display: none; }
 }
 
 /* Windows High Contrast / forced colours: blur, shadows and white strokes vanish, so draw real system-colour edges. */

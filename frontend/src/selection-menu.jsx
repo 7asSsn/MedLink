@@ -87,7 +87,7 @@ export function SelectionMenu({ label, placeholder, value, options, onChange }) 
         {options.map((option, index) => <li key={option.value} id={listId + '-' + index} role="option"
           aria-selected={index === selected} data-active={index === highlighted || undefined}
           onMouseMove={() => setHighlighted(index)} onClick={() => choose(index)}>
-          {index === selected && <span className="selection-check" aria-hidden="true"/>}{t(option.label)}
+          {index === selected && <svg className="selection-check" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 8l4 4 8-8"/></svg>}{t(option.label)}
         </li>)}
       </ul>
     </div>

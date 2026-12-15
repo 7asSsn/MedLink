@@ -176,11 +176,12 @@ function startRenderer(gl, canvas, images, controls, rendered) {
   return { draw, release };
 }
 
-export default function AnatomyFerrofluid() {
+// `still`: show the static artwork only (no WebGL turntable, so nothing to pause). Owner decision 2026-12-14 for Home.
+export default function AnatomyFerrofluid({ still = false }) {
   const box = useRef(null);
   const canvas = useRef(null);
   const controls = useRef({ x: .5, y: .47, inside: false, pulseX: 0, pulseY: 0, pulseAge: 9 });
-  const reduced = useReducedMotionPref();
+  const reduced = useReducedMotionPref() || still;
   const visible = useInView(box, { once: false, threshold: .025 });
   const [live, setLive] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -267,7 +268,7 @@ export default function AnatomyFerrofluid() {
     controls.current.pulseY = controls.current.y;
     controls.current.pulseAge = 0;
   };
-  return <div ref={box} className="anatomy-ferro" data-anatomy-render={live && !reduced ? 'webgl' : 'static'}
+  return <div ref={box} className="anatomy-ferro" data-anatomy-render={live && !reduced ? 'webgl' : 'static'} data-anatomy-still={still || undefined}
     onPointerMove={locate} onPointerLeave={leave} onPointerDown={pulse}
     onPointerUp={event => { if (event.pointerType !== 'mouse') leave(); }} onPointerCancel={leave}>
     <img src={artUrl} alt="" draggable={false}/>

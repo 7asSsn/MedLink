@@ -1,3 +1,5 @@
+import { ScrollReveal } from './ui/scroll-reveal';
+import { useScrollFade } from './ui/fade-content';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { formatNumber, toggleLanguage, useLanguage, useT } from './i18n';
@@ -5,7 +7,7 @@ import { toggleTheme, useTheme } from './theme';
 import { appPath } from './paths';
 import { pagesPreview } from './auth';
 import { readProfile } from './patient-data';
-import { assessmentConfidence } from './assessment-confidence';
+import { assessmentConfidence, CURRENT_MODEL } from './assessment-confidence';
 import { readEmergencyProfile } from './emergency-data';
 import { mapProfileToEmergency, sameValue } from './emergency-mapping';
 import { Avatar, EditPhotoButton, usePhotoEditor } from './profile-photo';
@@ -15,6 +17,7 @@ import { AssessmentSummary } from './assessment-summary';
 import { FolderGlyph } from './ui/motion/reports-effects';
 import { SloshGauge } from './ui/motion/misc-effects';
 import { GlassShape, searchPath, sidebarPath, useElementSize } from './ui/organic-shape';
+import { GlassCard } from './ui/liquid-glass/glass-card';
 import './dashboard.css';
 import './assessment-summary.css';
 import './app-shell.css';
@@ -184,33 +187,82 @@ export function DashboardNav({ active, move }) {
   </aside>;
 }
 
-// Stored measurements: the four values saved with the latest assessment (owner-entered, synthetic in demos). Values only:
+// Stored measurements: the four numeric values saved with the latest assessment (owner-entered, synthetic in demos). Values only:
 // no reference ranges, sparklines or status labels, because the app has no validated meaning for them.
 const savedMeasurements = [['age', 'Age', 'years'], ['trestbps', 'Resting systolic blood pressure', 'mmHg'],
   ['chol', 'Total cholesterol', 'mg/dL'], ['thalach', 'Maximum heart rate achieved', 'bpm']];
 function SavedMeasurements({ inputs }) {
   const t = useT();
   return <section className="home-card home-measurements" aria-labelledby="home-measurements">
-    <h2 id="home-measurements">{t('Clinical measurements')}</h2>
-    {inputs ? <><p className="home-card-note">{t('From your saved assessment')}</p>
+    <h2 id="home-measurements"><ScrollReveal>{t('Clinical measurements')}</ScrollReveal></h2>
+    {inputs ? <><p className="home-card-note"><ScrollReveal>{t('From your saved assessment')}</ScrollReveal></p>
       <dl>{savedMeasurements.map(([key, label, unit]) => {
         const value = inputs[key];
         const recorded = value !== '' && value !== null && value !== undefined && Number.isFinite(Number(value));
         return <div key={key}><dt>{t(label)}</dt><dd>{recorded ? <><bdi>{formatNumber(Number(value))}</bdi> <small>{t(unit)}</small></> : t('Not recorded')}</dd></div>;
-      })}</dl></> : <p className="home-card-note">{t('Saved after you run and save an assessment.')}</p>}
+      })}</dl></> : <p className="home-card-note"><ScrollReveal>{t('Saved after you run and save an assessment.')}</ScrollReveal></p>}
   </section>;
+}
+
+export function DashboardHeader({uid,photo,onPhotoChange,fullName,move,signOut,query,setQuery,title='Home'}) {
+  const t = useT();
+  const search = useRef(null);
+  const [searchShape, searchSize] = useElementSize();
+  const initials = fullName.split(/\s+/).slice(0, 2).map(part => part[0].toUpperCase()).join('');
+  const editor = usePhotoEditor({ uid, photo, initials, onChange: onPhotoChange });
+  const mobileAvatar = useRef(null);
+
+  useEffect(() => {
+    function focusSearch(event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && search.current?.offsetWidth) {
+        event.preventDefault();
+        search.current.focus();
+      }
+    }
+    window.addEventListener('keydown', focusSearch);
+    return () => window.removeEventListener('keydown', focusSearch);
+  }, []);
+
+  return <>
+      <div className="dashboard-mobile-header"><div className="dashboard-brand"><Art name="MedLinkBrandMark" mobileName="MedLinkBrandMark"/>MedLink</div><span className="dashboard-mobile-title">{t(title)}
+        <button ref={mobileAvatar} type="button" className="photo-avatar-button" aria-label={t('Edit photo')} onClick={() => editor.open(mobileAvatar)}>
+          <Avatar uid={uid} photo={photo} initials={initials} className="dashboard-avatar" decorative/>
+          <svg className="photo-avatar-badge" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="8"/><path d="M4.5 11.5l.5-2.2 4.6-4.6a.9.9 0 011.3 0l.4.4a.9.9 0 010 1.3L6.7 11 4.5 11.5z"/></svg></button></span></div>
+      <header className="dashboard-toolbar">
+        {/* Organic search (brief reference 01): one continuous capsule + neck + circular lobe; the lobe holds the search icon. */}
+        <label ref={searchShape} className="dashboard-search" data-native-cursor>
+          <GlassShape path={searchSize.width > 0 ? searchPath(searchSize.width, searchSize.height) : ''}/>
+          <input ref={search} type="search" placeholder={t('Search MedLink…')} aria-label={t('Search')} value={query} onChange={event => setQuery(event.target.value)}/>
+          <kbd dir="ltr">⌘ K</kbd>
+          <span className="dashboard-search-lobe"><Art name="Search"/></span>
+        </label>
+        <div className="dashboard-account-actions">
+          <details className="dashboard-notifications">
+            <summary aria-label={t('Notifications')}><img src={appPath('/design/home-Bell.svg')} alt="" width="20" height="20"/></summary>
+            <p>{t('No notifications.')}</p>
+          </details>
+          <EditPhotoButton editor={editor}>{t('Edit photo')}</EditPhotoButton>
+        <details className="dashboard-account">
+          <summary><Avatar uid={uid} photo={photo} initials={initials} className="dashboard-avatar"/><bdi>{fullName}</bdi><Art name="ChevronDown"/></summary>
+          <div><button type="button" onClick={() => move(11)}>{t('Settings')}</button><button type="button" onClick={signOut}>{t('Log out')}</button></div>
+        </details>
+        </div>
+      </header>
+      {editor.dialogs}
+  </>;
 }
 
 export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, completeness, move, signOut, onRemoveAssessment }) {
   const language = useLanguage();
   const t = useT();
   const arabic = language === 'ar';
-  const confidence = assessmentConfidence(latest?.model_score);
+  // A result saved by an earlier model version is not shown as current (it used different inputs).
+  const stale = Boolean(latest) && latest.model !== CURRENT_MODEL;
+  const current = stale ? null : latest;
+  const confidence = assessmentConfidence(current?.model_score);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [removing, setRemoving] = useState(false);
-  const search = useRef(null);
-  const [searchShape, searchSize] = useElementSize();
   // Read-only reuse of the NFC / Manage Visibility rules for "ready": consent and a token are not enough. The live public copy must be
   // readable and the published values must still match the Medical Profile (not stale). Anything less shows plain "Sharing on".
   const [link, setLink] = useState(pagesPreview ? 'preview' : 'checking');
@@ -230,6 +282,8 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
     return () => { active = false; };
   }, [uid]);
   const reduceMotion = useReducedMotion();
+  const home = useRef(null);
+  useScrollFade(home, '.home-glass', reduceMotion, Boolean(query.trim()));
   const linkText = { ready: 'Ready to share', on: 'Sharing on', off: 'Sharing off', checking: 'Checking sharing…',
     unknown: 'Sharing status unavailable', preview: 'Preview only' }[link];
   const normalized = query.trim().toLowerCase();
@@ -238,22 +292,7 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
   const display = value => typeof value === 'number' ? formatNumber(value) : typeof value === 'string' && /[a-z]{3}/i.test(value) ? t(value) : value;
   const fullName = name?.trim() || t('Patient');
   const firstName = fullName.split(/\s+/)[0];
-  const initials = fullName.split(/\s+/).slice(0, 2).map(part => part[0].toUpperCase()).join('');
   const blood = shortcuts[0][1];
-  const editor = usePhotoEditor({ uid, photo, initials, onChange: onPhotoChange });
-  const mobileAvatar = useRef(null);
-
-  useEffect(() => {
-    function focusSearch(event) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && search.current?.offsetWidth) {
-        event.preventDefault();
-        search.current.focus();
-      }
-    }
-    window.addEventListener('keydown', focusSearch);
-    return () => window.removeEventListener('keydown', focusSearch);
-  }, []);
-
   async function removeAssessment() {
     setRemoving(true);
     try { await onRemoveAssessment(); setStatus('Saved assessment removed.'); }
@@ -264,43 +303,22 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
   return <main className="dashboard">
     <DashboardNav active="Home" move={move}/>
     <div className="dashboard-content">
-      <div className="dashboard-mobile-header"><div className="dashboard-brand"><Art name="MedLinkBrandMark" mobileName="MedLinkBrandMark"/>MedLink</div><span className="dashboard-mobile-title">{t('Home')}
-        <button ref={mobileAvatar} type="button" className="photo-avatar-button" aria-label={t('Edit photo')} onClick={() => editor.open(mobileAvatar)}>
-          <Avatar uid={uid} photo={photo} initials={initials} className="dashboard-avatar" decorative/>
-          <svg className="photo-avatar-badge" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="8"/><path d="M4.5 11.5l.5-2.2 4.6-4.6a.9.9 0 011.3 0l.4.4a.9.9 0 010 1.3L6.7 11 4.5 11.5z"/></svg></button></span></div>
-      <header className="dashboard-toolbar">
-        {/* Organic search (brief reference 01): one continuous capsule + neck + circular lobe; the lobe holds the search icon. */}
-        <label ref={searchShape} className="dashboard-search" data-native-cursor>
-          <GlassShape path={searchSize.width > 0 ? searchPath(searchSize.width, searchSize.height) : ''}/>
-          <input ref={search} type="search" placeholder={t('Search MedLink…')} aria-label={t('Search')} value={query} onChange={event => setQuery(event.target.value)}/>
-          <kbd dir="ltr">⌘ K</kbd>
-          <span className="dashboard-search-lobe"><Art name="Search"/></span>
-        </label>
-        <div className="dashboard-account-actions">
-          <details className="dashboard-notifications">
-            <summary aria-label={t('Notifications')}><Art name="PrototypeHomeNotifications"/></summary>
-            <p>{t('No notifications.')}</p>
-          </details>
-          <EditPhotoButton editor={editor}>{t('Edit photo')}</EditPhotoButton>
-        <details className="dashboard-account">
-          <summary><Avatar uid={uid} photo={photo} initials={initials} className="dashboard-avatar"/><bdi>{fullName}</bdi><Art name="ChevronDown"/></summary>
-          <div><button type="button" onClick={() => move(11)}>{t('Settings')}</button><button type="button" onClick={signOut}>{t('Log out')}</button></div>
-        </details>
-        </div>
-      </header>
+      <DashboardHeader {...{uid,photo,onPhotoChange,fullName,move,signOut,query,setQuery}}/>
       <header className="dashboard-greeting">
         <h1>{t('Good morning,')} <bdi>{firstName}</bdi><Art name="MdiHandWave"/></h1>
         <p><span>{t('Your health, always connected.')}</span><span>{t('Your MedLink overview')}</span></p>
       </header>
-      {editor.dialogs}
       <p className="dashboard-feedback" role="status">{t(status)}</p>
-      {/* Home layout: cards on both sides of the centred anatomy model. DOM order = reading order (start cards, model, end cards). */}
-      <div className="dashboard-home">
+      {/* Home layout: cards on both sides of the centred anatomy model. DOM order = reading order (start cards, model, end cards).
+          Start: assessment + measurements; end: profile, quick access, emergency sharing (rebalanced, owner 2026-12-14). */}
+      <div ref={home} className="dashboard-home">
         <div className="home-side home-side-start">
+          <GlassCard>
           <div className="dashboard-hero">
             <section className="dashboard-assessment" aria-labelledby="home-assessment">
               <div className="assessment-hero-copy">
-                <AssessmentSummary latest={latest} confidence={confidence} percent={percent}/>
+                <AssessmentSummary latest={current} confidence={confidence} percent={percent}/>
+                {stale && <p className="home-card-note" role="status">{t('Your saved result came from an earlier model version. Run the assessment again to update it.')}</p>}
                 <div className="assessment-hero-actions">
                   <a className="dashboard-cta motion-pass" href={appPath('/assessment')}>{t('Continue assessment')}</a>
                   {latest && <button className="dashboard-cta dashboard-cta-quiet" disabled={removing} type="button" onClick={removeAssessment}>{t('Remove saved assessment')}</button>}
@@ -308,24 +326,8 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
               </div>
             </section>
           </div>
-          <SavedMeasurements inputs={latest?.inputs}/>
-          <section className="dashboard-emergency" aria-labelledby="home-emergency">
-            <span className="emergency-shield" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M12 3 5 5.8v5.6c0 4.4 2.8 7.8 7 9.6 4.2-1.8 7-5.2 7-9.6V5.8Z"/><path d="m8.8 12.2 2.4 2.4 4.2-4.6"/></svg>
-            </span>
-            <div className="emergency-copy">
-              <h2 id="home-emergency">{t('Emergency Sharing')}</h2>
-              {/* "Ready to share" only when consent, a token, a readable live published copy and up-to-date values are all confirmed (effect above). */}
-              <p className="emergency-connection" data-state={link}>
-                <motion.span key={link} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>{t(linkText)}</motion.span></p>
-              <p>{t('Review what your NFC tag opens.')}</p>
-              <p className="emergency-patient"><bdi>{fullName}</bdi><small><bdi>{display(blood)}</bdi></small></p>
-            </div>
-            <div className="emergency-actions">
-              <button type="button" onClick={() => move(14)}><Art name="Nfc" mobileName="LucideEye"/>{t('Preview Emergency Profile')}</button>
-              <button type="button" onClick={() => move(15)}>{t('Manage NFC Tag')}</button>
-            </div>
-          </section>
+          </GlassCard>
+          <GlassCard><SavedMeasurements inputs={current?.inputs}/></GlassCard>
         </div>
         <div className="home-anatomy">
           <div className="assessment-figure" data-native-cursor>
@@ -333,9 +335,10 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
           </div>
         </div>
         <div className="home-side home-side-end">
-          {!normalized && <AnimatedContent as="button" className="dashboard-completion home-card" data-native-cursor type="button" onClick={() => move(12)}>
+          {!normalized && <GlassCard><AnimatedContent as="button" className="dashboard-completion home-card" data-native-cursor type="button" onClick={() => move(12)}>
                 <Art name="Layers" className="shortcut-icon"/><span>{t('Profile Completion')} <SloshGauge value={completeness} label={t('Profile completion')}/><strong>{t('Review medical profile')}</strong></span>
-          </AnimatedContent>}
+          </AnimatedContent></GlassCard>}
+          <GlassCard>
           <section className="dashboard-quick">
             <h2><span className="desktop">{t('Quick Access')}</span><span className="mobile">{t('Quick access')}</span></h2>
             <div className="dashboard-shortcuts">
@@ -350,6 +353,26 @@ export function Dashboard({ uid, name, photo, onPhotoChange, shortcuts, latest, 
             </div>
             {!normalized && <div className="dashboard-utility"><button type="button" className="dashboard-folder" onClick={() => move(10)}><FolderGlyph/>{t('Medical Reports')}</button></div>}
           </section>
+          </GlassCard>
+          <GlassCard>
+          <section className="dashboard-emergency" aria-labelledby="home-emergency">
+            <span className="emergency-shield" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M12 3 5 5.8v5.6c0 4.4 2.8 7.8 7 9.6 4.2-1.8 7-5.2 7-9.6V5.8Z"/><path d="m8.8 12.2 2.4 2.4 4.2-4.6"/></svg>
+            </span>
+            <div className="emergency-copy">
+              <h2 id="home-emergency"><ScrollReveal>{t('Emergency Sharing')}</ScrollReveal></h2>
+              {/* "Ready to share" only when consent, a token, a readable live published copy and up-to-date values are all confirmed (effect above). */}
+              <p className="emergency-connection" data-state={link}>
+                <motion.span key={link} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.22 }}>{t(linkText)}</motion.span></p>
+              <p><ScrollReveal>{t('Review what your NFC tag opens.')}</ScrollReveal></p>
+              <p className="emergency-patient"><bdi>{fullName}</bdi><small><bdi>{display(blood)}</bdi></small></p>
+            </div>
+            <div className="emergency-actions">
+              <button type="button" onClick={() => move(14)}><Art name="Nfc" mobileName="LucideEye"/>{t('Preview Emergency Profile')}</button>
+              <button type="button" onClick={() => move(15)}>{t('Manage NFC Tag')}</button>
+            </div>
+          </section>
+          </GlassCard>
         </div>
       </div>
     </div>

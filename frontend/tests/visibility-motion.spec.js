@@ -1,13 +1,14 @@
 // Concept A motion: the live emergency card on Manage Visibility. Local emulators and synthetic data only.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE, firestoreChannel } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const admin = { Authorization: 'Bearer owner' };
 const password = 'SyntheticVisibility8!';
-const listenChannel = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Listen\/channel/;
-const writeChannel = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Write\/channel/;
+const listenChannel = firestoreChannel('Listen');
+const writeChannel = firestoreChannel('Write');
 
 const profile = {
   name: 'Synthetic Patient', gender: 'Female', address: 'Synthetic address', blood: 'O+',

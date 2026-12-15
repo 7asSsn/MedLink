@@ -408,15 +408,10 @@
 }
 .selection-panel li:hover, .selection-trigger:focus-visible ~ .selection-panel li[data-active="true"] { background: #d1e5fb; }
 .selection-check {
-  display: inline-block;
   flex: none;
-  width: 11px;
-  height: 7px;
-  border-right: 2px solid #58a5ff;
-  border-bottom: 2px solid #58a5ff;
-  border-radius: 1px;
-  background: transparent;
-  transform: rotate(45deg) translateY(-2px);
+  width: 16px;
+  height: 16px;
+  color: var(--accent, currentColor);
 }
 .selection-menu .selection-error { color: #a02626; font-size: 13px; }
 @media (max-width: 720px) {
@@ -458,7 +453,6 @@
 .choice-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .choice-chip:hover { background: #eef5ff; }
 .choice-chip:has(input:checked) { background: #0a62c6; border-color: #0a62c6; color: #fff; }
-.choice-chip:has(input:checked)::before { content: '✓' / ''; font-size: 13px; }
 .choice-chip:has(input:focus-visible) { outline: 3px solid #1b78e8; outline-offset: 2px; }
 .blood-field, .conditions-field { display: grid; gap: 12px; }
 .conditions-field { padding-top: 18px; border-top: 1px solid #e0ebfa; }
@@ -499,7 +493,6 @@
 .choice-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .choice-hint p { margin: 0; }
 .workflow-form .condition-list button[aria-pressed="true"] { background: #0a62c6; color: #fff; }
-.workflow-form .condition-list button[aria-pressed="true"]::before { content: '✓' / ''; margin-inline-end: 6px; font-size: 13px; }
 .workflow-form .condition-list button[aria-pressed="true"]:hover { background: #0a55ad; }
 
 /* Motion pass: My Reports */
@@ -561,3 +554,292 @@
 /* Arabic joins letters: no tracking on headings, brand lines or eyebrows. */
 :lang(ar) :is(.workflow-body h1, .workflow-card h2, .workflow-heading h1, .profile-loading__card h1, .profile-loading__brand, .profile-loading__eyebrow, .workflow-setup .workflow-sidebar .brand) { letter-spacing: 0; }
 :lang(ar) .contact-card h2 span, :lang(ar) .profile-loading__eyebrow { text-transform: none; }
+
+.allergy-name { min-width: 0; }
+.allergy-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 10px 4px; }
+.workflow .allergy-examples button {
+  width: auto;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--outline, var(--field-border));
+  border-radius: 24px;
+  color: var(--medlink-heading);
+  background: var(--input, transparent);
+  font-size: 15px;
+}
+.workflow .allergy-examples button:hover { border-color: #3986ef; }
+.workflow .allergy-examples button[aria-pressed=true] { background: #075bbb; color: white; }
+
+.med-schedule { min-width: 0; }
+.schedule-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 10px 4px; }
+.workflow .schedule-actions button {
+  width: auto;
+  padding: 8px 13px;
+  min-height: 42px;
+  border: 1px solid var(--outline, var(--field-border));
+  border-radius: 24px;
+  background: var(--input, transparent);
+  color: var(--medlink-heading);
+  font-size: 15px;
+}
+.workflow .schedule-actions button:first-child { background: #075bbb; color: white; }
+.workflow .schedule-actions button:hover { border-color: #3986ef; }
+.workflow .schedule-actions button:disabled { opacity: .6; }
+.med-schedule dialog {
+  margin: auto;
+  width: min(320px, 90vw);
+  padding: 22px;
+  border: 1px solid var(--field-border);
+  border-radius: 22px;
+  background: white;
+  color: var(--medlink-heading);
+}
+[data-theme=dark] .med-schedule dialog { background: hsl(213 44% 16%); }
+.med-schedule dialog::backdrop { background: rgb(7 32 60 / 40%); }
+.med-schedule input[type=time] {
+  display: block;
+  width: 100%;
+  margin-block: 14px;
+  padding: 10px;
+  font-size: 22px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--outline, var(--field-border));
+  border-radius: 12px;
+}
+
+.med-dose { min-width: 0; }
+.dose-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 10px 4px; }
+.workflow .dose-actions button {
+  width: auto;
+  min-height: 42px;
+  padding: 8px 14px;
+  font-size: 15px;
+  color: var(--medlink-heading);
+  border: 1px solid var(--outline, var(--field-border));
+  border-radius: 22px;
+  background: var(--input, transparent);
+}
+.workflow .dose-actions button:enabled:hover { border-color: #3986ef; }
+.workflow .dose-actions button:disabled { opacity: .65; }
+.workflow .dose-actions button[aria-pressed=true] { color: white; background: #075bbb; }
+
+.med-dose { position: relative; padding-top: 6px; }
+.med-dose .workflow-field { padding-top: 2px; }
+.workflow .med-dose .dose-keyboard {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  width: auto;
+  min-height: 30px;
+  padding: 2px 10px;
+  border-radius: 15px;
+  color: var(--accent, var(--medlink-heading));
+  background: var(--soft, #3986ef18);
+  font-size: 14px;
+}
+
+.severity-picker { min-width: 0; container-type: inline-size; color: var(--medlink-heading); }
+.severity-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 7px; }
+.workflow .severity-options label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--outline, var(--field-border));
+  background: var(--input, transparent);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.workflow .severity-options input[type=radio] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.severity-options svg { color: #13936c; }
+.severity-options [data-level=Moderate] svg { color: #da8705; }
+.severity-options [data-level=Severe] svg { color: #e64258; }
+.workflow .severity-options label:hover { border-color: #5294ec; }
+.workflow .severity-options label:has(:checked) {
+  background: var(--soft, #3986ef18);
+  color: var(--accent, var(--medlink-heading));
+  border-color: #1973e8;
+  box-shadow: inset 0 0 0 1px #1973e8;
+}
+.severity-options label:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+@container (max-width: 370px) {
+  .workflow .severity-options label { flex-direction: column; gap: 3px; padding-block: 7px; font-size: 14px; }
+  .severity-options { gap: 5px; }
+}
+
+.workflow:is([data-position="0"],[data-position="1"],[data-position="4"]) {
+  --contact-panel:linear-gradient(125deg,#ffffffd9,#ffffff73);
+  --contact-rim:#ffffffec;
+  --contact-field:#ffffffb8;
+  --contact-blue:#075abc;
+  background:radial-gradient(ellipse 64% 480px at 95% 250px,#83e0f87a,transparent),
+    radial-gradient(ellipse 70% 540px at 10% 250px,#a9cdff99,transparent),#edf4fd;
+}
+[data-theme=dark] .workflow:is([data-position="0"],[data-position="1"],[data-position="4"]) {
+  --contact-panel:linear-gradient(125deg,#233951d9,#13263bbd);
+  --contact-rim:#cbeaff30;
+  --contact-field:#112239a6;
+  --contact-blue:#a6d6ff;
+  background:radial-gradient(ellipse 80% 540px at 72% 300px,#154968,transparent),#101b29;
+}
+.workflow:is([data-position="0"],[data-position="1"],[data-position="4"]) .workflow-form { max-width:100%; gap:16px; }
+.workflow .contact-card, .workflow:is([data-position="0"],[data-position="4"]) .workflow-form > .workflow-card {
+  min-width:0;
+  background:var(--contact-panel);
+  border:1px solid var(--contact-rim);
+  border-radius:24px;
+  padding:clamp(16px,2vw,28px);
+  box-shadow:inset 0 1px var(--contact-rim),0 12px 32px -15px #164f8b35;
+  -webkit-backdrop-filter:blur(20px);
+  backdrop-filter:blur(20px);
+}
+.workflow .contact-card h2 { font-size:20px; gap:10px; justify-content:flex-start; flex-wrap:wrap; }
+.contact-card h2 svg {
+  box-sizing:content-box;
+  padding:10px;
+  color:var(--contact-blue);
+  background:var(--contact-field);
+  border:1px solid var(--contact-rim);
+  border-radius:14px;
+}
+.workflow .contact-card h2 span {
+  display:inline-block;
+  padding:4px 10px;
+  font-size:12px;
+  text-transform:none;
+  border:0;
+  border-radius:24px;
+  color:var(--contact-blue);
+  background:#288afa1c;
+}
+.workflow .contact-fields { padding:0; border:none; background:none; max-width:none; min-width:0; }
+.contact-fields .workflow-field > :is(input,select,.contact-phone-input) {
+  border-radius:14px;
+  background-color:var(--contact-field);
+  min-height:46px;
+}
+.contact-fields .workflow-field > :is(input,select,.contact-phone-input):not([data-invalid],[aria-invalid=true],:invalid) {
+  border-color:#739aca70;
+}
+.workflow .contact-secondary > button {
+  background:var(--contact-field);
+  border:1px solid var(--contact-rim);
+  border-radius:24px;
+  color:var(--contact-blue);
+  min-height:44px;
+}
+.workflow .contact-secondary > button:hover { border-color:var(--contact-blue); }
+.workflow:is([data-position="0"],[data-position="1"],[data-position="4"]) .workflow-controls button { border-radius:24px; min-height:44px; padding-inline:22px; }
+@media(min-width:760px){
+  .workflow .contact-secondary:not(:has(.contact-fields)) {
+    grid-template-columns:1fr auto;
+    align-items:center;
+    padding-block:18px;
+  }
+}
+@media(max-width:540px){
+  .workflow .contact-card h2 { font-size:17px; gap:7px; }
+  .contact-card h2 svg { width:18px; height:18px; padding:7px; }
+  .workflow:is([data-position="0"],[data-position="1"],[data-position="4"]) .workflow-controls button { padding-inline:14px; }
+}
+.workflow:is([data-position="0"],[data-position="1"],[data-position="4"]) .workflow-description { margin-bottom:18px; }
+
+.workflow:is([data-position="0"],[data-position="4"]) .workflow-card {
+  grid-template-columns:minmax(0,1fr);
+  gap:20px;
+}
+.workflow:is([data-position="0"],[data-position="4"]) .workflow-card :is(input:not([type=checkbox]),textarea) {
+  background-color:var(--contact-field);
+  border-radius:14px;
+  min-height:46px;
+  min-width:0;
+  width:100%;
+}
+.workflow:is([data-position="0"],[data-position="4"]) .workflow-card :is(input,textarea):not([aria-invalid=true],:focus) {
+  border-color:#729aca80;
+}
+.workflow[data-position="0"] .workflow-card textarea { min-height:88px; resize:vertical; }
+.workflow:is([data-position="0"],[data-position="4"]) .workflow-card > fieldset:not(.workflow-entry) .workflow-actions {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:4px;
+  padding:4px;
+  border-radius:16px;
+  background:#6c9fd51c;
+  border:1px solid var(--contact-rim);
+  max-width:340px;
+}
+.workflow:is([data-position="0"],[data-position="4"]) .workflow-actions button[aria-pressed] {
+  width:100%;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  color:var(--medlink-heading);
+  min-height:40px;
+}
+.workflow:is([data-position="0"],[data-position="4"]) .workflow-actions button[aria-pressed=true] {
+  background:linear-gradient(120deg,#1476e5,#0754b8);
+  color:white;
+  box-shadow:0 4px 12px #005dcc26;
+}
+.workflow[data-position="4"] .workflow-entry {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:16px;
+  min-width:0;
+  padding:18px;
+  border:1px solid var(--contact-rim);
+  border-radius:20px;
+  background:#86baf217;
+}
+.workflow[data-position="4"] .workflow-entry > legend {
+  background:var(--contact-field);
+  color:var(--contact-blue);
+  border-radius:20px;
+  padding:5px 14px;
+}
+.workflow[data-position="4"] :is(.med-dose,.med-schedule) { min-width:0; padding-top:8px; }
+.workflow[data-position="4"] :is(.dose-actions,.schedule-actions) button {
+  padding:7px 12px;
+  border-radius:12px;
+  font-size:14px;
+  border:1px solid var(--contact-rim);
+}
+.workflow[data-position="4"] :is(.dose-actions button[aria-pressed=false],.schedule-actions button:not(:first-child)) {
+  background:var(--contact-field);
+  color:var(--medlink-heading);
+}
+.workflow[data-position="4"] .workflow-entry > button {
+  justify-self:end;
+  background:transparent;
+  color:var(--contact-blue);
+}
+@media(min-width:950px){
+  .workflow[data-position="0"] .workflow-form > .workflow-card { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); }
+  .workflow[data-position="0"] .workflow-card > :last-child { grid-column:1/-1; }
+  .workflow[data-position="4"] .workflow-entry { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .workflow[data-position="4"] .workflow-entry > :not(.med-dose,.med-schedule) { grid-column:1/-1; }
+}
+@media(max-width:540px){
+  .workflow[data-position="4"] .workflow-entry { padding:12px; }
+  .workflow[data-position="4"] .dose-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .workflow[data-position="4"] .dose-actions button { padding-inline:3px; }
+}
+@media(max-width:720px){
+  .workflow-account:is([data-position="0"],[data-position="4"]) .workflow-body {
+    padding-bottom:calc(112px + env(safe-area-inset-bottom));
+  }
+}

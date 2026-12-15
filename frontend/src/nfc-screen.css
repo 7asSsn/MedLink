@@ -87,3 +87,99 @@
 
 /* The link is a URL: always left-to-right, even on an Arabic page. */
 .nfc-url { text-align: left; unicode-bidi: isolate; }
+
+@media screen {
+  .ev-page.nfc-page {
+    --nfc-glass: linear-gradient(125deg,#ffffffcf,#ffffff60);
+    --nfc-edge: #ffffffed;
+    background: radial-gradient(ellipse 55% 420px at 88% 290px,#81ddf780,transparent),
+      radial-gradient(ellipse 65% 520px at 20% 350px,#a6caff99,transparent),#edf4fd;
+  }
+  /* WCAG AA over the strongest point of the page glow (submission review, 15 Dec 2026): the shared secondary
+     text, link and active-nav blues measured 3.95-4.4:1 there in light and 4.31:1 in dark. Darker light-mode tones
+     (5.0-5.4:1) and a lighter dark-mode secondary (5.6:1) on this page only; the glow itself is unchanged. */
+  /* The same glow sits behind Manage Visibility (.ev-manage-layout), so it gets the same tones. */
+  :root:not([data-theme=dark]) :is(.ev-page.nfc-page, .ev-page:has(.ev-manage-layout)) { --ev-text-2: #3a5273; --ev-accent: #0753a8; }
+  :root:not([data-theme=dark]) :is(.ev-page.nfc-page, .ev-page:has(.ev-manage-layout)) .dashboard-nav nav :is(a, button)[aria-current] { color: #0753a8; }
+  [data-theme=dark] :is(.ev-page.nfc-page, .ev-page:has(.ev-manage-layout)) { --ev-text-2: #b8c6d8; }
+  /* The derived dark amber of the "why this field cannot be shared" note measured 4.02:1 on the dark glass. */
+  [data-theme=dark] .ev-page:has(.ev-manage-layout) .ev-reason { color: #f3c96b; }
+  [data-theme=dark] .ev-page.nfc-page {
+    --nfc-glass: linear-gradient(125deg,#223951de,#102339bd);
+    --nfc-edge: #bddcff36;
+    background: radial-gradient(ellipse 80% 540px at 75% 300px,#154968,transparent),#101b29;
+  }
+  .nfc-screen :is(.ev-card,.ev-back,.ev-summary) {
+    box-shadow: inset 0 1px var(--nfc-edge),0 9px 28px -13px #1c529539;
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    backdrop-filter: blur(18px) saturate(135%);
+  }
+  .nfc-screen :is(.ev-card,.ev-back,.ev-summary--neutral,.ev-summary--off) {
+    background: var(--nfc-glass);
+  }
+  .nfc-screen :is(.ev-card,.ev-back) { border: 1px solid var(--nfc-edge); }
+  .nfc-screen .ev-card { border-radius: 22px; }
+  .nfc-screen .ev-back:hover { border-color: #4898ffad; }
+}
+
+.nfc-screen .nfc-off {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 32%;
+  align-items: center;
+  padding: clamp(22px,4vw,52px);
+  gap: 28px;
+}
+.nfc-off-copy { display: grid; justify-items: start; gap: 14px; max-width: 59ch; }
+.nfc-off-copy h2 { font-size: clamp(23px,2.2vw,32px); letter-spacing: normal; }
+.nfc-off-copy .ev-actions { margin-top: 8px; }
+.nfc-off .nfc-private {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 13px;
+  background: #7895b51c;
+  border: 1px solid var(--nfc-edge);
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.nfc-private::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #7087a1; }
+.nfc-art { position: relative; width: min(85%,250px); aspect-ratio: 1.6; justify-self: center; }
+.nfc-art::before,.nfc-plastic {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #ffffffba;
+  border-radius: 9% / 14%;
+}
+.nfc-art::before { content: ''; background: #88cafa62; transform: rotate(10deg) translateY(-7%); }
+.nfc-plastic {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: space-between;
+  align-items: center;
+  padding: 9%;
+  transform: rotate(-9deg);
+  background: radial-gradient(ellipse at 105% 110%,#70e8ff,transparent 64%),linear-gradient(135deg,#123b95,#107af1);
+  box-shadow: 0 18px 32px -12px #0056ba75,inset 0 1px 2px #ffffff60;
+  color: white;
+  font-size: clamp(16px,1.55vw,22px);
+}
+.nfc-art > span {
+  position: absolute;
+  bottom: -9%;
+  right: -5%;
+  display: grid;
+  place-items: center;
+  width: 27%;
+  aspect-ratio: 1;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: #f3fbffcf;
+  backdrop-filter: blur(10px);
+  color: #0858c0;
+  box-shadow: 0 6px 20px #013b7524;
+}
+@media (max-width: 840px) {
+  .nfc-screen .nfc-off { grid-template-columns: minmax(0,1fr); }
+  .nfc-art { grid-row: 1; width: 166px; margin-block: 15px; }
+}

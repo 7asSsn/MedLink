@@ -2,9 +2,10 @@
 // synthetic identities and synthetic medical values.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE, firestoreChannel } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const admin = { Authorization: 'Bearer owner' }; // emulator-only rules bypass, used to inspect state
 const password = 'SyntheticVisibility8!';
 
@@ -241,8 +242,8 @@ test('a group over its slot limit cannot be shared and is never published', asyn
   expect(emergency).not.toHaveProperty('allergies');
 });
 
-const listenChannel = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Listen\/channel/;
-const writeChannel = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Write\/channel/;
+const listenChannel = firestoreChannel('Listen');
+const writeChannel = firestoreChannel('Write');
 
 async function openFromNav(page) {
   await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /NFC & Emergency/ }).click();
@@ -548,13 +549,15 @@ test('Blood Type & Conditions: all types visible, explicit answers, described Ot
 
   // Blood type: all 8 types and an explicit "I don't know" are visible, nothing preselected, "Not recorded" shown.
   const bloodGroup = page.getByRole('group', { name: 'Blood type', exact: true });
-  const types = ['A+', 'A−', 'B+', 'B−', 'AB+', 'AB−', 'O+', 'O−', 'I don’t know'];
+  const types = ['A', 'B', 'AB', 'O', 'I don’t know'];
   for (const type of types) await expect(bloodGroup.getByRole('radio', { name: type, exact: true })).toBeVisible();
   await expect(bloodGroup.getByRole('radio', { checked: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Clear selection' })).toHaveCount(0);
   await bloodGroup.getByRole('radio', { name: 'I don’t know' }).check();
   await expect(page.locator('.blood-field .choice-state')).toContainText('different from not answering');
-  await bloodGroup.getByRole('radio', { name: 'AB−', exact: true }).check();
+  await bloodGroup.getByRole('radio', { name: 'AB', exact: true }).check();
+  // Rh factor is its own group, shown once a blood group is chosen.
+  await page.getByRole('group', { name: 'Rh factor' }).locator('input[name=blood-rh][value="−"]').check();
   await expect(page.locator('.blood-field [role=status]')).toHaveCount(0);
 
   // Conditions need an explicit answer.
@@ -613,7 +616,7 @@ test('Blood Type & Conditions: all types visible, explicit answers, described Ot
   await expect(page.getByText('You can list up to 7 conditions')).toBeVisible();
   await expect(list.getByRole('button', { name: 'Diabetes' })).toHaveAttribute('aria-pressed', 'false');
   for (const name of ['One', 'Two', 'Three', 'Four']) await added.getByRole('button', { name: 'Remove Synthetic ' + name }).click();
-  await expect(page.getByText('3 of 7')).toBeVisible();
+  await expect(page.locator('form').getByText('3 of 7')).toBeVisible(); // the setup sidebar shows the same counter
 
   // Contradictions are impossible: a "No known conditions" answer hides the list and is saved without it,
   // but the selections survive an accidental change of answer.
@@ -622,7 +625,7 @@ test('Blood Type & Conditions: all types visible, explicit answers, described Ot
   await expect(page.getByRole('textbox', { name: 'Other condition' })).toHaveCount(0);
   await page.getByRole('radio', { name: 'Not sure' }).check();
   await page.getByRole('radio', { name: 'Yes', exact: true }).check();
-  await expect(page.getByText('3 of 7')).toBeVisible();
+  await expect(page.locator('form').getByText('3 of 7')).toBeVisible(); // the setup sidebar shows the same counter
   await expect(list.getByRole('button', { name: 'Asthma' })).toHaveAttribute('aria-pressed', 'true');
   await expect(added.getByRole('listitem')).toHaveCount(2);
   // Deselecting Other keeps the typed entries; selecting it again restores them.
@@ -630,7 +633,7 @@ test('Blood Type & Conditions: all types visible, explicit answers, described Ot
   await expect(page.getByText('1 of 7')).toBeVisible();
   await list.getByRole('button', { name: 'Other' }).click();
   await expect(added.getByRole('listitem')).toHaveCount(2);
-  await expect(page.getByText('3 of 7')).toBeVisible();
+  await expect(page.locator('form').getByText('3 of 7')).toBeVisible(); // the setup sidebar shows the same counter
   // Removing an entry moves focus to the next Remove button.
   await added.getByRole('button', { name: 'Remove Synthetic hypothyroidism' }).click();
   await expect(added.getByRole('button', { name: 'Remove Synthetic gout' })).toBeFocused();
@@ -643,7 +646,8 @@ test('Blood Type & Conditions: all types visible, explicit answers, described Ot
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Allergies', exact: true })).toBeVisible();
   await page.locator('.workflow-controls').getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'AB−', exact: true })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'AB', exact: true })).toBeChecked();
+  await expect(page.locator('input[name=blood-rh][value="−"]')).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Yes', exact: true })).toBeChecked();
   await expect(list.getByRole('button', { name: 'Asthma' })).toHaveAttribute('aria-pressed', 'true');
   await expect(added.getByRole('listitem')).toHaveCount(2);
@@ -665,10 +669,18 @@ test('the Medical Profile edit path shows and changes blood type and conditions;
   const cards = page.locator('.profile-sections');
   await expect(cards.getByRole('button', { name: /Blood Type/ })).toContainText('Not recorded');
   await expect(cards.getByRole('button', { name: /Chronic Conditions/ })).toContainText('Asthma, Synthetic hypothyroidism, Synthetic gout');
+  // Profile edits Chronic Conditions and Blood Type in separate editors (onboarding still combines them).
   await cards.getByRole('button', { name: /Chronic Conditions/ }).click();
   await expect(page.getByRole('radio', { name: 'Yes', exact: true })).toBeChecked();
-  await page.getByRole('radio', { name: 'I don’t know' }).check();
+  await expect(page.getByRole('group', { name: 'Blood type', exact: true })).toHaveCount(0);
   await page.getByRole('group', { name: 'Select all that apply' }).getByRole('button', { name: 'Asthma' }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await expect(page.locator('.emergency-patient small')).toHaveText('Not recorded'); // unanswered blood type is not "Unknown"
+  await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /Medical Profile/ }).click();
+  await page.locator('.profile-sections').getByRole('button', { name: /Blood Type/ }).click();
+  await expect(page.getByRole('radio', { name: 'Yes', exact: true })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'I don’t know' }).check();
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
   await expect(page.locator('.emergency-patient small')).toHaveText('Unknown');
@@ -676,6 +688,7 @@ test('the Medical Profile edit path shows and changes blood type and conditions;
   await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /Medical Profile/ }).click();
   await expect(page.locator('.profile-sections').getByRole('button', { name: /Chronic Conditions/ })).toContainText('Synthetic hypothyroidism, Synthetic gout');
   await expect(page.locator('.profile-sections').getByRole('button', { name: /Chronic Conditions/ })).not.toContainText('Asthma');
+  await expect(page.locator('.profile-sections').getByRole('button', { name: /Blood Type/ })).toContainText('Unknown');
 });
 
 test('custom conditions stay private until Conditions is switched on, then publish as individual Other entries', async ({ page, request }) => {
@@ -753,12 +766,20 @@ test('blood type Clear saves back to "Not recorded"; the legacy profile restores
   const list = page.getByRole('group', { name: 'Select all that apply' });
   await expect(list.getByRole('button', { name: 'Asthma' })).toHaveAttribute('aria-pressed', 'true');
   await expect(list.getByRole('button', { name: 'Diabetes' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('radio', { name: 'B+', exact: true })).toBeChecked();
+  // Blood type is edited from its own card.
+  await page.getByRole('button', { name: 'Back', exact: true }).filter({ visible: true }).first().click();
+  await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /Medical Profile/ }).click();
+  await page.locator('.profile-sections').getByRole('button', { name: /Blood Type/ }).click();
+  await expect(page.getByRole('radio', { name: 'B', exact: true })).toBeChecked();
+  await expect(page.locator('input[name=blood-rh][value="+"]')).toBeChecked();
   await page.getByRole('button', { name: 'Clear selection' }).click();
-  await expect(page.getByRole('radio', { checked: true, name: /^(A|B|AB|O)[+−]$/ })).toHaveCount(0);
+  await expect(page.getByRole('radio', { checked: true, name: /^(A|B|AB|O)$/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
   await expect(page.locator('.emergency-patient small')).toHaveText('Not recorded');
+  await page.reload();
+  await page.getByRole('navigation', { name: 'MedLink' }).first().getByRole('button', { name: /Medical Profile/ }).click();
+  await expect(page.locator('.profile-sections').getByRole('button', { name: /Chronic Conditions/ })).toContainText('Asthma, Diabetes');
 });
 
 test('Back is labelled "Log out" only on the first setup step, never when editing a saved profile', async ({ page, request }) => {

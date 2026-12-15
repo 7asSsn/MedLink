@@ -29,7 +29,7 @@ export function png(size, [r, g, b]) {
 await writeFile(path.join(here, 'photo-blue.png'), png(160, [40, 110, 220]));
 await writeFile(path.join(here, 'photo-teal.png'), png(160, [20, 160, 150]));
 
-const AUTH = 'http://127.0.0.1:9099', ST = 'http://127.0.0.1:9199/v0/b/demo-medlink.appspot.com/o';
+const AUTH = `http://127.0.0.1:${process.env.MEDLINK_AUTH_PORT || 9099}`, ST = `http://127.0.0.1:${process.env.MEDLINK_STORAGE_PORT || 9199}/v0/b/demo-medlink.appspot.com/o`;
 const idToken = async u => (await (await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...u, returnSecureToken: true }) })).json()).idToken;
 
 const browser = await chromium.launch({ channel: 'chrome' });

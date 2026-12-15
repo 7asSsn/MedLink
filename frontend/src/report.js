@@ -50,22 +50,32 @@ export async function readReport(file) {
   if (/\.csv$/i.test(file.name)) {
     const [header, row, ...extra] = (await file.text()).replace(/^\uFEFF/, '').trim().split(/\r?\n/);
     const columns = header.toLowerCase().split(',').map(value => value.trim());
-    const keys = ['age', 'trestbps', 'chol', 'thalach'];
-    if (!row || extra.length || new Set(columns).size !== 4 || columns.length !== 4 || !keys.every(key => columns.includes(key))) {
-      throw new Error('Use a CSV with one row and the columns age, trestbps, chol, thalach.');
+    const required = ['age', 'trestbps', 'chol', 'thalach'];
+    // sex (1 male, 0 female) and cp (chest pain type 1-4) are optional columns; they can also be chosen on screen.
+    const keys = columns.length === 6 ? [...required, 'sex', 'cp'] : required;
+    if (!row || extra.length || new Set(columns).size !== columns.length || columns.length !== keys.length || !keys.every(key => columns.includes(key))) {
+      throw new Error('Use a CSV with one row and the columns age, trestbps, chol, thalach (and optionally sex, cp).');
     }
     const values = row.split(',').map(value => value.trim());
-    if (values.length !== 4 || values.some(value => value && !/^\d+(?:\.\d+)?$/.test(value))) {
+    if (values.length !== keys.length || values.some(value => value && !/^\d+(?:\.\d+)?$/.test(value))) {
       throw new Error('Use one numeric CSV row. Leave missing values empty.');
     }
-    return Object.fromEntries(keys.map(key => [key, { value: values[columns.indexOf(key)], source: 'Imported CSV · ' + key }]));
+    // Coded columns written as whole numbers ("1.0") are read as their code ("1").
+    const read = key => { const value = values[columns.indexOf(key)]; return ['sex', 'cp'].includes(key) && /^\d+\.0+$/.test(value) ? String(Number(value)) : value; };
+    return Object.fromEntries(keys.map(key => [key, { value: read(key), source: 'Imported CSV · ' + key }]));
   }
 
   let worker;
   async function recognize(image) {
     if (!worker) {
       const { createWorker } = await import('tesseract.js');
-      worker = await createWorker('eng');
+      // Worker and OCR engine are served from this origin, not the jsDelivr default, so no third-party code runs next to
+      // the signed-in session (audit 2026-12-14). The 'eng' language data is still fetched from the library's CDN.
+      const [{ default: workerPath }, { default: corePath }] = await Promise.all([
+        import('tesseract.js/dist/worker.min.js?url'),
+        import('tesseract.js-core/tesseract-core-lstm.wasm.js?url'),
+      ]);
+      worker = await createWorker('eng', undefined, { workerPath, corePath });
     }
     return (await worker.recognize(image)).data.text;
   }

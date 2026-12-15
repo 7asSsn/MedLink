@@ -5,9 +5,10 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AUTH, FIRESTORE, storageObjects } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticMotion8!';
 const str = stringValue => ({ stringValue });
 const src = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
@@ -33,7 +34,7 @@ const openReports = async page => {
 const pdf = { name: 'synthetic.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n% synthetic\n') };
 const png = { name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(16)]) };
 const chip = page => page.locator('[data-motion="call-chip"]');
-const storage = /127\.0\.0\.1:9199\/v0\/b\//;
+const storage = storageObjects;
 
 test('reduced motion: landing and Home effects fall back to static, nothing animates', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

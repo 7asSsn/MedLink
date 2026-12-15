@@ -9,6 +9,9 @@ import { appPath } from './paths';
 import { text } from './medical-id-text';
 import './medical-id.css';
 
+// Only well-formed international numbers become tel: links; anything else is shown as text (audit 2026-12-14).
+const dialable = phone => typeof phone === 'string' && /^\+[1-9]\d{6,14}$/.test(phone);
+
 const LOAD_TIMEOUT_MS = 8000;
 const severityRank = { Severe: 0, Moderate: 1, Mild: 2 };
 
@@ -125,10 +128,11 @@ function Profile({ profile, updatedAt, t }) {
           const relation = c.relationship === 'Other' ? c.relationshipOther : t.relation[c.relationship];
           return <li key={i}>
             <p className="mid-relation">{c.relationship === 'Other' ? <bdi>{relation}</bdi> : relation}</p>
-            <a className="mid-call" href={`tel:${c.phone}`} aria-label={t.callLabel(c.name, relation, c.phone)}>
+            {dialable(c.phone) ? <a className="mid-call" href={`tel:${c.phone}`} aria-label={t.callLabel(c.name, relation, c.phone)}>
               <Icon name="phone"/><span className="mid-call-text"><strong>{t.call}{' '}<bdi>{c.name}</bdi></strong>
                 <bdi dir="ltr" className="mid-phone">{c.phone}</bdi></span>
-            </a>
+            </a> : <p className="mid-call mid-call-static"><span className="mid-call-text"><strong><bdi>{c.name}</bdi></strong>
+                <bdi dir="ltr" className="mid-phone">{c.phone}</bdi></span></p>}
           </li>;
         })}
       </ul>}

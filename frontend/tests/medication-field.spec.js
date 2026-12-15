@@ -2,9 +2,10 @@
 // Simulated: unavailable catalog (aborted request), emergency mapping (pure module, no publishing).
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticProfile8!';
 const catalogUrl = /\/catalog\/medications\.v1\.json/;
 const str = stringValue => ({ stringValue });
@@ -279,4 +280,53 @@ test('same catalog entry twice warns by rxcui even when the text was edited', as
   await expect(page.getByText(/looks the same as Medication 1/)).toBeVisible();
   await name(page).nth(1).fill('my metformin');
   await expect(page.getByText(/looks the same/)).toHaveCount(0); // edit removed the link and the text differs
+});
+
+test('schedule supports multiple times, cancellation, and free text', async ({page, request}) => {
+  await open(page, request);
+  const schedule = page.getByLabel('Time / Schedule');
+  await page.getByRole('button', {name:'Morning', exact:true}).click();
+  for (const time of ['14:30', '20:15']) {
+    await page.getByRole('button', {name:/Add time/}).click();
+    await page.locator('input[type=time]').fill(time);
+    await page.getByRole('button', {name:'Add', exact:true}).click();
+  }
+  await page.getByRole('button', {name:/Add time/}).click();
+  await page.keyboard.press('Escape');
+  await expect(schedule).toHaveValue('Morning, 14:30, 20:15');
+  await schedule.fill('Custom schedule');
+  await expect(schedule).toHaveValue('Custom schedule');
+});
+
+test('unit shortcuts preserve amounts and leave free text alone', async ({ page, request }) => {
+  await open(page, request);
+  const dose = page.getByLabel('Dosage');
+  const unit = text => page.getByRole('button', { name: text, exact: true });
+  await expect(unit('mg')).toBeDisabled();
+  await dose.fill('2.5');
+  await unit('mg').click();
+  await unit('mL').click();
+  await expect(dose).toHaveValue('2.5 mL');
+  await dose.fill('custom entry');
+  await expect(unit('mL')).toBeDisabled();
+  await expect(dose).toHaveValue('custom entry');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.setup-tools button').first().click();
+  await dose.or(page.locator('.med-dose input')).fill('٢٫٥');
+  await unit('مل').click();
+  await expect(page.locator('.med-dose input')).toHaveValue('٢٫٥ مل');
+});
+
+test('dose keyboard switches without losing the dose', async ({ page, request }) => {
+  await open(page, request);
+  const dose = page.getByLabel('Dosage');
+  await expect(dose).toHaveAttribute('inputmode', 'decimal');
+  await dose.fill('2.5 mL');
+  await page.getByRole('button', { name: 'Type text', exact: true }).click();
+  await expect(dose).toHaveAttribute('inputmode', 'text');
+  await page.getByRole('button', { name: 'Numbers', exact: true }).click();
+  await expect(dose).toHaveValue('2.5 mL');
+  await expect(dose).toHaveAttribute('inputmode', 'decimal');
+  await page.keyboard.type('3');
+  await expect(dose).toHaveValue('3 mL');
 });

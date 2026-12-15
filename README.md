@@ -2,17 +2,23 @@
 
 Start with [project goals](GOALS.md), [roadmap](PLANS.md) and the [documentation vault](docs/00-Home.md). Open the docs directory in Obsidian or follow ordinary Markdown links.
 
-## Interface
+## Run it
 
-This workspace holds planning documents, two SVG logo assets and a historical Arabic screen review. The planned runtime comprises React, Firebase and a Python inference service. Node.js/npm, Python 3 and Git are development prerequisites. Runtime commands and environment variables will be documented after codebase selection. No dependency installation or runtime test applies to this planning tree.
+MedLink is a React + Vite web app on Firebase (Auth, Firestore, Storage) with a separate Flask
+research model. Everything runs locally against the Firebase emulators with synthetic data:
+[setup guide](docs/SETUP.md) (clean machine to demo and full test run) and
+[presentation demo](docs/DEMO.md).
 
 ## Invariants
 
-All planning artifacts use synthetic examples. Only explicitly shared fields may enter the responder view.
+All data is synthetic. Only fields the patient explicitly shares can reach the public emergency page,
+and the owner can revoke the link at any time. The assessment is a research demonstration on the
+UCI Heart Disease data, not a diagnosis.
 
 ## Side effects
 
-Reading the vault requires no cloud services. Production setup and deployment require a later approved phase.
+The local demo and tests use emulators only. Production setup and deployment require a later
+approved phase.
 
 ## React frontend
 

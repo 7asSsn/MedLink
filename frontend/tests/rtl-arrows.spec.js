@@ -2,9 +2,10 @@
 // and they flip when the language changes at runtime. Vertical (dropdown) chevrons never flip. Local emulators and synthetic data only.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticRtlArrows8!';
 const str = stringValue => ({ stringValue });
 
@@ -40,20 +41,35 @@ const direction = (locator, intrinsic = 1) => locator.evaluate((el, x) => {
   return Math.sign(Math.round(m.a * x));
 }, intrinsic);
 
-test('Settings tab chevrons point to the reading end and flip when the language changes', async ({ page, request }) => {
+// The Settings tabs no longer carry chevrons (removed by design, 14 Dec 2026). What must still hold: each tab's icon
+// sits on the reading-start side of its label, the layout mirrors when the language changes at runtime, no
+// directional glyph is left behind, and the tabs stay reachable and operable from the keyboard.
+test('Settings tabs follow the reading direction, mirror on a language change and work from the keyboard', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, await makeAccount(request, 11), 'en');
-  const chevron = page.locator('.settings-tabs button img:last-child').first();
-  await expect(chevron).toBeVisible();
-  expect(await direction(chevron)).toBe(1);
+  const tabs = page.locator('.settings-tabs button');
+  await expect(tabs).toHaveCount(4);
+  await expect(tabs.locator('img')).toHaveCount(4); // one icon per tab, no trailing chevron
+  // +1 when the icon is left of the label (LTR start side), -1 when right of it (RTL start side).
+  const iconSide = () => tabs.first().evaluate(b => {
+    const icon = b.querySelector('img').getBoundingClientRect(), text = b.querySelector('span').getBoundingClientRect();
+    return Math.sign(text.left - icon.left);
+  });
+  expect(await iconSide()).toBe(1);
   await page.locator('.settings-tabs').getByRole('button', { name: 'Preferences' }).click();
-  // The Preferences tab's own language control (the utility bar has a second, equivalent switch).
   await page.locator('.settings-language').getByRole('button', { name: 'العربية' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  expect(await direction(chevron)).toBe(-1);
+  expect(await iconSide()).toBe(-1);
+  // Keyboard: Tab moves through the tabs in order and Enter opens the focused one.
+  await tabs.first().focus();
+  await page.keyboard.press('Tab');
+  await expect(tabs.nth(1)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page');
+  await page.locator('.settings-tabs button').last().click();
   await page.locator('.settings-language').getByRole('button', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-  expect(await direction(chevron)).toBe(1);
+  expect(await iconSide()).toBe(1);
 });
 
 for (const [lang, end] of [['en', 1], ['ar', -1]]) {
@@ -78,23 +94,16 @@ for (const [lang, end] of [['en', 1], ['ar', -1]]) {
   });
 }
 
-test('Profile setup back button carries a start-pointing arrow in Arabic', async ({ page, request }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await signIn(page, await makeAccount(request, 1), 'ar');
-  const back = page.locator('.workflow-controls button').first();
-  await expect(back).toHaveText('→ رجوع');
-  await expect(page.getByRole('button', { name: 'رجوع', exact: true })).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  const mobileBack = page.locator('.setup-mobile-header button img');
-  await expect(mobileBack).toBeVisible();
-  // The artwork is a down chevron rotated to point at the start edge: right in Arabic.
-  expect(await mobileBack.evaluate(el => Math.round(new DOMMatrix(getComputedStyle(el).transform).c))).toBe(1);
-});
-
-test('English profile setup back chevron still points left', async ({ page, request }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await signIn(page, await makeAccount(request, 1), 'en');
-  const mobileBack = page.locator('.setup-mobile-header button img');
-  await expect(mobileBack).toBeVisible();
-  expect(await mobileBack.evaluate(el => Math.round(new DOMMatrix(getComputedStyle(el).transform).c))).toBe(-1);
-});
+for (const [lang, label] of [['ar', 'رجوع'], ['en', 'Back']]) {
+  test(`Profile setup navigation uses text only in ${lang}`, async ({ page, request }) => {
+    await signIn(page, await makeAccount(request, 1), lang);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const back = page.getByRole('button', { name: label, exact: true });
+      await expect(back).toBeVisible();
+      await expect(back).toHaveText(label);
+      await expect(back.locator('img, svg')).toHaveCount(0);
+      await expect(page.locator('.workflow-controls')).not.toContainText(/[←→]/);
+    }
+  });
+}

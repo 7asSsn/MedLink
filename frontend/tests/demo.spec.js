@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE, STORAGE } from './emulators.js';
 
-const authBase = 'http://127.0.0.1:9099';
+const authBase = AUTH;
 const project = 'demo-medlink';
 const actionApi = authBase + '/identitytoolkit.googleapis.com/v1/accounts';
 const password = 'SyntheticDemo8!';
@@ -42,6 +43,11 @@ function syntheticReport(pages = [measurements]) {
   return pdfDocument(objects);
 }
 
+// The local demo helpers ("Verify demo account", local password reset) exist only when the page is served from
+// 127.0.0.1/localhost. medlink.localhost reaches the same dev server (Chrome resolves *.localhost to loopback),
+// but the app does not treat it as loopback, so it shows the production email verification and reset-link flows.
+const productionLike = (baseURL, path) => { const url = new URL(path, baseURL); url.hostname = 'medlink.localhost'; return url.href; };
+
 async function signInToken(request, email) {
   const response = await request.post(actionApi + ':signInWithPassword?key=demo-key', {
     data: { email, password, returnSecureToken: true },
@@ -61,6 +67,28 @@ async function useActionCode(request, email, kind) {
   return code.oobCode;
 }
 
+test('outside loopback, registration requires the real email verification step (no demo shortcut)', async ({ page, request, baseURL }) => {
+  const email = 'qa-verify-' + randomUUID() + '@example.test';
+  await page.goto(productionLike(baseURL, '/register'));
+  await page.getByLabel('Full name').fill('Synthetic Patient');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.locator('#password').fill(password);
+  await page.locator('#confirm').fill(password);
+  await page.locator('button.primary').click();
+  await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Verify demo account' })).toHaveCount(0);
+  await page.getByRole('button', { name: "I've verified my email" }).click();
+  // Still unverified: the app says where the link is and stays on this screen.
+  await expect(page.getByRole('status')).toHaveText('Check the emulator terminal for the verification link.');
+  await expect(page.getByRole('heading', { name: 'Personal Information' })).toHaveCount(0);
+  const code = await useActionCode(request, email, 'VERIFY_EMAIL');
+  expect((await request.post(actionApi + ':update?key=demo-key', { data: { oobCode: code } })).ok()).toBeTruthy();
+  await page.getByRole('button', { name: "I've verified my email" }).click();
+  await expect(page.getByRole('heading', { name: 'Personal Information' })).toBeVisible();
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
 test('patient journey, profile and assessment saves, search, report removal and ownership', async ({ page, request }) => {
   const email = 'qa-' + randomUUID() + '@example.test';
   await page.goto('/register');
@@ -70,11 +98,10 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await page.locator('#confirm').fill(password);
   await page.locator('button.primary').click();
   await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible();
-  await page.getByRole('button', { name: "I've verified my email" }).click();
-  await expect(page.getByText(/then try again/)).toBeVisible();
-  const code = await useActionCode(request, email, 'VERIFY_EMAIL');
-  expect((await request.post(actionApi + ':update?key=demo-key', { data: { oobCode: code } })).ok()).toBeTruthy();
-  await page.getByRole('button', { name: "I've verified my email" }).click();
+  // Loopback emulator demo: one click applies the emulator's own verification code. The production path
+  // (email link, then "I've verified my email") is covered by the medlink.localhost test below.
+  await expect(page.getByRole('button', { name: "I've verified my email" })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Verify demo account' }).click();
   await expect(page.getByRole('heading', { name: 'Personal Information' })).toBeVisible();
   const save = page.getByRole('button', { name: 'Save & Continue', exact: true });
   await page.getByLabel('Address').fill('Synthetic address');
@@ -90,7 +117,8 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await page.getByRole('button', { name: 'Remove secondary contact' }).click();
   await save.click();
   await expect(page.getByRole('radio', { checked: true, name: /^(A|B|AB|O)[+−]$/ })).toHaveCount(0);
-  await page.getByRole('radio', { name: 'A+', exact: true }).check();
+  await page.getByRole('radio', { name: 'A', exact: true }).check();
+  await page.locator('input[name=blood-rh][value="+"]').check();
   await page.getByRole('button', { name: 'Choose an answer' }).click();
   await expect(page.getByText('Choose an answer about medical conditions to continue.')).toBeVisible();
   await page.getByRole('radio', { name: 'No known conditions' }).check();
@@ -102,7 +130,7 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await page.getByRole('combobox', { name: 'Allergy Type' }).click();
   await page.getByRole('option', { name: 'Food', exact: true }).click();
   await page.getByLabel('Allergy Name').fill('Synthetic allergy');
-  await page.getByLabel('Severity').selectOption('Mild');
+  await page.getByRole('radio', { name: 'Mild', exact: true }).check();
   await page.getByRole('button', { name: 'Add another allergy' }).click();
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   await save.click();
@@ -146,8 +174,10 @@ test('patient journey, profile and assessment saves, search, report removal and 
   await expect(page.getByText('No matching sections.')).toBeVisible();
   await page.getByRole('searchbox').fill('blood');
   await page.getByRole('button', { name: 'Blood Type A+' }).click();
-  await expect(page.getByRole('radio', { name: 'A+', exact: true })).toBeChecked();
-  await page.getByRole('radio', { name: 'O+', exact: true }).check();
+  await expect(page.getByRole('radio', { name: 'A', exact: true })).toBeChecked();
+  await expect(page.locator('input[name=blood-rh][value="+"]')).toBeChecked();
+  await page.getByRole('radio', { name: 'O', exact: true }).check();
+  await page.locator('input[name=blood-rh][value="+"]').check();
   await page.getByRole('button', { name: 'Save changes' }).click();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Blood Type O+' })).toBeVisible();
@@ -191,12 +221,12 @@ test('patient journey, profile and assessment saves, search, report removal and 
   const strangerCode = await useActionCode(request, strangerEmail, 'VERIFY_EMAIL');
   expect((await request.post(actionApi + ':update?key=demo-key', { data: { oobCode: strangerCode } })).ok()).toBeTruthy();
   const verifiedStranger = await signInToken(request, strangerEmail);
-  const documentUrl = 'http://127.0.0.1:8080/v1/projects/' + project + '/databases/(default)/documents/patients/' + localId;
+  const documentUrl = FIRESTORE + '/v1/projects/' + project + '/databases/(default)/documents/patients/' + localId;
   expect((await request.get(documentUrl)).status()).toBe(403);
   const headers = { Authorization: 'Bearer ' + verifiedStranger.idToken };
   expect((await request.get(documentUrl, { headers })).status()).toBe(403);
   expect((await request.patch(documentUrl, { headers, data: { fields: { position: { integerValue: '0' } } } })).status()).toBe(403);
-  const storage = 'http://127.0.0.1:9199/v0/b/demo-medlink.appspot.com/o';
+  const storage = STORAGE + '/v0/b/demo-medlink.appspot.com/o';
   const prefix = 'patients/' + localId + '/reports/';
   const listing = storage + '?prefix=' + encodeURIComponent(prefix) + '&delimiter=%2F';
   expect((await request.get(listing)).status()).toBe(403);
@@ -222,24 +252,32 @@ test('assessment input, file review, failed request and responsive layout', asyn
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
   await page.locator('input[type=file]').setInputFiles({
-    name: 'sample.csv', mimeType: 'text/csv', buffer: Buffer.from('age,trestbps,chol,thalach\n54,132,210,154'),
+    name: 'sample.csv', mimeType: 'text/csv', buffer: Buffer.from('age,trestbps,chol,thalach,sex,cp\n54,132,210,154,1,3'),
   });
   await expect(page.getByText('Imported CSV · thalach')).toBeVisible();
+  // The optional coded columns select the matching options.
+  await expect(page.getByRole('radio', { name: 'Male', exact: true })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Non-anginal pain' })).toBeChecked();
   await page.getByRole('button', { name: 'Confirm values and continue' }).click();
+  // At phone width (the loop above ends at 320px) confirmed values open the measurement review first.
+  await expect(page.getByRole('region', { name: 'Review measurements' })).toBeVisible();
+  await page.getByRole('button', { name: 'Review all values' }).click();
   await page.route('**/api/assessment', route => route.fulfill({ status: 503, json: { error: 'The assessment service is unavailable.' } }));
   await page.getByRole('button', { name: 'Run demo assessment' }).click();
   await expect(page.getByText('The assessment service is unavailable.')).toBeVisible();
   await page.unroute('**/api/assessment');
   await page.getByRole('button', { name: 'Run demo assessment' }).click();
   await expect(page.getByRole('img', { name: /Separate Cleveland validation accuracy/ })).toBeVisible();
-  const response = await request.post('/api/assessment', { data: { age: 23, trestbps: 132, chol: 210, thalach: 154 } });
+  const response = await request.post('/api/assessment', { data: { age: 23, trestbps: 132, chol: 210, thalach: 154, sex: 1, cp: 3 } });
   expect(response.status()).toBe(422);
+  const uncoded = await request.post('/api/assessment', { data: { age: 54, trestbps: 132, chol: 210, thalach: 154, sex: 2, cp: 3 } });
+  expect(uncoded.status()).toBe(400);
 });
 
-test('password reset with a synthetic emulator mailbox', async ({ page, request }) => {
+test('password reset by email link outside loopback (synthetic emulator mailbox)', async ({ page, request, baseURL }) => {
   const email = 'qa-reset-' + randomUUID() + '@example.test';
   expect((await request.post(actionApi + ':signUp?key=demo-key', { data: { email, password } })).ok()).toBeTruthy();
-  await page.goto('/login');
+  await page.goto(productionLike(baseURL, '/login'));
   await page.getByRole('link', { name: 'Forgot password?' }).focus();
   await page.keyboard.press('Enter');
   await page.getByLabel('Email', { exact: true }).fill(email);
@@ -260,6 +298,47 @@ test('password reset with a synthetic emulator mailbox', async ({ page, request 
   await page.locator('button.primary').click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByRole('heading', { name: /Verify your email|Personal Information/ })).toBeVisible();
+});
+
+test('local demo reset sets a new password directly, validates it and signs in', async ({ page, request }) => {
+  const email = 'qa-demo-reset-' + randomUUID() + '@example.test';
+  expect((await request.post(actionApi + ':signUp?key=demo-key', { data: { email, password } })).ok()).toBeTruthy();
+  await page.goto('/forgot-password');
+  await expect(page.getByRole('button', { name: 'Send reset link' })).toHaveCount(0);
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  // Too short: the browser blocks the submit (minlength 8), as on registration.
+  await page.getByLabel('New password', { exact: true }).fill('short1!');
+  await page.getByLabel('Confirm password', { exact: true }).fill('short1!');
+  await page.getByRole('button', { name: 'Reset password and log in' }).click();
+  expect(await page.locator('#password').evaluate(input => input.validity.tooShort)).toBe(true);
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  // Long enough but no symbol: the app's own rule explains what is missing.
+  await page.getByLabel('New password', { exact: true }).fill('longpassword1');
+  await page.getByLabel('Confirm password', { exact: true }).fill('longpassword1');
+  await page.getByRole('button', { name: 'Reset password and log in' }).click();
+  await expect(page.getByRole('status')).toHaveText('Check the password requirements and confirm both passwords match.');
+  const newPassword = 'UpdatedDemo9!';
+  await page.getByLabel('New password', { exact: true }).fill(newPassword);
+  await page.getByLabel('Confirm password', { exact: true }).fill(newPassword);
+  await page.getByRole('button', { name: 'Show new password' }).click();
+  await expect(page.locator('#password')).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Reset password and log in' }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  // The old password no longer works; the new one does.
+  expect((await request.post(actionApi + ':signInWithPassword?key=demo-key', { data: { email, password } })).ok()).toBeFalsy();
+  expect((await request.post(actionApi + ':signInWithPassword?key=demo-key', { data: { email, password: newPassword } })).ok()).toBeTruthy();
+});
+
+test('an unknown address gets a clear local reset error and no account is created', async ({ page, request }) => {
+  const email = 'qa-nobody-' + randomUUID() + '@example.test';
+  await page.goto('/forgot-password');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('New password', { exact: true }).fill('UpdatedDemo9!');
+  await page.getByLabel('Confirm password', { exact: true }).fill('UpdatedDemo9!');
+  await page.getByRole('button', { name: 'Reset password and log in' }).click();
+  await expect(page.getByRole('status')).not.toBeEmpty();
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  expect((await request.post(actionApi + ':signInWithPassword?key=demo-key', { data: { email, password: 'UpdatedDemo9!' } })).ok()).toBeFalsy();
 });
 
 test('optional report save preserves OCR review and supports reopening before setup completes', async ({ page, request }, testInfo) => {
@@ -305,7 +384,7 @@ test('optional report save preserves OCR review and supports reopening before se
   }
   const assessmentRequests = [];
   page.on('request', request => { if (request.url().endsWith('/api/assessment')) assessmentRequests.push(request); });
-  const storageUrl = 'http://127.0.0.1:9199/v0/b/demo-medlink.appspot.com/o';
+  const storageUrl = STORAGE + '/v0/b/demo-medlink.appspot.com/o';
   const prefix = 'patients/' + session.localId + '/reports/';
   const listing = storageUrl + '?prefix=' + encodeURIComponent(prefix) + '&delimiter=%2F';
   const headers = { Authorization: 'Bearer ' + session.idToken };
@@ -485,28 +564,42 @@ test('assessment accepts keyboard edits and preserves partial measurements outsi
   await age.clear();
   await age.pressSequentially('23');
   await confirm.click();
+  // Phone width: the measurement review comes first and keeps the partial values; then the full review.
+  const metrics = page.getByRole('region', { name: 'Review measurements' });
+  await expect(metrics.getByRole('button', { name: /^Age 23 years/ })).toBeVisible();
+  await metrics.getByRole('button', { name: 'Review all values' }).click();
 
   const review = page.locator('.assessment-result');
   await expect(review.getByText('23 years', { exact: true })).toBeVisible();
   await expect(review.getByText('120.5 mmHg')).toBeVisible();
   await expect(review.getByText('218 mg/dL')).toBeVisible();
-  await expect(review.getByText('Not entered')).toBeVisible();
+  await expect(review.getByText('Not entered')).toHaveCount(3); // exercise rate, sex, chest pain type
   await expect(review.getByText('Age: 23 years is outside this demo’s data range (29–77 years).', { exact: true })).toBeVisible();
   const run = review.getByRole('button', { name: 'Run demo assessment' });
   await expect(run).toBeDisabled();
 
   await age.fill('41');
   await page.getByRole('button', { name: 'Review values' }).click();
-  await expect(review.getByText('The current demo needs all four measured values to run.')).toBeVisible();
+  await metrics.getByRole('button', { name: 'Review all values' }).click();
+  await expect(review.getByText('The current demo needs all six inputs to run.')).toBeVisible();
   await expect(run).toBeDisabled();
   await exerciseRate.pressSequentially('154');
   await page.getByRole('button', { name: 'Review values' }).click();
+  await metrics.getByRole('button', { name: 'Review all values' }).click();
+  await expect(review.getByText('Still needed: Sex, Chest pain type.')).toBeVisible();
+  await expect(run).toBeDisabled();
+  await page.getByRole('radio', { name: 'Female' }).check();
+  await page.getByRole('radio', { name: 'Atypical angina' }).check();
+  await page.getByRole('button', { name: 'Review values' }).click();
+  await metrics.getByRole('button', { name: 'Review all values' }).click();
+  await expect(review.getByText('Atypical angina', { exact: true })).toBeVisible();
   await expect(run).toBeEnabled();
   await page.getByText('How to measure blood pressure').click();
   await expect(page.getByText(/Take two readings one minute apart/)).toBeVisible();
   await page.getByRole('button', { name: 'I don’t have a blood pressure reading' }).click();
   await expect(pressure).toHaveValue('');
   await page.getByRole('button', { name: 'Review values' }).click();
+  await metrics.getByRole('button', { name: 'Review all values' }).click();
   await expect(review.getByText('Still needed: Resting systolic blood pressure.')).toBeVisible();
   await expect(run).toBeDisabled();
 });

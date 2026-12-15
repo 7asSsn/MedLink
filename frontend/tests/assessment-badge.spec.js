@@ -1,9 +1,10 @@
 // Latest Assessment badge: completely still from the first render, no entrance and no status dot (emulators, synthetic data).
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticBadge8!';
 const str = stringValue => ({ stringValue });
 
@@ -41,7 +42,16 @@ test('is completely still from the first render, with no status dot, through hov
   await expect(badge(page).locator('img, svg, picture, strong, span')).toHaveCount(0);
   expect(await badge(page).evaluate(el => ['::before', '::after'].map(p => getComputedStyle(el, p).content))).toEqual(['none', 'none']);
 
-  // Completely still: no movement over two seconds, and nothing restarts it.
+  // Completely still: no movement over two seconds, and nothing restarts it. The badge has no motion of its own;
+  // its glass card has a short entrance slide (a few px, under 0.5 s, none with reduced motion), so the baseline is
+  // taken once that card has settled.
+  await expect.poll(() => badge(page).evaluate(el => {
+    for (let n = el.parentElement; n; n = n.parentElement) {
+      const t = getComputedStyle(n).transform;
+      if (t !== 'none' && t !== 'matrix(1, 0, 0, 1, 0, 0)') return false;
+    }
+    return true;
+  })).toBe(true);
   const box = await badge(page).boundingBox();
   await page.waitForTimeout(2000);
   expect(await badge(page).boundingBox()).toEqual(box);

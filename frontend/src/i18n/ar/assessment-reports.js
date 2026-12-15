@@ -1,10 +1,31 @@
 // Arabic strings: AI assessment (/assessment) and medical reports. Keys are the exact English UI text.
 // Kept in English by design: Random Forest, MedLink, PDF, JPG, PNG, CSV, OCR, units (mg/dL, mmHg, bpm), CSV column names, CDC.
 export default {
+  'Pressure': 'الضغط',
+  'Cholesterol': 'الكوليسترول',
+  'Pulse': 'النبض',
+  // Coded model inputs
+  'Sex': 'الجنس',
+  'Male': 'ذكر',
+  'Female': 'أنثى',
+  'As recorded in your clinical record': 'كما هو مسجل في سجلك الطبي',
+  'Chest pain type': 'نوع ألم الصدر',
+  'Typical angina': 'ذبحة صدرية نمطية',
+  'Atypical angina': 'ذبحة صدرية غير نمطية',
+  'Non-anginal pain': 'ألم غير ناتج عن ذبحة',
+  'Asymptomatic (as classified by your clinician)': 'بدون أعراض (حسب تصنيف طبيبك)',
+  'Use the type your doctor recorded. If you are not sure, ask your doctor instead of guessing. The training records come from people referred for heart testing, so “asymptomatic” is a clinical category here, not a sign of lower or higher personal risk.': 'استخدم النوع الذي سجله طبيبك. إذا لم تكن متأكدًا، اسأل طبيبك بدل التخمين. سجلات التدريب مأخوذة من أشخاص أُحيلوا لفحوص القلب، لذلك «بدون أعراض» هنا تصنيف طبي وليس علامة على خطر شخصي أقل أو أعلى.',
+  'Holdout accuracy (Cleveland, {rows} records)': 'دقة مجموعة الاختبار (كليفلاند، {rows} سجلًا)',
+  'Cross-validation accuracy': 'دقة التحقق المتقاطع',
+  'The model learned from people referred for heart testing, so it is less reliable for people without symptoms.': 'تعلّم النموذج من أشخاص أُحيلوا لفحوص القلب، لذلك هو أقل موثوقية للأشخاص الذين ليست لديهم أعراض.',
+  'All 6 inputs entered.': 'تم إدخال المدخلات الستة.',
+  'Your saved result came from an earlier model version. Run the assessment again to update it.': 'نتيجتك المحفوظة من إصدار سابق للنموذج. شغّل التقييم مرة أخرى لتحديثها.',
+  'Choose one of the listed options.': 'اختر أحد الخيارات المعروضة.',
+  'Choose sex and chest pain type from the listed options.': 'اختر الجنس ونوع ألم الصدر من الخيارات المعروضة.',
   // Page chrome
   'AI Assessment': 'تقييم الذكاء الاصطناعي',
   'Assessment': 'التقييم',
-  'Get emergency help for urgent symptoms.': 'اطلب المساعدة الطارئة عند ظهور أعراض عاجلة.',
+  'When to get emergency help': 'متى تطلب المساعدة الطارئة؟',
   'For sudden or persistent chest pain, severe trouble breathing, or fainting with these symptoms, call your local emergency number immediately.': 'عند الشعور بألم مفاجئ أو مستمر في الصدر، أو صعوبة شديدة في التنفس، أو الإغماء مع هذه الأعراض، اتصل برقم الطوارئ المحلي فورًا.',
   'Clinical Information': 'المعلومات السريرية',
   'Enter clinical values manually or import them from a medical report.': 'أدخل القيم السريرية يدويًا أو استوردها من تقرير طبي.',
@@ -16,7 +37,7 @@ export default {
   'Upload Medical Report': 'رفع تقرير طبي',
   'Clinical measurements': 'القياسات السريرية',
   'Use measured values': 'استخدم القيم المقاسة',
-  'Single-record CSV columns are age, trestbps, chol and thalach.': 'أعمدة ملف CSV لسجل واحد هي: age، trestbps، chol، thalach.',
+  'Single-record CSV columns are age, trestbps, chol and thalach, optionally with sex (1 male, 0 female) and cp (chest pain type 1–4).': 'أعمدة ملف CSV لسجل واحد هي: age، trestbps، chol، thalach، ويمكن إضافة sex (1 ذكر، 0 أنثى) وcp (نوع ألم الصدر من 1 إلى 4).',
   'Review values': 'مراجعة القيم',
   'Load sample values': 'تحميل قيم نموذجية',
   'Sample values loaded': 'تم تحميل القيم النموذجية',
@@ -55,7 +76,7 @@ export default {
   'Enter a value from 1 to 1,000.': 'أدخل قيمة من 1 إلى 1,000.',
   'Enter age in whole years.': 'أدخل العمر بالسنوات الكاملة.',
   'Enter an age from 0 to 130.': 'أدخل عمرًا من 0 إلى 130.',
-  'Provide all four clinical measurements.': 'أدخل القياسات السريرية الأربعة جميعها.',
+  'Provide all six assessment inputs.': 'أدخل مدخلات التقييم الستة جميعها.',
   'Measurements must be positive numbers in the displayed units.': 'يجب أن تكون القياسات أرقامًا موجبة بالوحدات المعروضة.',
   'One or more values are outside the range in the Cleveland records used for this demo.': 'قيمة واحدة أو أكثر خارج نطاق سجلات Cleveland المستخدمة في هذا العرض التجريبي.',
   'The assessment service is unavailable.': 'خدمة التقييم غير متاحة حاليًا.',
@@ -67,10 +88,16 @@ export default {
   'No value entered': 'لم تُدخل قيمة',
   'Entered manually': 'أُدخلت يدويًا',
 
+  'Adjust {measurement}': 'ضبط {measurement}',
+  // Mobile metric review
+  'All 4 measurements entered.': 'تم إدخال القياسات الأربعة.',
+  'Review all values': 'مراجعة كل القيم',
+  'Review measurements': 'مراجعة القياسات',
+
   // Review values
   'Review clinical values': 'مراجعة القيم السريرية',
   'Not entered': 'غير مُدخلة',
-  'The current demo needs all four measured values to run.': 'يحتاج هذا العرض التجريبي إلى القيم المقاسة الأربع لكي يعمل.',
+  'The current demo needs all six inputs to run.': 'يحتاج هذا العرض التجريبي إلى المدخلات الستة جميعها لكي يعمل.',
   'There isn’t enough information to show a result.': 'لا تتوفر معلومات كافية لعرض نتيجة.',
   'Still needed: {list}.': 'المطلوب أيضًا: {list}.',
   ', ': '، ',
@@ -130,7 +157,7 @@ export default {
   // File validation (assessment page and report reader)
   'Choose a PDF, JPG, PNG or CSV file no larger than 10 MB.': 'اختر ملف PDF أو JPG أو PNG أو CSV لا يتجاوز حجمه 10 ميغابايت.',
   'Choose a file under 10 MB.': 'اختر ملفًا أقل من 10 ميغابايت.',
-  'Use a CSV with one row and the columns age, trestbps, chol, thalach.': 'استخدم ملف CSV بصف واحد والأعمدة: age، trestbps، chol، thalach.',
+  'Use a CSV with one row and the columns age, trestbps, chol, thalach (and optionally sex, cp).': 'استخدم ملف CSV بصف واحد والأعمدة: age، trestbps، chol، thalach (ويمكن إضافة sex وcp).',
   'Use one numeric CSV row. Leave missing values empty.': 'استخدم صفًا رقميًا واحدًا في ملف CSV. اترك القيم الناقصة فارغة.',
   'Choose a PDF, JPG, PNG, or CSV file.': 'اختر ملف PDF أو JPG أو PNG أو CSV.',
   'Choose a report with five pages or fewer.': 'اختر تقريرًا لا تزيد صفحاته على خمس صفحات.',

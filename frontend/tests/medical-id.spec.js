@@ -3,9 +3,10 @@
 // emulator's admin bypass, and uses the real client module for rotation and withdrawal.
 import { expect, test } from '@playwright/test';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE, FIRESTORE_PORT, firestoreAll, pagesUrl } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const admin = { Authorization: 'Bearer owner' }; // emulator-only rules bypass, used to seed state
 const password = 'SyntheticMedicalId8!';
 const newToken = () => randomBytes(32).toString('base64url');
@@ -173,11 +174,11 @@ test('rotation and withdrawal through the client module make older links unavail
 
 test('a network failure is distinct from unavailable and can be retried', async ({ page, request }) => {
   const token = await seed(request);
-  await page.route('**://127.0.0.1:8080/**', route => route.abort('connectionrefused'));
+  await page.route(firestoreAll, route => route.abort('connectionrefused'));
   await open(page, token);
   await expect(page.getByRole('alert')).toContainText('Could not load the profile', { timeout: 15000 });
   await expect(page.getByRole('heading', { name: 'Emergency profile unavailable' })).toHaveCount(0);
-  await page.unroute('**://127.0.0.1:8080/**');
+  await page.unroute(firestoreAll);
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.getByRole('heading', { name: 'Synthetic Patient' })).toBeVisible({ timeout: 15000 });
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -212,7 +213,7 @@ test('the token is not rendered, logged or stored on the error state either', as
   const token = await seed(request);
   const logs = [];
   page.on('console', message => logs.push(message.text()));
-  await page.route('**://127.0.0.1:8080/**', route => route.abort('connectionrefused'));
+  await page.route(firestoreAll, route => route.abort('connectionrefused'));
   await open(page, token);
   await expect(page.getByRole('alert')).toContainText('Could not load the profile', { timeout: 15000 });
   expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain(token);
@@ -337,7 +338,7 @@ test('keyboard order is language switch then each call link, with a visible focu
 test('reduced motion removes the loading animation', async ({ page, request }) => {
   const token = await seed(request);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.route('**://127.0.0.1:8080/**', async route => { await new Promise(r => setTimeout(r, 1200)); await route.continue(); });
+  await page.route(firestoreAll, async route => { await new Promise(r => setTimeout(r, 1200)); await route.continue(); });
   await open(page, token);
   await expect(page.getByRole('status')).toContainText('Loading emergency profile');
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.mid-skel'), '::after').animationName)).toBe('none');
@@ -346,7 +347,7 @@ test('reduced motion removes the loading animation', async ({ page, request }) =
 
 test('the loading state is announced and then replaced without a layout jump to nothing', async ({ page, request }) => {
   const token = await seed(request);
-  await page.route('**://127.0.0.1:8080/**', async route => { await new Promise(r => setTimeout(r, 1000)); await route.continue(); });
+  await page.route(firestoreAll, async route => { await new Promise(r => setTimeout(r, 1000)); await route.continue(); });
   await open(page, token);
   await expect(page.getByRole('status')).toContainText('Loading emergency profile…');
   await expect(page.getByRole('heading', { name: 'Synthetic Patient' })).toBeVisible({ timeout: 15000 });
@@ -354,10 +355,15 @@ test('the loading state is announced and then replaced without a layout jump to 
 
 // Run with a Pages-mode build served from MEDLINK_PAGES_QA_URL (base path included).
 test('the public Pages preview explains the page is unavailable and makes no Firestore call', async ({ page }) => {
-  test.skip(!process.env.MEDLINK_PAGES_QA_URL, 'Run with the Pages preview.');
+  test.skip(!pagesUrl, 'Run with the Pages preview.');
   const calls = [];
-  page.on('request', req => { if (/firestore|googleapis|:8080/.test(req.url())) calls.push(req.url()); });
-  await page.goto(`${process.env.MEDLINK_PAGES_QA_URL}/e/#${newToken()}`);
+  // Count real database traffic only: the Firestore emulator or a Google API host. A same-origin
+  // module whose file name mentions firestore (the Vite dev server's prebundled SDK) is not a call.
+  page.on('request', req => {
+    const { host, hostname } = new URL(req.url());
+    if (host === `127.0.0.1:${FIRESTORE_PORT}` || /(^|\.)googleapis\.com$/.test(hostname)) calls.push(req.url());
+  });
+  await page.goto(`${pagesUrl}/e/#${newToken()}`);
   await expect(page.getByRole('heading', { name: 'Not available in this preview' })).toBeVisible();
   expect(calls).toEqual([]);
 });

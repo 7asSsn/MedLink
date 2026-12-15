@@ -136,6 +136,12 @@ export default {
   'Hide password': 'إخفاء كلمة المرور',
   'Show confirm password': 'إظهار تأكيد كلمة المرور',
   'Hide confirm password': 'إخفاء تأكيد كلمة المرور',
+  'New password': 'كلمة المرور الجديدة',
+  'Show new password': 'إظهار كلمة المرور الجديدة',
+  'Hide new password': 'إخفاء كلمة المرور الجديدة',
+  'Local demo only. Enter your email and a new password with at least 8 characters, a number and a symbol. No email will be sent.': 'حساب محلي فقط. اكتب البريد وكلمة مرور جديدة من ٨ أحرف على الأقل، فيها رقم ورمز. لن نرسل بريدًا.',
+  'Reset password and log in': 'تغيير كلمة المرور والدخول',
+  'Local reset unavailable. Check the email or create a demo account.': 'تعذّر استرجاع الحساب المحلي. راجع البريد أو أنشئ حسابًا تجريبيًا.',
   'Email domain suggestions': 'اقتراحات نطاق البريد الإلكتروني',
   // Auth: actions and links
   'Log in': 'تسجيل الدخول',

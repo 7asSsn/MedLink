@@ -1,3 +1,4 @@
+import measurementArt from './measurement-art.svg';
 import { newId } from './ids';
 import { appPath } from './paths';
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -17,7 +18,7 @@ import { useOnceWhenEnabled } from './ui/motion/use-motion';
 import './assessment.css';
 import { pagesPreview, watchAccount } from './auth';
 import { loadReport, saveProfile, uploadReport } from './patient-data';
-import { isArabic, useT } from './i18n';
+import { isArabic, useLanguage, useT } from './i18n';
 
 // Keeps a number-and-unit run left-to-right inside an Arabic sentence; English text is left untouched.
 const isolate = text => isArabic() ? `\u2066${text}\u2069` : text;
@@ -38,7 +39,16 @@ const fields = [
   ['chol', 'Total cholesterol', 'mg/dL', 'From your clinical record', 'imgLucideDroplet'],
   ['thalach', 'Maximum heart rate achieved', 'bpm', 'Measured peak during an exercise stress test', 'imgLucideHeartPulse1'],
 ];
-const sample = { age: 54, trestbps: 132, chol: 210, thalach: 154 };
+// Coded inputs, sent with the UCI codes the model was trained on. Chest pain type is the clinician's classification.
+const choiceFields = [
+  ['sex', 'Sex', [['1', 'Male'], ['0', 'Female']], 'As recorded in your clinical record', 'imgLucideUserRound'],
+  ['cp', 'Chest pain type', [['1', 'Typical angina'], ['2', 'Atypical angina'], ['3', 'Non-anginal pain'], ['4', 'Asymptomatic (as classified by your clinician)']],
+    'Use the type your doctor recorded. If you are not sure, ask your doctor instead of guessing. The training records come from people referred for heart testing, so “asymptomatic” is a clinical category here, not a sign of lower or higher personal risk.', 'imgLucideHeartPulse'],
+];
+const choiceKeys = choiceFields.map(([key]) => key);
+const allInputs = [...fields, ...choiceFields];
+const choiceName = (key, code) => choiceFields.find(([id]) => id === key)?.[2].find(([value]) => value === String(code))?.[1];
+const sample = { age: 54, trestbps: 132, chol: 210, thalach: 154, sex: '1', cp: '3' };
 const modelRanges = {
   age: { min: 29, max: 77 },
   trestbps: { min: 94, max: 200 },
@@ -54,15 +64,21 @@ const measurementSchema = z.object({
   trestbps: measurement.optional(),
   chol: measurement.optional(),
   thalach: measurement.optional(),
+  sex: z.string().regex(/^[01]$/, 'Choose one of the listed options.').transform(Number).optional(),
+  cp: z.string().regex(/^[1-4]$/, 'Choose one of the listed options.').transform(Number).optional(),
 });
+
+function normalizeEntry(value) {
+  return String(value).trim()
+      .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x660))
+      .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x6f0))
+      .replace('٫', '.');
+}
 
 function confirmMeasurements(values, setErrors, onConfirm) {
   const entered = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '' && value !== undefined));
   for (const key of Object.keys(entered)) {
-    entered[key] = String(entered[key]).trim()
-      .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x660))
-      .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x6f0))
-      .replace('٫', '.');
+    entered[key] = normalizeEntry(entered[key]);
   }
   const parsed = measurementSchema.safeParse(entered);
   if (!parsed.success) {
@@ -91,7 +107,8 @@ function Icon({ name }) {
   return <svg {...common}><circle cx="12" cy="12" r="9"/></svg>;
 }
 
-function AccuracyGauge({ holdout, modelScore, reducedMotion }) {
+function AccuracyGauge({ holdout, crossValidation: cv, modelScore, reducedMotion }) {
+  const crossValidation = Math.max(0, Math.min(100, Number(cv?.mean || 0) * 100));
   const t = useT();
   const confidence = assessmentConfidence(modelScore);
   const target = confidence?.percent ?? 0;
@@ -149,7 +166,8 @@ function AccuracyGauge({ holdout, modelScore, reducedMotion }) {
         <small>{confidence ? t(`${confidence.label} model confidence`) : t('Model score')}</small>
       </div>
     </div>
-    <p className="assessment-accuracy-count"><span>{t('Validation accuracy')}</span><strong><bdi dir="ltr">{validation.toFixed(1)}% · {correct}/{rows}</bdi></strong></p>
+    <p className="assessment-accuracy-count"><span>{t('Holdout accuracy (Cleveland, {rows} records)', { rows })}</span><strong><bdi dir="ltr">{validation.toFixed(1)}% · {correct}/{rows}</bdi></strong></p>
+    {crossValidation > 0 && <p className="assessment-accuracy-count"><span>{t('Cross-validation accuracy')}</span><strong><bdi dir="ltr">{crossValidation.toFixed(1)}%</bdi></strong></p>}
   </div>;
 }
 
@@ -264,6 +282,38 @@ function ScrubField({ label, value, disabled, inputId, inputMode, placeholder, d
   </span>;
 }
 
+function GlassSlider({ label, unit, value, disabled, onChange }) {
+  const t = useT();
+  const min = label === 'Age' ? 0 : 1;
+  const max = label === 'Age' ? 130 : 1000;
+  const number = Number(normalizeEntry(value));
+  const valid = value !== '' && Number.isFinite(number) && number >= min && number <= max;
+  const position = valid ? 100 * (number - min) / (max - min) : 0;
+  return <div className="glass-slider" dir="ltr" data-empty={!valid} style={{ '--position': position + '%' }}>
+    <input type="range" min={min} max={max} step="1" disabled={disabled || !valid}
+      aria-label={t('Adjust {measurement}', { measurement: t(label) })} aria-valuetext={valid ? number + ' ' + t(unit) : t('Not entered')}
+      value={valid ? Math.round(number) : min} onChange={e => onChange(e.target.value)}/>
+  </div>;
+}
+
+function ChoiceFields({ values, errors = {}, busy, onChange }) {
+  const t = useT();
+  const fieldId = useId();
+  return choiceFields.map(([key, label, options, hint, icon]) => <fieldset key={key} className="assessment-choice"
+    aria-describedby={`${fieldId}-${key}-hint${errors[key] ? ` ${fieldId}-${key}-error` : ''}`}>
+    <legend><span className="measurement-icon"><Icon name={icon}/></span><strong>{t(label)}</strong></legend>
+    <small id={`${fieldId}-${key}-hint`}>{t(hint)}</small>
+    <div className="assessment-choice-options">
+      {options.map(([code, name]) => <label key={code}>
+        <input type="radio" name={`${fieldId}-${key}`} value={code} disabled={busy}
+          checked={String(values[key] ?? '') === code} onChange={() => onChange(key, code)}/>
+        <span>{t(name)}</span>
+      </label>)}
+    </div>
+    {errors[key] && <small className="measurement-source measurement-error" role="alert" id={`${fieldId}-${key}-error`}>{t(errors[key][0])}</small>}
+  </fieldset>);
+}
+
 function MeasurementFields({ values, sources = {}, errors, busy, onChange }) {
   const t = useT();
   const fieldId = useId();
@@ -286,6 +336,7 @@ function MeasurementFields({ values, sources = {}, errors, busy, onChange }) {
     {sources[key] && <small className="measurement-source" id={`${fieldId}-${key}-source`}><SourceNote source={sources[key].source}/></small>}
     {errors[key] && <small className="measurement-source measurement-error" role="alert" id={`${fieldId}-${key}-error`}>{t(errors[key][0])}</small>}
   </div>
+  <GlassSlider label={label} unit={unit} value={values[key]} disabled={busy} onChange={v => onChange(key, v)}/>
   {key === 'trestbps' && <div className="pressure-help">
     <button className="pressure-skip-button star-border" type="button" disabled={busy} onClick={() => {
       onChange('trestbps', '');
@@ -304,14 +355,14 @@ function MeasurementFields({ values, sources = {}, errors, busy, onChange }) {
           <li>{t('Avoid caffeine and smoking for 30 minutes before measuring.')}</li>
           <li>{t('Take two readings one minute apart and enter the average of the top numbers.')}</li>
         </ol>
-      <a className="animated-link" href="https://www.cdc.gov/high-blood-pressure/measure/index.html">{t('CDC blood pressure measurement guide')}</a>
+      <a className="animated-link" href="https://www.cdc.gov/high-blood-pressure/measure/index.html" rel="noopener noreferrer">{t('CDC blood pressure measurement guide')}</a>
       </div>
     </details>
   </div>}
   </React.Fragment>);
 }
 
-function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
+function ReportReview({ report, age, choices, user, onReplace, onCancel, onConfirm }) {
   const t = useT();
   const { file, saved } = report;
   const [candidates, setCandidates] = useState({});
@@ -359,8 +410,9 @@ function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
     }
   }
 
-  const draft = Object.fromEntries(fields.map(([key]) => [key,
-    edits[key] ?? candidates[key]?.value ?? (key === 'age' ? age : ''),
+  const draft = Object.fromEntries(allInputs.map(([key]) => [key,
+    edits[key] ?? (candidates[key]?.value === '' && choiceKeys.includes(key) ? undefined : candidates[key]?.value)
+      ?? (key === 'age' ? age : choiceKeys.includes(key) ? choices?.[key] ?? '' : ''),
   ]));
   const sources = Object.fromEntries(fields.map(([key]) => [key, edits[key] === undefined && candidates[key]
     ? candidates[key]
@@ -379,7 +431,12 @@ function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
         <BackgroundBox className="assessment-card report-measurements-card">
           <h2><span><Icon name="imgLucideHeartPulse"/></span>{t('Extracted Information')}</h2>
           <p role="status">{t(readMessage)}</p>
+          {reading && <div className="report-scan" aria-hidden="true"/>}
           <MeasurementFields values={draft} sources={reading ? {} : sources} errors={errors} onChange={(key, value) => {
+            setEdits(previous => ({ ...previous, [key]: value }));
+            setErrors(previous => ({ ...previous, [key]: undefined }));
+          }}/>
+          <ChoiceFields values={draft} errors={errors} onChange={(key, value) => {
             setEdits(previous => ({ ...previous, [key]: value }));
             setErrors(previous => ({ ...previous, [key]: undefined }));
           }}/>
@@ -408,8 +465,68 @@ function ReportReview({ report, age, user, onReplace, onCancel, onConfirm }) {
   </>;
 }
 
+const shortLabels = ['Age', 'Pressure', 'Cholesterol', 'Pulse'];
+
+function MobileMetricReview({ values, onEdit, onConfirm, onBack }) {
+  const t = useT();
+  const [index, select] = useState(0);
+  const [draft, setDraft] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [key, label, unit, hint] = fields[index];
+  const heading = useRef(null);
+  const editing = draft !== null;
+  useLayoutEffect(() => {
+    if (editing) document.getElementById('metric-input')?.focus();
+    else heading.current?.focus({ preventScroll: true });
+  }, [editing]);
+  const missing = allInputs.filter(([id]) => values[id] == null).length;
+  function save(event) {
+    event.preventDefault();
+    confirmMeasurements({ ...values, [key]: draft }, setErrors, confirmed => {
+      onEdit(confirmed);
+      setDraft(null);
+    });
+  }
+  return <section className="metric-review" aria-label={t('Review measurements')}>
+    <div className="metric-toolbar">
+      <button type="button" onClick={editing ? () => setDraft(null) : onBack}>{editing ? t('Cancel') : t('Back')}</button>
+      <strong>MedLink</strong>
+      <button type="button" onClick={() => {
+        setErrors({});
+        setDraft(String(values[key] ?? ''));
+      }} hidden={editing}>{t('Edit')}</button>
+    </div>
+    <img className="metric-art" alt="" src={measurementArt}/>
+    <h2 ref={heading} tabIndex={-1}>{t(label)}</h2>
+    {editing ? <form onSubmit={save}>
+      <label id="metric-input-label" htmlFor="metric-input">{t(label)} ({t(unit)})</label>
+      <div className="assessment-field"><ScrubField label={label} inputId="metric-input" inputMode={key === 'age' ? 'numeric' : 'decimal'}
+        placeholder={t(unit)} value={draft} invalid={!!errors[key]} describedBy="metric-hint"
+        onChange={value => { if (numericDraft.test(value)) { setDraft(value); setErrors({}); } }}/>
+      </div>
+      <GlassSlider label={label} unit={unit} value={draft} onChange={v => { setDraft(v); setErrors({}); }}/>
+      <p id="metric-hint" role="status">{t(errors[key]?.[0] ?? hint)}</p>
+      <button className="assessment-primary">{t('Done')}</button>
+    </form> : <>
+      <div className="metric-number" aria-live="polite">{values[key] == null ? t('Not entered') :
+        <bdi dir="ltr">{values[key]} <small>{t(unit)}</small></bdi>}</div>
+      <div className="metric-options">
+        {fields.map(([id, name, suffix], i) => <button key={id} type="button" aria-pressed={index === i}
+          aria-label={t(name) + ' ' + (values[id] == null ? t('Not entered') : values[id] + ' ' + t(suffix))}
+          onClick={() => select(i)}>
+          {t(shortLabels[i])}<bdi>{values[id] ?? '—'}</bdi>
+        </button>)}
+      </div>
+      <p className="metric-note">{missing ? t('Not entered') + ' · ' + allInputs.filter(([id]) => values[id] == null).map(([,name]) => t(name)).join(', ') : t('All 6 inputs entered.')}</p>
+      <button className="assessment-primary" type="button" onClick={onConfirm}>{t('Review all values')}</button>
+    </>}
+  </section>;
+}
+
 export function Assessment() {
   const t = useT();
+  const language = useLanguage();
+  useEffect(() => { document.title = t('AI Assessment') + ' | MedLink'; }, [language]); // was left as the sign-in title
   const reducedMotion = useReducedMotion();
   const reveal = {
     initial: reducedMotion ? false : { opacity: 0, y: 18, scale: 0.99 },
@@ -440,8 +557,9 @@ export function Assessment() {
   const [user, setUser] = useState(undefined);
   const sweepManual = useOnceWhenEnabled(true); // Enter manually is the selected mode: one sweep when the page opens
   const sweepReview = useOnceWhenEnabled(!busy); // Review values: one sweep each time it becomes enabled
+  const [mobileReviewOpen, setMobileReviewOpen] = useState(false); // mobile-only overlay after entry
   const openingSavedReport = useRef(Boolean(reportId));
-  const missingMeasurements = preview ? fields.filter(([key]) => preview[key] === undefined) : [];
+  const missingMeasurements = preview ? allInputs.filter(([key]) => preview[key] === undefined) : [];
   const modelRangeIssues = preview ? fields.filter(([key]) => preview[key] !== undefined
     && (preview[key] < modelRanges[key].min || preview[key] > modelRanges[key].max)) : [];
 
@@ -475,6 +593,13 @@ export function Assessment() {
 
   useEffect(() => watchAccount(setUser), []);
   useEffect(() => {
+    if (mobileReviewOpen) {
+      window.scrollTo(0, 0);
+      const media = window.matchMedia('(max-width: 720px)');
+      const close = () => { if (!media.matches) setMobileReviewOpen(false); };
+      media.addEventListener('change', close);
+      return () => media.removeEventListener('change', close);
+    }
     if (!preview) return undefined;
     reviewHeading.current?.focus({ preventScroll: true });
     const frame = requestAnimationFrame(() => reviewHeading.current?.closest('.assessment-result')?.scrollIntoView({
@@ -482,7 +607,7 @@ export function Assessment() {
       block: 'start',
     }));
     return () => cancelAnimationFrame(frame);
-  }, [preview, reducedMotion]);
+  }, [preview, reducedMotion, mobileReviewOpen]);
   useEffect(() => {
     if (!result) return undefined;
     const frame = requestAnimationFrame(() => outcomeCard.current?.scrollIntoView({
@@ -510,6 +635,9 @@ export function Assessment() {
     return () => { active = false; };
   }, [user, reportId]);
 
+  // Close the mobile metric overlay when a report upload begins
+  useEffect(() => { if (report) setMobileReviewOpen(false); }, [report]);
+
   function cancelReview() {
     setReport(null);
     setMessage('');
@@ -519,6 +647,7 @@ export function Assessment() {
     setValues(draft);
     setErrors({});
     setPreview(draft);
+    setMobileReviewOpen(window.matchMedia('(max-width: 720px)').matches);
     setResult(null);
     setReport(null);
     setMessage('');
@@ -540,7 +669,13 @@ export function Assessment() {
     event.preventDefault();
     setResult(null);
     setMessage('');
-    confirmMeasurements(values, setErrors, setPreview);
+    confirmMeasurements(values, setErrors, confirmed => {
+      setPreview(confirmed);
+      // On phone viewports open the metric review overlay instead of scrolling to the inline card.
+      if (typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches) {
+        setMobileReviewOpen(true);
+      }
+    });
   }
 
   async function predict() {
@@ -568,22 +703,54 @@ export function Assessment() {
 
   return <main className={report ? 'assessment dashboard assessment-review' : 'assessment dashboard'}>
     <DashboardNav active="AI Assessment" move={goTo}/>
-    <div className="assessment-body">
+    {mobileReviewOpen && preview && <MobileMetricReview values={preview}
+      onEdit={confirmed => { setPreview(confirmed); setValues(Object.fromEntries(Object.entries(confirmed).map(([k,v]) => [k,String(v)]))); }}
+      onBack={() => { setMobileReviewOpen(false); setPreview(null); }}
+      onConfirm={() => setMobileReviewOpen(false)}/>}
+    <div className="assessment-body" hidden={mobileReviewOpen}>
       <div className="assessment-top">
         {report && !reportId ? <button className="star-border" type="button" onClick={cancelReview}>{t('Back')}</button>
           : <a className="star-border" href={appPath(returnTo)}>{t('Back')}</a>}
         <span>{t('AI Assessment')}</span>
       </div>
       <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,.csv" hidden onChange={upload}/>
-      <p className="assessment-note"><strong>{t('Get emergency help for urgent symptoms.')}</strong> {t('For sudden or persistent chest pain, severe trouble breathing, or fainting with these symptoms, call your local emergency number immediately.')}</p>
-      {report ? <ReportReview key={report.key} report={report} age={values.age} user={user}
+      <aside className="assessment-emergency">
+        <span className="assessment-emergency-icon" aria-hidden="true">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.2"/>
+          </svg>
+        </span>
+        <div>
+          <strong>{t('When to get emergency help')}</strong>
+          <p>{t('For sudden or persistent chest pain, severe trouble breathing, or fainting with these symptoms, call your local emergency number immediately.')}</p>
+        </div>
+      </aside>
+      {report ? <ReportReview key={report.key} report={report} age={values.age} choices={{ sex: values.sex, cp: values.cp }} user={user}
         onReplace={() => fileInput.current.click()} onCancel={cancelReview}
         onConfirm={finishReview}/> : <>
       <MaskedHeading lines={[t('Clinical Information')]}/>
       <p>{t('Enter clinical values manually or import them from a medical report.')}</p>
       <p className="assessment-note">{t('Research demo · Use sample or synthetic records. The output describes a pattern learned from historical data.')}</p>
       <div className="assessment-sources">
-        <BackgroundBox className={`assessment-card manual${sweepManual ? ' motion-sweep-card' : ''}`}><h2><span><Icon name="imgLucidePencil"/></span>{t('Enter Manually')}</h2><p>{t('Enter values from your clinical records.')}</p></BackgroundBox>
+        <BackgroundBox className={`assessment-card manual${sweepManual ? ' motion-sweep-card' : ''}`}>
+          <h2><span><Icon name="imgLucidePencil"/></span>{t('Enter Manually')}</h2>
+          <p>{t('Enter values from your clinical records.')}</p>
+          <svg className="assessment-clipboard" aria-hidden="true" viewBox="0 0 160 130" fill="none">
+            <defs>
+              <linearGradient id="paper-blue" x2="1" y2="1">
+                <stop stopColor="#41c7ff"/><stop offset="1" stopColor="#0646bc"/>
+              </linearGradient>
+            </defs>
+            <g transform="rotate(14 84 65)">
+              <rect x="43" y="14" width="82" height="106" rx="13" fill="url(#paper-blue)" stroke="#fff"/>
+              <rect x="50" y="22" width="68" height="90" rx="8" fill="#effaff"/>
+              <rect x="67" y="9" width="34" height="17" rx="6" fill="#176acf" stroke="#a7ecff"/>
+              <path d="M62 45h43M62 55h25M62 93h34" stroke="#b3d8fa" strokeWidth="5" strokeLinecap="round"/>
+            </g>
+            <rect x="12" y="61" width="83" height="41" rx="13" fill="#0876ed" fillOpacity=".88" stroke="#fff"/>
+            <path d="M23 82h16l5-8 7 19 8-25 6 14h19" stroke="white" strokeWidth="3" strokeLinejoin="round"/>
+          </svg>
+        </BackgroundBox>
         <BackgroundBox className="assessment-card">
           <h2><span><Icon name="imgLucideFileText"/></span>{t('Use Medical Report (OCR)')}</h2>
           <p>{t('Read a file in your browser. Saving a private copy to My Reports is optional.')}</p>
@@ -595,12 +762,13 @@ export function Assessment() {
           <BackgroundBox className="assessment-card">
             <h2>{t('Clinical measurements')}</h2>
             <MeasurementFields values={values} errors={errors} busy={busy} onChange={update}/>
+            <ChoiceFields values={values} errors={errors} busy={busy} onChange={update}/>
           </BackgroundBox>
           <BackgroundBox className="assessment-card assessment-guidance">
             <span><Icon name="imgLucideHeartPulse"/></span>
             <h2>{t('Use measured values')}</h2>
             <p>{t(exerciseRateGuidance)}</p>
-            <p>{t('Single-record CSV columns are age, trestbps, chol and thalach.')}</p>
+            <p>{t('Single-record CSV columns are age, trestbps, chol and thalach, optionally with sex (1 male, 0 female) and cp (chest pain type 1–4).')}</p>
           </BackgroundBox>
         </div>
         <div className="workflow-actions">
@@ -620,10 +788,14 @@ export function Assessment() {
             <dt><span className="measurement-icon"><Icon name={icon}/></span>{t(label)}</dt>
             <dd>{preview[key] === undefined ? t('Not entered') : <bdi dir="ltr">{preview[key]} <span>{t(unit)}</span></bdi>}</dd>
           </motion.div>)}
+          {choiceFields.map(([key, label, , , icon]) => <motion.div key={key} variants={valueCardMotion} data-missing={preview[key] === undefined}>
+            <dt><span className="measurement-icon"><Icon name={icon}/></span>{t(label)}</dt>
+            <dd>{preview[key] === undefined ? t('Not entered') : t(choiceName(key, preview[key]))}</dd>
+          </motion.div>)}
         </motion.dl>
         {(missingMeasurements.length > 0 || modelRangeIssues.length > 0) && <div className="assessment-result-notice">
           {missingMeasurements.length > 0 && <>
-          <p>{t('The current demo needs all four measured values to run.')}</p>
+          <p>{t('The current demo needs all six inputs to run.')}</p>
           <p>{missingMeasurements.length > 1 ? t('There isn’t enough information to show a result.') + ' ' : ''}{t('Still needed: {list}.', { list: missingMeasurements.map(([, label]) => t(label)).join(t(', ')) })}</p>
           </>}
           {modelRangeIssues.map(([key, label, unit]) => <p key={key}>{t('{label}: {value} is outside this demo’s data range ({range}).', { label: t(label), value: isolate(`${preview[key]} ${t(unit)}`), range: isolate(`${modelRanges[key].min}–${modelRanges[key].max} ${t(unit)}`) })}</p>)}
@@ -651,8 +823,9 @@ export function Assessment() {
             <p className="assessment-outcome-notice">{t('Informational assessment only. This is not a diagnosis.')}</p>
             <h3>{t(result.disease_pattern ? 'Model found a disease-present pattern' : 'Model found a disease-absent pattern')}</h3>
             <p>{t('This research score is not a diagnosis or your personal chance of heart disease.')}</p>
+            <p>{t('The model learned from people referred for heart testing, so it is less reliable for people without symptoms.')}</p>
           </div>
-          <AccuracyGauge holdout={result.holdout} modelScore={result.model_score} reducedMotion={reducedMotion}/>
+          <AccuracyGauge holdout={result.holdout} crossValidation={result.cross_validation} modelScore={result.model_score} reducedMotion={reducedMotion}/>
           {user?.emailVerified && <button type="button" disabled={busy} onClick={saveResult}>{t('Save assessment')}</button>}
         </motion.div>}
       </BackgroundBox>}

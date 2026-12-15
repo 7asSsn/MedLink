@@ -1,8 +1,11 @@
 /* Home AI Assessment card, after the owner's reference score card: soft blue-grey glass shell, translucent inner panels,
    a value row, a scale with an I-beam marker, an explanation, then a chips + legend panel. MedLink type (IBM Plex) and palette.
-   The scale is neutral blue on purpose: it shows research-model confidence bands, not clinical risk. */
+   The scale shows research-model confidence bands, not clinical risk. */
 .dashboard-hero .dashboard-assessment {
-  --scale: #d3e8fa 0%, #9ccdf3 38%, #55a7e9 60%, #1d7fd6 80%, #0d4f8f 100%;
+  --band-low: #20b67a;
+  --band-medium: #ffce39;
+  --band-high: #ef494b;
+  --scale: var(--band-low) 0% 48%, var(--band-medium) 65% 74%, var(--band-high) 87% 100%;
   display: block; min-height: 0; padding: 0;
   border: 1px solid #d3dfeb; border-radius: 24px;
   background: linear-gradient(160deg, #f4f8fcd9, #e6eef6cc 58%, #dfe9f3cc);
@@ -58,7 +61,7 @@
   display: block; padding: 0; border-radius: 0; background: none; color: #33506d; font-size: 13px; line-height: 1.3; font-weight: 400;
 }
 .dashboard-assessment [data-band="high"] .assessment-badge { color: #0d4f8f; }
-.dashboard-assessment [data-band="medium"] .assessment-badge { color: #1a6db8; }
+.dashboard-assessment [data-band="medium"] .assessment-badge { color: #155f9f; } /* AA on translucent glass over the coloured Home backdrop */
 
 /* Scale */
 .dashboard-assessment .assessment-scale { margin-block: 16px 12px; }
@@ -100,9 +103,9 @@
 .dashboard-assessment :is(.assessment-legend li, .assessment-chips li)::before {
   content: ""; flex: none; width: 3px; height: 10px; border-radius: 2px; background: var(--mark, #a9b9c9);
 }
-.dashboard-assessment [data-band="low"] { --mark: #8fc6f1; }
-.dashboard-assessment [data-band="medium"] { --mark: #3d93e0; }
-.dashboard-assessment [data-band="high"] { --mark: #0d4f8f; }
+.dashboard-assessment [data-band="low"] { --mark: var(--band-low); }
+.dashboard-assessment [data-band="medium"] { --mark: var(--band-medium); }
+.dashboard-assessment [data-band="high"] { --mark: var(--band-high); }
 .dashboard-assessment .assessment-chips { gap: 8px; margin-top: 12px; }
 .dashboard-assessment .assessment-chips li {
   display: flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid #dde6ef; border-radius: 999px;

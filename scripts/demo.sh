@@ -14,6 +14,8 @@ cleanup() { trap - INT TERM EXIT; echo; echo "Stopping the demo..."; for p in "$
 trap cleanup INT TERM EXIT
 need() { command -v "$1" >/dev/null || { echo "Missing $1. $2" >&2; exit 1; }; }
 need node "Install Node.js 20+."; need nc "Install netcat (nc)."; need python3 "Install Python 3.12."; need firebase "Install the Firebase CLI (npm i -g firebase-tools)."; need java "Install a Java 21 runtime (needed by the Firestore emulator)."
+# Preflight before starting anything: the verified UCI data must be present (venv and model are made below).
+python3 "$root/ai-service/bootstrap.py" --check-data || exit 1
 for port in 9099 8080 9199 5187 5186 5199; do
   if nc -z 127.0.0.1 "$port" 2>/dev/null; then echo "Port $port is already in use. Stop the other MedLink servers first." >&2; exit 1; fi
 done
@@ -30,9 +32,13 @@ echo "2/4 Starting the Flask assessment service on 127.0.0.1:5187..."
 py="$root/ai-service/.venv/bin/python"
 if [ ! -x "$py" ]; then
   echo "    First run: creating ai-service/.venv (needs internet once for pip)."
-  python3 -m venv "$root/ai-service/.venv"; "$py" -m pip install -q -r "$root/ai-service/requirements.txt"
+  "$(command -v python3.12 || command -v python3)" "$root/ai-service/bootstrap.py" --venv
 fi
-[ -f "$root/ai-service/artifacts/random-forest.joblib" ] || (cd "$root/ai-service" && "$py" train.py > "$logs/train.log" 2>&1)
+if [ ! -f "$root/ai-service/artifacts/random-forest.joblib" ]; then
+  echo "    First run: training the research model (verified UCI data required, see docs/DEMO.md)."
+  "$py" "$root/ai-service/bootstrap.py" --train > "$logs/train.log" 2>&1 || { cat "$logs/train.log" >&2; exit 1; }
+fi
+"$py" "$root/ai-service/bootstrap.py" --check
 (cd "$root/ai-service" && exec "$py" app.py) > "$logs/flask.log" 2>&1 &
 pids+=($!)
 wait_port 5187

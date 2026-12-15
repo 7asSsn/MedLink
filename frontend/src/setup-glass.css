@@ -1,0 +1,159 @@
+main.workflow-setup {
+  --surface: #ffffffb8;
+  --edge: #ffffffec;
+  --input: #ffffffde;
+  --outline: #c9ddf4;
+  --accent: #075bbb;
+  --soft: #e0eeff;
+  min-height:100dvh;
+  background: radial-gradient(ellipse at 8% 24%,#c7e5ff,transparent 58%),radial-gradient(ellipse at 97% 87%,#cdf3fa,transparent 55%),#f2f7ff;
+}
+[data-theme=dark] main.workflow-setup {
+  --surface:hsl(211 49% 19% / .84);--edge:hsl(0 0% 100% / .14);--input:hsl(213 44% 16%);--outline:hsl(212 34% 38%);--accent:hsl(209 100% 80%);--soft:hsl(212 48% 26%);
+  background:radial-gradient(ellipse at 10% 22%,hsl(213 60% 22%),transparent 60%),radial-gradient(ellipse at 96% 87%,hsl(192 79% 15%),transparent 55%),hsl(213 57% 10%);
+}
+.workflow-setup .workflow-sidebar {background:transparent}
+.workflow-setup .workflow-sidebar > p small { float: inline-end; color: var(--accent); }
+.workflow-setup .workflow-sidebar ol { margin-inline: -10px; }
+.workflow-setup .workflow-sidebar li {
+  padding: 6px 12px;
+  min-height: 56px;
+  gap: 13px;
+  border-radius: 16px;
+}
+.workflow-setup .workflow-sidebar li span { font-weight: 600; }
+.workflow-setup .workflow-sidebar li[data-complete] span {
+  transform: scale(.42);
+  color: transparent;
+}
+.workflow-setup .workflow-sidebar li[aria-current] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.workflow-setup .workflow-sidebar li[aria-current] span {
+  box-shadow: 0 0 0 3px white, 0 0 0 5px #65adff;
+}
+.workflow-setup .workflow-sidebar li:not(:last-child)::after {
+  inset-inline-start: 25px;
+  top: calc(50% + 18px);
+  height: calc(100% - 36px);
+}
+.workflow-setup .workflow-sidebar li[aria-current]::after {
+  top: calc(50% + 22px);
+  height: calc(100% - 40px);
+}
+.workflow-setup .workflow-sidebar li[data-complete]::after {
+  top: calc(50% + 10px);
+  height: calc(100% - 20px);
+  background: #69afff;
+}
+.workflow-setup .workflow-sidebar li[data-complete]:has(+ [aria-current])::after {
+  height: calc(100% - 32px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workflow-setup .workflow-sidebar li span { transition: transform .3s, box-shadow .25s; }
+  .workflow-setup .workflow-sidebar li,
+  .workflow-setup .workflow-sidebar li::after { transition: background-color .25s; }
+}
+.workflow-setup .workflow-heading,.workflow-setup .workflow-form {width:100%;max-width:832px;margin-inline:auto}
+.workflow-setup .workflow-heading{background:transparent}
+.workflow-setup .setup-tools{display:flex;width:fit-content;background:var(--surface);border:1px solid var(--edge);border-radius:28px;padding:3px;margin-inline-start:auto;margin-bottom:15px;box-shadow:0 5px 18px #10397d0a}
+.workflow-setup .setup-tools button{display:flex;align-items:center;gap:7px;background:transparent;color:var(--medlink-heading);padding:0 16px}
+.workflow-setup .setup-tools button:hover{background:var(--soft)}
+.setup-tools span{font-size:19px}
+.workflow-setup .workflow-form > .workflow-card,.workflow-setup[data-position="2"] :is(.blood-field,.conditions-field){
+  min-width:0;background:var(--surface);border:1px solid var(--edge);border-radius:26px;padding:clamp(18px,2vw,28px);box-shadow:0 14px 34px #1639720c;
+}
+.workflow-setup[data-position="2"] .workflow-form > .workflow-card{background:none;box-shadow:none;border:none;padding:0}
+/* background-color only: the shorthand would also clear the select chevron (background-image). */
+.workflow-setup .workflow-form .workflow-field :is(input,textarea,select){border:1px solid var(--outline);background-color:var(--input);color:var(--medlink-heading);border-radius:14px}
+.workflow-setup .workflow-form .workflow-field :is(input,textarea,select):focus{outline:2px solid var(--accent);outline-offset:1px}
+.workflow-setup .workflow-form .workflow-field textarea{height:auto}
+/* The custom dropdown (Allergy Type) matches the glass fields: same frame, fill, text and radius (review, 15 Dec 2026). */
+.workflow-setup .workflow-form .selection-trigger{border:1px solid var(--outline);background-color:var(--input);color:var(--medlink-heading);border-radius:14px}
+.workflow-setup .workflow-form .selection-trigger[aria-invalid="true"]{border-color:#bd3434}
+.workflow-setup .workflow-controls{justify-content:space-between}
+.workflow-setup .workflow-form :is(.choice-chip,.condition-list button,.workflow-controls button){border:1px solid var(--outline);background:var(--input);color:var(--accent);min-height:44px}
+.workflow-setup .workflow-form :is(button.workflow-primary,button[aria-pressed=true],.choice-chip:has(:checked),.other-conditions-row button){background:linear-gradient(130deg,#0a73e6,#0052be);color:white;border-color:transparent;box-shadow:0 5px 14px #0663cf22}
+.blood-picker{display:grid;grid-template-columns:minmax(0,1fr) 25%;gap:20px}
+.blood-picker .choice-chips{max-width:none}
+.blood-picker .choice-chip{padding:0 4px;gap:4px;border-radius:15px;font-size:17px}
+.blood-preview{display:grid;place-items:center;border-radius:20px;background:radial-gradient(#ff668330,#ff809015)}
+.blood-preview>*{grid-area:1/1}
+.blood-preview svg{width:min(90%,112px);filter:drop-shadow(0 9px 10px #ce18442b)}
+.blood-preview bdi{position:relative;z-index:1;color:white;font-weight:700;font-size:26px;padding-top:28px}
+.workflow-setup .conditions-field h2,.workflow-setup .blood-field h2{display:flex;align-items:center;gap:10px;margin:0}
+.workflow-setup :is(.conditions-field,.blood-field) h2:before{content:'';width:36px;height:36px;border-radius:13px;background:#fde7ef url('/design/home-mobile-LucideDroplet.svg') center/22px no-repeat}
+.workflow-setup .conditions-field h2:before{background:#d3f4eb url('/design/home-mobile-LucideHeartPulse.svg') center/22px no-repeat}
+.workflow-setup .condition-answer .choice-chip{flex:1 1 auto;border-radius:15px;padding:8px 12px}
+.workflow-setup .workflow-form .condition-list button{border-radius:24px;font-size:14px;min-height:39px;padding-inline:15px}
+.workflow-setup .other-conditions{border:0;background:none;padding:0}
+.condition-caption{display:flex;justify-content:space-between;align-items:center}
+.condition-caption bdi{font-size:13px;color:var(--medlink-text);font-weight:400}
+.workflow-setup .other-conditions-row{align-items:stretch;flex-direction:row}
+.workflow-setup .other-conditions-row button{width:auto;border-radius:14px}
+@media(prefers-reduced-motion:no-preference){
+.blood-preview bdi,.other-conditions{animation:setup-enter .22s ease-out}
+@keyframes setup-enter{from{opacity:0;transform:translateY(5px)}}
+}
+@media(max-width:900px){
+.blood-picker{display:block}
+.blood-field{position:relative}
+.blood-preview{position:absolute;inset-inline-end:15px;top:9px;width:48px;height:48px;background:none}
+.blood-preview svg{width:40px}
+.blood-preview bdi{font-size:12px;padding-top:10px}
+.blood-picker .choice-chip{font-size:15px;gap:1px;padding:0}
+}
+@media(max-width:720px){
+main.workflow-setup .workflow-body{padding:0 15px 26px}
+main.workflow-setup .workflow-heading{padding:calc(12px + env(safe-area-inset-top)) 0 0;margin:0 0 18px;min-height:0;background:none}
+.workflow-setup .setup-mobile-header{float:inline-start;margin:0}
+.workflow-setup .setup-mobile-header button{margin:4px 0}
+.workflow-setup .setup-tools button{padding-inline:12px}
+.workflow-setup .workflow-heading h1{clear:both}
+.workflow-setup .workflow-heading progress{top:0;height:4px}
+.workflow-setup .workflow-form > .workflow-card,.workflow-setup[data-position="2"] :is(.blood-field,.conditions-field){padding:16px;border-radius:22px}
+.workflow-setup .workflow-form .workflow-controls{padding-inline:0}
+.workflow-setup .workflow-form .condition-list button{padding-inline:11px}
+.workflow-setup .other-conditions-row button{padding-inline:12px}
+}
+
+/* The country prefix and national number share a single field surface. */
+.workflow-setup .workflow-form .contact-phone-input {
+  background: var(--input);
+  border-radius: 14px;
+  border-color: var(--outline);
+}
+.workflow-setup .workflow-form .contact-phone-input span {
+  color: var(--medlink-heading);
+  border-color: var(--outline);
+}
+.workflow-setup .workflow-form .workflow-field .contact-phone-input input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+  color: var(--medlink-heading);
+}
+.workflow-setup .workflow-form .contact-phone-input:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.workflow-setup .workflow-form .contact-phone-input[data-invalid] {
+  border-color: #bd3434;
+}
+
+.blood-picker .rh-options { margin-top: 14px; }
+.rh-options .choice-chips { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.rh-options legend { padding: 0; margin-bottom: 7px; font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  .rh-options { animation: setup-enter .24s ease-out; }
+  .blood-preview svg { animation: blood-pulse .38s ease-out; }
+}
+@keyframes blood-pulse {
+  0% { transform: scale(.9); }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}

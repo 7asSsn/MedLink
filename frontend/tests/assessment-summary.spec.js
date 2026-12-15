@@ -2,9 +2,10 @@
 // Emulators and synthetic accounts only. The only metric is the saved Random Forest model score with the approved display bands.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticSummary8!';
 const str = stringValue => ({ stringValue });
 
@@ -15,7 +16,7 @@ async function signIn(page, request, assessment, language = 'en') {
   const { idToken } = await (await request.post(`${accounts}:signInWithPassword?key=demo-key`, { data: { email, password, returnSecureToken: true } })).json();
   const fields = { position: { integerValue: '9' }, values: { mapValue: { fields: { name: str('Synthetic Patient'), allergiesAnswer: str('No'), medicationsAnswer: str('No') } } } };
   if (assessment) fields.assessment = { mapValue: { fields: {
-    disease_pattern: { booleanValue: assessment.pattern }, model: str('random_forest'), savedAt: { integerValue: String(Date.now()) },
+    disease_pattern: { booleanValue: assessment.pattern }, model: str(assessment.model ?? 'medlink-random-forest-6f-v2'), savedAt: { integerValue: String(Date.now()) },
     ...(assessment.score === undefined ? {} : { model_score: { doubleValue: assessment.score } }) } } };
   const seeded = await request.patch(`${documents}/patients/${uid}`, { headers: { Authorization: `Bearer ${idToken}` }, data: { fields } });
   expect(seeded.ok()).toBeTruthy();
@@ -117,7 +118,7 @@ for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 900 });
     await signIn(page, request, { pattern: true, score: 0.874 });
     const result = await page.evaluate(() => {
-      const fig = document.querySelector('.anatomy-ferro').getBoundingClientRect();
+      const fig = document.querySelector('.anatomy-spin').getBoundingClientRect();
       const boxes = [...document.querySelectorAll('.assessment-panel, .dashboard-assessment .dashboard-cta, #home-assessment')].map(el => el.getBoundingClientRect());
       return { overflow: document.documentElement.scrollWidth - innerWidth,
         overlaps: boxes.filter(b => !(b.right <= fig.left || fig.right <= b.left || b.bottom <= fig.top || fig.bottom <= b.top)).length };
@@ -125,3 +126,11 @@ for (const width of [320, 390, 768]) {
     expect(result).toEqual({ overflow: 0, overlaps: 0 });
   });
 }
+
+test('a result saved by an earlier model version is hidden until the assessment is run again', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, request, { pattern: true, score: 0.874, model: 'medlink-random-forest-4f-v1' });
+  await expect(card(page).getByText('Your saved result came from an earlier model version. Run the assessment again to update it.')).toBeVisible();
+  await expect(card(page).locator('.assessment-value-number')).toHaveText('—');
+  await expect(card(page).getByRole('button', { name: 'Remove saved assessment' })).toBeVisible();
+});

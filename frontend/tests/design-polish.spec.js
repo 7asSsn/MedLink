@@ -2,9 +2,10 @@
 // Local emulators and synthetic data only.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticDesign8!';
 const str = stringValue => ({ stringValue });
 
@@ -145,6 +146,13 @@ test('all five screens share one organic sidebar: same icons, sizes, tools and a
     await expect(nav.locator('[aria-current="page"] > span')).toHaveText(name);
     // Sub-pixel tolerance: the sidebar's item column starts at calc(var(--s) * 164px + 4px), a fractional offset.
     await expect.poll(async () => Math.abs((await sidebar(page)).pillOffset), { message: `pill on ${name}` }).toBeLessThanOrEqual(1);
+    // The pill glides between items; compare its settled state (two identical readings 150 ms apart), not a frame
+    // of the glide. A pill that settles at a different size still fails the equality check below.
+    await expect.poll(async () => {
+      const before = JSON.stringify(await sidebar(page));
+      await page.waitForTimeout(150);
+      return before === JSON.stringify(await sidebar(page));
+    }, { message: `sidebar settled on ${name}` }).toBe(true);
     seen[name] = await sidebar(page);
     await page.screenshot({ path: `${test.info().outputPath(name.replace(/\W+/g, '-'))}.png` });
   }

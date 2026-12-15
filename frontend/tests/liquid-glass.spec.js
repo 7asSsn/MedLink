@@ -3,9 +3,10 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { lowContrastText } from './helpers-contrast.js';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticGlass8!';
 const str = stringValue => ({ stringValue });
 const int = value => ({ integerValue: String(value) });
@@ -27,7 +28,7 @@ async function login(page, email) {
   await page.locator('#password').press('Enter');
   await expect(page.locator('.dashboard-home')).toBeVisible();
 }
-const saved = { disease_pattern: { booleanValue: false }, model_score: { doubleValue: 0.678 }, model: str('random_forest'),
+const saved = { disease_pattern: { booleanValue: false }, model_score: { doubleValue: 0.678 }, model: str('medlink-random-forest-6f-v2'),
   inputs: { mapValue: { fields: { age: int(54), trestbps: int(132), chol: int(210), thalach: int(154) } } } };
 
 for (const lang of ['en', 'ar']) {
@@ -45,7 +46,7 @@ for (const lang of ['en', 'ar']) {
     }
     const g = await page.evaluate(() => {
       const r = s => document.querySelector(s).getBoundingClientRect();
-      return { aside: r('.dashboard-nav'), content: r('.dashboard-home'), model: r('.anatomy-ferro'), start: r('.home-side-start'), end: r('.home-side-end'),
+      return { aside: r('.dashboard-nav'), content: r('.dashboard-home'), model: r('.anatomy-spin'), start: r('.home-side-start'), end: r('.home-side-end'),
         overflow: document.documentElement.scrollWidth - innerWidth };
     });
     expect(g.overflow).toBeLessThanOrEqual(0);
@@ -106,10 +107,7 @@ for (const theme of ['dark', 'light']) {
     expect(await lowContrastText(page), 'visibility').toEqual([]);
     await nav.getByRole('link', { name: 'AI Assessment' }).click();
     await expect(page.getByRole('heading', { name: 'Clinical Information' })).toBeVisible();
-    // Known, pre-existing (assessment.css, not part of this change; reported to the owner 2026-12-14): the approved
-    // "Review values" CTA starts its gradient at #38aaff, so white text reaches ~2.5:1 at the lightest stop. Only that one
-    // string is tolerated; any other low-contrast text still fails.
-    expect((await lowContrastText(page)).filter(entry => !entry.startsWith('Review values — ')), 'assessment').toEqual([]);
+    expect(await lowContrastText(page), 'assessment').toEqual([]);
   });
 }
 
@@ -127,4 +125,108 @@ test('the theme choice persists, and the landing page and public responder view 
     await page.waitForTimeout(500);
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/);
   }
+});
+
+for (const lang of ['en', 'ar']) {
+  test(`phone (${lang}): the tab bar holds only the five tabs; Settings › Preferences switches and keeps the theme`, async ({ page, request }) => {
+    await page.addInitScript(l => localStorage.setItem('medlink-language', l), lang);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page, await account(request));
+    // Owner decision 2026-12-14: on phones, language and theme live in Settings only.
+    for (const tool of ['.sidebar-language', '.theme-switch']) await expect(page.locator(tool)).toBeHidden();
+    await expect(page.locator('nav.dashboard-nav-mobile > :is(a, button)')).toHaveCount(5);
+    await page.locator('nav.dashboard-nav-mobile > :is(a, button)').nth(4).click();
+    await page.locator('.settings-tabs').getByRole('button', { name: lang === 'ar' ? 'التفضيلات' : 'Preferences' }).click();
+    const appearance = page.getByRole('group', { name: lang === 'ar' ? 'المظهر' : 'Appearance' });
+    const [light, dark] = lang === 'ar' ? ['فاتح', 'داكن'] : ['Light', 'Dark'];
+    await expect(appearance.getByRole('button', { name: light })).toHaveAttribute('aria-pressed', 'true');
+    await appearance.getByRole('button', { name: dark }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(appearance.getByRole('button', { name: dark })).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test('keyboard: every Home card control shows a focus ring that the glass wrapper does not clip; reduced motion hides the light', async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(page, await account(request, saved));
+  const inCards = await page.evaluate(() => [...document.querySelectorAll('.home-glass')].flatMap(card =>
+    [...card.querySelectorAll('a[href], button:not(:disabled), summary')].map(el => el.textContent.trim().slice(0, 30))));
+  expect(inCards.length).toBeGreaterThanOrEqual(8);
+  const seen = [];
+  for (let step = 0; step < 60 && seen.length < inCards.length; step++) {
+    await page.keyboard.press('Tab');
+    const state = await page.evaluate(() => {
+      const el = document.activeElement; const card = el?.closest('.home-glass');
+      if (!card) return null;
+      const s = getComputedStyle(el), r = el.getBoundingClientRect(), c = card.getBoundingClientRect();
+      const width = parseFloat(s.outlineWidth) || 0, offset = parseFloat(s.outlineOffset) || 0;
+      const reach = offset + width; // how far the ring extends outside the element
+      const inside = r.left - reach >= c.left - .5 && r.right + reach <= c.right + .5 && r.top - reach >= c.top - .5 && r.bottom + reach <= c.bottom + .5;
+      return { name: el.textContent.trim().slice(0, 30), ring: s.outlineStyle !== 'none' && width >= 2, inside };
+    });
+    if (state) seen.push(state);
+  }
+  expect(seen.map(s => s.name)).toEqual(inCards); // keyboard order = reading order of the card controls
+  expect(seen.filter(s => !s.ring || !s.inside)).toEqual([]);
+  // Reduced motion: the Spotlight light layers are hidden.
+  expect(await page.locator('.home-glass .spotlight-card__light').first().evaluate(el => getComputedStyle(el).display)).toBe('none');
+});
+
+for (const lang of ['en', 'ar']) {
+  test('Home scroll reaches the last action across breakpoints: ' + lang, async ({ page, request }) => {
+    await page.addInitScript(l => localStorage.setItem('medlink-language', l), lang);
+    await login(page, await account(request, saved));
+    const bottom = page.locator('.dashboard-home .emergency-actions button').last();
+    const heights = {};
+    for (const width of [1081, 1080, 961, 960, 768, 721, 720, 390, 320]) {
+      await page.setViewportSize({ width, height: 600 });
+      await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
+      await page.mouse.move(width / 2, 300);
+      await page.mouse.wheel(0, 4000);
+      await expect.poll(() => page.evaluate(() => Math.abs(document.scrollingElement.scrollHeight - innerHeight - scrollY))).toBeLessThan(2);
+      heights[width] = await page.evaluate(() => document.scrollingElement.scrollHeight);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await expect(bottom).toBeInViewport({ratio: 0.99});
+      await expect.poll(() => bottom.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      })).toBe(true);
+    }
+    expect(Math.abs(heights[1081] - heights[1080])).toBeLessThan(120);
+    await bottom.click();
+    await expect(page.locator('.dashboard-home')).toHaveCount(0);
+  });
+}
+
+test('Home assessment disclosures toggle by pointer and keyboard', async ({ page, request }) => {
+  await login(page, await account(request));
+  const disclosures = page.locator('.dashboard-home .assessment-panel details');
+  await expect(disclosures).toHaveCount(2);
+  for (const disclosure of await disclosures.all()) {
+    const summary = disclosure.locator('summary');
+    await summary.click();
+    await expect(disclosure).toHaveJSProperty('open', false);
+    await summary.press('Enter');
+    await expect(disclosure).toHaveJSProperty('open', true);
+  }
+});
+
+test('Home Scroll Reveal clears blur at the bottom and respects reduced motion', async ({page, request}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await login(page, await account(request, saved));
+  const word = page.locator('#home-emergency .home-scroll-reveal > span').first();
+  await expect(word).toHaveCSS('filter', /blur/);
+  await page.mouse.move(190, 400);
+  await page.mouse.wheel(0, 4000);
+  await expect(word).toHaveCSS('filter', 'none');
+  await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
+  await expect(word).toHaveCSS('filter', /blur/);
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await expect(word).toHaveCSS('filter', 'none');
+  await expect(word).toHaveCSS('opacity', '1');
 });

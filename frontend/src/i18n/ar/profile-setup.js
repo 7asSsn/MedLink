@@ -2,6 +2,10 @@
 // Medication names, blood types, units, phone numbers and emails stay as entered or catalogued.
 export default {
   // Verify email
+  'Local demo. No email will be sent to your inbox.': 'دي نسخة تجريبية محلية. مش هتوصلك رسالة على بريدك الإلكتروني.',
+  'Verify demo account': 'تفعيل الحساب التجريبي',
+  'Generate local link': 'إنشاء رابط محلي',
+  'Check the emulator terminal for the verification link.': 'ستجد رابط التحقق في نافذة تشغيل المحاكي.',
   'Verify your email': 'تأكيد البريد الإلكتروني',
   'Open the verification link sent to {email} to activate your account.': 'افتح رابط التحقق المرسل إلى {email} لتفعيل حسابك.',
   "I've verified my email": 'لقد أكّدت بريدي الإلكتروني',
@@ -188,6 +192,12 @@ export default {
   'Are you currently taking any medications?': 'هل تتناول أي أدوية حاليًا؟',
   'Medication {n}': 'الدواء {n}',
   'Dosage': 'الجرعة',
+  'Rh factor': 'عامل ريسس',
+  'Positive (+)': 'موجب (+)',
+  'Negative (−)': 'سالب (−)',
+  'Enter amount': 'اكتب الكمية',
+  'Enter the full dose': 'اكتب الجرعة كاملة',
+  'Pick a time or type your schedule': 'اختر موعدًا أو اكتب الجدول',
   'Dose you take, as prescribed.': 'الجرعة التي تتناولها كما وُصفت لك.',
   'Time / Schedule': 'الموعد / الجدول',
   'When you take it, as prescribed.': 'موعد تناولها كما وُصف لك.',

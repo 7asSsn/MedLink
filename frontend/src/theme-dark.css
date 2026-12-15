@@ -4,8 +4,8 @@
 /* Navigation and search icons are dark-ink SVG files: render them light. */
 [data-theme="dark"] .dashboard-nav nav img,
 [data-theme="dark"] .dashboard-search-lobe img,
-[data-theme="dark"] .dashboard-account summary img { filter: brightness(0) invert(.88); }
-
+[data-theme="dark"] .dashboard-account summary img,
+[data-theme="dark"] .dashboard-notifications summary img { filter: brightness(0) invert(.88); }
 /* The silhouette's soft lift stays a dark shadow (the generator would lighten it). */
 [data-theme="dark"] .glass-shape-shadow path { fill: rgba(0, 0, 0, .35); }
 

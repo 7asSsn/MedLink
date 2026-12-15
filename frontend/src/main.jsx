@@ -1,8 +1,8 @@
-import './theme';
+import { useTheme, toggleTheme } from './theme';
 import { appPath, currentPath } from './paths';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { authenticate, watchAccount } from './auth';
+import { authenticate, localVerification, watchAccount } from './auth';
 import { AccountWorkflow } from './workflow';
 import { Assessment } from './assessment';
 import { GlobalCursor } from './ui/global-cursor';
@@ -15,14 +15,20 @@ const icon = name => <img alt="" src={asset(name)} />;
 const mode = ({ '/register': 'register', '/forgot-password': 'reset' })[currentPath] || 'login';
 const register = mode === 'register';
 const reset = mode === 'reset';
+// Loopback emulator demo only: reset sets the new password directly (no email). Never in builds or LAN mode.
+const demoResetMode = reset && localVerification;
 const emailDomains = ['gmail.com', 'outlook.com', 'icloud.com', 'yahoo.com'];
 
 // Same visual language as the landing `.landing-language` link; out of flow so the English layout does not move.
-function LanguageSwitch() {
+function AuthPreferences() {
+  const dark = useTheme() === "dark";
+  const t = useT();
   const next = useLanguage() === 'ar' ? 'en' : 'ar';
-  return <button type="button" className="auth-language animated-link" lang={next} onClick={toggleLanguage}>
+  return <div className="auth-preferences">
+    <button type="button" aria-pressed={dark} aria-label={t("Dark mode")} onClick={toggleTheme}><span aria-hidden="true">{dark ? "☀" : "☾"}</span> {t(dark ? "Light" : "Dark")}</button>
+    <button type="button" className="auth-language animated-link" lang={next} onClick={toggleLanguage}>
     {next === 'ar' ? 'العربية' : 'English'}
-  </button>;
+  </button></div>;
 }
 
 function Brand() {
@@ -43,7 +49,7 @@ function Field({ label, name, type = 'text', placeholder, autoComplete }) {
   const [shown, setShown] = useState(false);
   return <div className="field"><label htmlFor={name}>{t(label)}</label><div className="input-wrap">
     <input id={name} name={name} required type={shown ? 'text' : type} placeholder={placeholder && t(placeholder)}
-      dir={type === 'password' ? 'ltr' : 'auto'} autoComplete={autoComplete} minLength={register && type === 'password' ? 8 : undefined}/>
+      dir={type === 'password' ? 'ltr' : 'auto'} autoComplete={autoComplete} minLength={(register || demoResetMode) && type === 'password' ? 8 : undefined}/>
     {type === 'password' && <button type="button" className="eye" aria-label={t((shown ? 'Hide ' : 'Show ') + label.toLowerCase())}
       aria-pressed={shown} onClick={() => setShown(!shown)}/>}
   </div>{register && name === 'password' && <small>{t('At least 8 characters, a number and a symbol')}</small>}</div>;
@@ -97,6 +103,7 @@ const authErrors = {
 };
 
 function AuthScreen() {
+  const demoReset = demoResetMode;
   const t = useT();
   const isArabic = useLanguage() === 'ar';
   useEffect(() => { document.title = t('MedLink | Patient access'); }, [isArabic]);
@@ -104,7 +111,7 @@ function AuthScreen() {
   const [busy, setBusy] = useState(false);
   async function run(fields) {
     if (busy) return;
-    if (register && (fields.password !== fields.confirm || !/\d/.test(fields.password) || !/[^\w\s]/.test(fields.password))) {
+    if ((register || demoReset) && (fields.password.length < 8 || fields.password !== fields.confirm || !/\d/.test(fields.password) || !/[^\w\s]/.test(fields.password))) {
       setMessage('Check the password requirements and confirm both passwords match.'); return;
     }
     setBusy(true); setMessage('');
@@ -114,6 +121,10 @@ function AuthScreen() {
       else location.replace(appPath('/account'));
     }
     catch (error) {
+      if (error.code === 'demo/reset-unavailable') {
+        setMessage('Local reset unavailable. Check the email or create a demo account.');
+        return;
+      }
       setMessage(authErrors[error.code] ?? 'Unable to complete this request. Please try again.');
     }
     finally { setBusy(false); }
@@ -122,19 +133,19 @@ function AuthScreen() {
   return <main className={mode}>{!reset && <BrandPanel/>}<section>
     {reset && <Brand/>}
     <div className="card"><header><h1><span className="desktop">{t(title)}</span><span className="mobile">{t(reset ? title : register ? 'Sign Up' : 'Sign In')}</span></h1>
-    <p>{t(reset ? 'Enter your email and we will send you a reset link.' : register ? 'Start your emergency medical profile.' : 'Log in to manage your medical profile.')}</p></header>
+    <p>{demoReset ? t('Local demo only. Enter your email and a new password with at least 8 characters, a number and a symbol. No email will be sent.') : t(reset ? 'Enter your email and we will send you a reset link.' : register ? 'Start your emergency medical profile.' : 'Log in to manage your medical profile.')}</p></header>
     <form onSubmit={e=>{e.preventDefault();run(Object.fromEntries(new FormData(e.currentTarget)));}}>
     {register && <Field label="Full name" name="name" placeholder="Your full name" autoComplete="name"/>}
     <EmailField/>
-    {!reset && <Field label="Password" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'}/>}
-    {register && <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password"/>}
+    {(!reset || demoReset) && <Field label={demoReset ? 'New password' : 'Password'} name="password" type="password" autoComplete={register || demoReset ? 'new-password' : 'current-password'}/>}
+    {(register || demoReset) && <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password"/>}
     {mode==='login' && <a className="forgot animated-link" href={appPath('/forgot-password')}>{t('Forgot password?')}</a>}
-    <button className="primary star-border" disabled={busy}><span className="desktop">{t(reset ? 'Send reset link' : register ? 'Create account' : 'Log in')}</span><span className="mobile">{t(reset ? 'Send reset link' : register ? 'Sign Up' : 'Sign In')}</span></button>
+    <button className="primary star-border" disabled={busy}>{demoReset ? t('Reset password and log in') : <><span className="desktop">{t(reset ? 'Send reset link' : register ? 'Create account' : 'Log in')}</span><span className="mobile">{t(reset ? 'Send reset link' : register ? 'Sign Up' : 'Sign In')}</span></>}</button>
     </form>
     <div className="switch">{reset ? <a className="animated-link" href={appPath('/login')}>{t('Back to log in')}</a> : register ? <>{t('Already have an account?')} <a className="animated-link" href={appPath('/login')}>{t('Log in')}</a></> : <><span className="desktop">{t('New to MedLink?')} <a className="animated-link" href={appPath('/register')}>{t('Create an account')}</a></span><span className="mobile">{t('Don’t have an account?')} <a className="animated-link" href={appPath('/register')}>{t('Sign up')}</a></span></>}</div>
     <div role="status">{t(message)}</div></div>
     {/* Last in tab order so Email stays the first stop; absolutely positioned, so it still shows in the top corner. */}
-    <LanguageSwitch/></section></main>;
+    <AuthPreferences/></section></main>;
 }
 
 function App() {

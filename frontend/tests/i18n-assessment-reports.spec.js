@@ -1,9 +1,10 @@
 // Arabic / RTL pass for the AI Assessment page and My Reports. Local emulators and synthetic data only.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticArabic88!';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
@@ -26,7 +27,7 @@ async function signIn(page, email) {
 }
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 // Latin words that may legitimately stay in English (product, file formats, units, model name, CSV columns, synthetic file name).
-const allowed = /Random Forest|MedLink|NFC|QR|PDFs?|JPG|PNG|CSV|OCR|AI|CDC|mg\/dL|mmHg|bpm|age|trestbps|chol|thalach|Cleveland|report\.png/g;
+const allowed = /Random Forest|MedLink|NFC|QR|PDFs?|JPG|PNG|CSV|OCR|AI|CDC|mg\/dL|mmHg|bpm|age|trestbps|chol|thalach|sex|cp|Cleveland|report\.png/g;
 const latinWords = async (page, selector) => {
   // The shared HoldButton's screen-reader hint (src/ui/hold-button.jsx) is translated by another workstream, so it is excluded here.
   const text = await page.locator(selector).first().evaluate(root => {
@@ -72,6 +73,8 @@ test('Assessment in Arabic: RTL, steps, validation, range notice, service error'
   await page.getByLabel('الكوليسترول الكلي', { exact: true }).fill('700');
   await page.getByLabel('ضغط الدم الانقباضي أثناء الراحة', { exact: true }).fill('132');
   await page.getByLabel('أقصى معدل لضربات القلب تم بلوغه', { exact: true }).fill('154');
+  await page.getByRole('radio', { name: 'ذكر' }).check();
+  await page.getByRole('radio', { name: 'ألم غير ناتج عن ذبحة' }).check();
   await page.getByRole('button', { name: /مراجعة القيم/ }).click();
   await expect(page.getByRole('heading', { name: 'مراجعة القيم السريرية' })).toBeVisible();
   await expect(page.locator('.assessment-result-notice')).toContainText('خارج نطاق بيانات هذا العرض التجريبي');
@@ -80,15 +83,15 @@ test('Assessment in Arabic: RTL, steps, validation, range notice, service error'
   // Fix the value, run with a mocked Flask 400 (error mapping), then the real service
   await page.getByLabel('الكوليسترول الكلي', { exact: true }).fill('210');
   await page.getByRole('button', { name: /مراجعة القيم/ }).click();
-  await page.route('**/api/assessment', route => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'Provide all four clinical measurements.' }) }));
+  await page.route('**/api/assessment', route => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'Provide all six assessment inputs.' }) }));
   await page.getByRole('button', { name: 'تشغيل التقييم التجريبي' }).click();
-  await expect(page.locator('.assessment-body > [role="status"]')).toContainText('أدخل القياسات السريرية الأربعة جميعها.');
+  await expect(page.locator('.assessment-body > [role="status"]')).toContainText('أدخل مدخلات التقييم الستة جميعها.');
   await page.unroute('**/api/assessment');
   await page.getByRole('button', { name: 'تشغيل التقييم التجريبي' }).click();
   await expect(page.getByText('هذا التقييم لأغراض معلوماتية فقط ولا يُعدّ تشخيصًا.')).toBeVisible();
   await expect(page.getByText('هذه النتيجة البحثية ليست تشخيصًا ولا تمثل احتمال إصابتك الشخصي بأمراض القلب.')).toBeVisible();
   await expect(page.locator('.assessment-accuracy')).toHaveAttribute('aria-label', /Random Forest.*ثقة النموذج (مرتفعة|متوسطة|منخفضة)/);
-  await expect(page.locator('.assessment-accuracy-count strong')).toContainText('73.8%');
+  await expect(page.locator('.assessment-accuracy-count strong')).toHaveText(['83.6% · 51/61', '75.6%']); // holdout, then cross-validation
   await expect(page.getByRole('button', { name: 'حفظ التقييم' })).toBeVisible();
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });

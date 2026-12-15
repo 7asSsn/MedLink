@@ -2,9 +2,10 @@
 // Local emulators and synthetic data only.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticSettings8!';
 const str = stringValue => ({ stringValue });
 const values = { name: str('Synthetic Patient'), gender: str('Female'), address: str('Synthetic address'), blood: str('O+'),
@@ -45,9 +46,10 @@ test('desktop: nav and content share a top edge, card height follows content, Se
   for (const name of ['My Account', 'Security', 'Privacy & Access', 'Preferences']) {
     await tab(page, name).click();
     await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
-    const nav = await box(page.locator('.settings-tabs'));
+    // Measured once the panel's entrance has settled; the 1px tolerance is unchanged.
+    await expect.poll(async () => Math.abs((await box(page.locator('.settings-tabs'))).top - (await box(page.locator('.settings-content'))).top),
+      { message: name }).toBeLessThanOrEqual(1);
     const content = await box(page.locator('.settings-content'));
-    expect(Math.abs(nav.top - content.top), name).toBeLessThanOrEqual(1);
     if (name !== 'My Account') expect(content.height, name).toBeLessThan(400);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }

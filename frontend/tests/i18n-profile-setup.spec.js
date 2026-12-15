@@ -1,9 +1,10 @@
 // Arabic / RTL coverage for the profile setup and edit workflow (emulator-backed app, synthetic accounts only).
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticProfile8!';
 
 const encode = value => {
@@ -47,7 +48,7 @@ const arabicLetters = /[\u0600-\u06FF]/;
 
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const missing = page => page.evaluate(() => [...window.__medlinkMissingArabic]);
-const allowed = /^(MedLink|NFC|QR|PDF|OCR|AI|JPG|PNG|MB|mg|RxNorm|Wikidata|INN|WHO|Firebase|Firestore|Synthetic|Patient|Contact|dust|condition|peanut|AB)$/;
+const allowed = /^(English|MedLink|NFC|QR|PDF|OCR|AI|JPG|PNG|MB|mg|RxNorm|Wikidata|INN|WHO|Firebase|Firestore|Synthetic|Patient|Contact|dust|condition|peanut|AB)$/;
 async function latinWords(page) {
   const text = await page.locator('main').first().innerText();
   // Option text inside selects (country names) is rendered by Intl in Arabic; any remaining Latin word is flagged.
@@ -117,9 +118,10 @@ test('Arabic setup: blood type, conditions, allergies and medications', async ({
   await signIn(page, email);
   await expect(page.getByRole('heading', { name: 'فصيلة الدم والأمراض المزمنة' })).toBeVisible();
   await expectRtl(page);
-  await expect(page.getByRole('radio', { name: 'A+' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'A', exact: true })).toBeVisible();
   await expect(page.getByText('لا أعرف')).toBeVisible();
-  await page.getByRole('radio', { name: 'O−' }).check();
+  await page.getByRole('radio', { name: 'O', exact: true }).check();
+  await page.locator('input[name=blood-rh][value="−"]').check();
   await expect(page.getByRole('button', { name: 'مسح الاختيار' })).toBeVisible();
 
   // Validation: no answer, then Yes without a selection, then Other without text.
@@ -157,9 +159,9 @@ test('Arabic setup: blood type, conditions, allergies and medications', async ({
   await expect(page.getByRole('option', { name: 'دواء' })).toBeVisible();
   await page.getByRole('option', { name: 'غذاء' }).click();
   await page.getByLabel('اسم مسبب الحساسية').fill('Synthetic peanut');
-  await page.getByLabel('الشدة').selectOption('Severe');
-  await expect(page.getByLabel('الشدة')).toHaveValue('Severe');
-  await expect(page.getByLabel('الشدة').locator('option', { hasText: 'شديدة' })).toHaveCount(1);
+  await page.getByRole('radio', { name: 'شديدة', exact: true }).check();
+  await expect(page.getByRole('radio', { name: 'شديدة' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'شديدة' })).toHaveValue('Severe');
   await expectNoOverflow(page);
   expect(await missing(page)).toEqual([]);
   await page.getByRole('button', { name: 'حفظ ومتابعة' }).click();
@@ -244,16 +246,38 @@ test('Arabic profile photo editor dialog', async ({ page, request }) => {
   expect(await missing(page)).toEqual([]);
 });
 
-test('English stays unchanged: headings, arrow Back label and left-to-right layout', async ({ page, request }) => {
+test('English stays unchanged: headings, plain Back label and left-to-right layout', async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, await makeAccount(request, 3), 'en');
   await expect(page.getByRole('heading', { name: 'Allergies', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-  // The arrow stays visible but is decorative: the accessible name is just "Back", matching Arabic.
   const back = page.locator('.workflow-controls').getByRole('button', { name: 'Back', exact: true });
   await expect(back).toBeVisible();
-  await expect(back).toHaveText('← Back');
+  await expect(back).toHaveText('Back');
   await expect(page.getByRole('button', { name: 'Choose an answer' })).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test('setup preferences keep blood choices and unfinished custom text', async ({ page, request }) => {
+  await signIn(page, await makeAccount(request, 2), 'en');
+  await page.getByRole('radio', { name: 'A', exact: true }).check();
+  await page.locator('input[name=blood-rh][value="+"]').check();
+  await page.getByRole('radio', { name: 'Yes', exact: true }).check();
+  await page.getByRole('button', { name: 'Other', exact: true }).click();
+  const field = page.locator('.other-conditions input');
+  await field.fill('Synthetic condition');
+  await page.locator('.setup-tools button').first().click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const theme = page.locator('.setup-tools button').last();
+  const before = await theme.getAttribute('aria-pressed');
+  await theme.click();
+  await expect(theme).not.toHaveAttribute('aria-pressed', before);
+  await expect(field).toHaveValue('Synthetic condition');
+  await expect(page.getByRole('radio', { name: 'A', exact: true })).toBeChecked();
+  await expect(page.locator('input[name=blood-rh][value="+"]')).toBeChecked();
+  for (const width of [320,390,768,1440]) {
+    await page.setViewportSize({width,height:900});
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  }
 });

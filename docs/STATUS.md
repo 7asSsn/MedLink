@@ -12,7 +12,7 @@ On branch `feat/arabic-rtl`, Claude continued while Codex quota was exhausted. A
 
 ## Random Forest assessment demo
 
-The local assessment route accepts four confirmed numeric values and calls a loopback Flask service running a scikit-learn Random Forest trained on the four matching UCI measurements. On the fixed Cleveland holdout, it classified 45 of 61 historical records correctly (73.8%; ROC AUC 0.794). Five-fold training-only CV accuracy was 62.4%, below the Logistic Regression baseline at 69.0%. External accuracy was 58.1% on eligible Hungarian records and 77.5% on VA records (equals the VA positive-class rate; balanced accuracy 0.59, so it does not indicate skill); no Swiss records had all four inputs. This misses the 85% project target and is research-demo evidence only, not clinical validation or an individual accuracy estimate. Dataset source, feature mapping and reproduction steps are in the [AI service README](../ai-service/README.md); full metrics are in [evaluation.json](../ai-service/evaluation.json).
+**Update 2026-12-15:** the model is now `medlink-random-forest-6f-v2` with six inputs (adds sex and chest pain type, owner decision): Cleveland holdout 83.6% (51/61, reused once after the input change), five-fold CV 75.6% ± 2.7 (primary estimate), Hungary 74.8%, VA 81.4%. The text below describes the earlier four-input model. The local assessment route accepts four confirmed numeric values and calls a loopback Flask service running a scikit-learn Random Forest trained on the four matching UCI measurements. On the fixed Cleveland holdout, it classified 45 of 61 historical records correctly (73.8%; ROC AUC 0.794). Five-fold training-only CV accuracy was 62.4%, below the Logistic Regression baseline at 69.0%. External accuracy was 58.1% on eligible Hungarian records and 77.5% on VA records (equals the VA positive-class rate; balanced accuracy 0.59, so it does not indicate skill); no Swiss records had all four inputs. This misses the 85% project target and is research-demo evidence only, not clinical validation or an individual accuracy estimate. Dataset source, feature mapping and reproduction steps are in the [AI service README](../ai-service/README.md); full metrics are in [evaluation.json](../ai-service/evaluation.json).
 
 The result card now animates the Random Forest's per-entry class score in a circular gauge, while showing the fixed Cleveland holdout accuracy separately as 73.8% (45/61). The per-entry score is an uncalibrated model output, not a personal disease probability or diagnosis. The input remains editable through age 130, but inference is allowed only inside the observed training ranges for all four fields. The reset-password page now has an animated blue/cyan glow and a soft blue card shadow. The Pages-mode build and inference smoke checks passed; the visual browser review remains pending. Details are in the latest [session log](11-Session-Logs/README.md).
 
@@ -231,3 +231,36 @@ Owner approved Phase 4 today. Implemented on `feat/p4-nfc-management` from `main
 ## 2026-12-13 · Home and anatomy polish
 
 Local follow-up on `feat/design-motion-pass` combines the assessment summary, adds explicit research confidence bands, switches the anatomy art to a continuously turning, surface-masked WebGL view sequence, and polishes navigation, search, profile controls and the signed-in Allergies editor. See the [session log](11-Session-Logs/2026-12-12_design-motion-pass.md) for benchmark results and limitations.
+
+**14 Dec 2026 · [Mobile measurement review](11-Session-Logs/2026-12-14-mobile-metrics.md)** Local implementation supersedes the initial card grid. Build and 13 targeted tests passed. Next check physical iOS and independent review.
+
+### 2026-12-14 – Home scrolling and controls
+
+Responsive Home grid, short-screen sidebar, mobile nav clearance, native summary disclosures and one-time React Bits Fade Content card reveals with reduced motion support. Anatomy remains stationary. Local emulator QA on port 5234: 37 Playwright tests passed including EN/AR wheel scrolling and keyboard input. Simulated touch reached 977/977 at 390×844. Build passed with bundle warnings. Full scroll lock was not reproduced. Physical device verification pending.
+
+Home now uses adapted React Bits ScrollReveal for measurement and emergency copy only. Verified scroll and reduced motion in Playwright, build passed.
+
+Home anatomy now has a one-time 1.1s fade and rise after the artwork loads in view, then stays still. Reduced motion bypasses the entrance. No WebGL or scroll handlers added.
+
+Home card finish option 2 applied. Frosted white-to-blue gradient and soft blue shadow via SpotlightCard style props. Checked desktop light and mobile dark with synthetic data.
+
+Home now uses a transparent full-length PNG adapted with ImageGen from the supplied 02_Front_Three_Quarter SVG embedded raster. Original files unchanged. CSS entry 1.45s and 5px hover lift, reduced motion supported.
+
+Owner reverted the half-body crop. Home shows the full transparent figure with entrance and hover motion.
+
+Home restored to original static anatomy.webp, neutral blue and faded at waist. No entrance or hover motion on artwork.
+
+Home now shows only the upper body from five supplied illustrations with traced silhouette masks. Drag or arrow keys cycle eight views including mirrored sides. No panel, controls, labels or autoplay.
+
+Home now uses a one-time 45 degree illustrated turn and pointer-local cyan lighting. Front and three-quarter images on a shallow WebGL surface, Canvas fallback, no drag or controls. Reduced motion starts at the final pose.
+
+## Submission candidate · 2026-12-15
+
+Branch `submission/candidate` (`.worktrees/submission`, uncommitted) carries the review remediation:
+- a reproducible model bootstrap
+- configurable test ports and a one-command CI-equivalent test stack
+- contrast and Arabic fixes
+- the approved audit hardening
+- updated tests
+
+The final gate ran from the extracted source package; results are in `~/Documents/MedLink-Submission-Package/TEST-EVIDENCE.md`. Nothing pushed, merged or deployed. Details: [session log](11-Session-Logs/2026-12-15_submission-candidate.md).

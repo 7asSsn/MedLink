@@ -25,6 +25,13 @@ media?.addEventListener?.('change', event => {
   apply();
 });
 
+export function setTheme(next) {
+  if (next !== 'dark' && next !== 'light') return;
+  theme = next;
+  try { localStorage.setItem(storageKey, theme); } catch { /* preference is optional */ }
+  apply();
+}
+
 export function toggleTheme() {
   theme = theme === 'dark' ? 'light' : 'dark';
   try { localStorage.setItem(storageKey, theme); } catch { /* preference is optional */ }

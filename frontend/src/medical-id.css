@@ -80,6 +80,8 @@ body { margin: 0; background: #eff5fd; }
   background: var(--mid-action); color: #fff; text-decoration: none; }
 .mid-call:hover { background: var(--mid-action-hover); }
 .mid-call:active { background: #0053a5; }
+/* A number that is not a valid international number is shown, but not as a call button (audit 2026-12-14). */
+.mid-call-static, .mid-call-static:hover, .mid-call-static:active { background: none; color: inherit; border: 1px solid currentColor; cursor: default; }
 .mid-call .mid-icon { width: 24px; height: 24px; }
 .mid-call-text { display: grid; flex: 1; min-width: 0; line-height: 1.25; text-align: start; }
 .mid-call-text strong { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }

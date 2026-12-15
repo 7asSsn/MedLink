@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="bg" x2=".9" y2=".5">
+<stop stop-color="#f5faff"/>
+<stop offset="1" stop-color="#e5e8ff"/>
+</linearGradient>
+<radialGradient id="cell" cx=".45" cy=".44" r=".56">
+<stop stop-color="#849ade"/>
+<stop offset=".38" stop-color="#9eaff4"/>
+<stop offset=".63" stop-color="#d7e2ff"/>
+<stop offset=".76" stop-color="#fafcff"/>
+<stop offset=".88" stop-color="#a6bcff"/>
+<stop offset="1" stop-color="#536bc7"/>
+</radialGradient>
+<filter id="blur">
+<feGaussianBlur stdDeviation="3"/>
+</filter>
+</defs>
+<rect width="400" height="200" fill="url(#bg)"/>
+<path d="M-20 44 Q170 206 290 48 T470 40V230H0Z" fill="#a2bfff33" stroke="#ffffff90"/>
+<path d="M-20 64 Q170 226 290 67 T470 40V230H0Z" fill="#ffffff60" stroke="#ffffff90"/>
+<path d="M-20 84 Q170 246 290 86 T470 40V230H0Z" fill="#a2bfff33" stroke="#ffffff90"/>
+<path d="M-20 104 Q170 266 290 105 T470 40V230H0Z" fill="#ffffff60" stroke="#ffffff90"/>
+<path d="M-20 124 Q170 286 290 124 T470 40V230H0Z" fill="#a2bfff33" stroke="#ffffff90"/>
+<g transform="translate(4 124) rotate(22)">
+<ellipse cy="6" rx="56" ry="33" fill="#486cc340" filter="url(#blur)"/>
+<ellipse rx="56" ry="33" fill="url(#cell)"/>
+<ellipse cy="-20.46" rx="27.439999999999998" ry="3.7950000000000004" fill="#fff9"/>
+</g>
+<g transform="translate(83 133) rotate(-32)">
+<ellipse cy="6" rx="25" ry="20" fill="#486cc340" filter="url(#blur)"/>
+<ellipse rx="25" ry="20" fill="url(#cell)"/>
+<ellipse cy="-12.4" rx="12.25" ry="2.3000000000000003" fill="#fff9"/>
+</g>
+<g transform="translate(159 105) rotate(27)">
+<ellipse cy="6" rx="57" ry="36" fill="#486cc340" filter="url(#blur)"/>
+<ellipse rx="57" ry="36" fill="url(#cell)"/>
+<ellipse cy="-22.32" rx="27.93" ry="4.140000000000001" fill="#fff9"/>
+</g>
+<g transform="translate(236 75) rotate(-44)">
+<ellipse cy="6" rx="20" ry="17" fill="#486cc340" filter="url(#blur)"/>
+<ellipse rx="20" ry="17" fill="url(#cell)"/>
+<ellipse cy="-10.54" rx="9.8" ry="1.955" fill="#fff9"/>
+</g>
+<g transform="translate(309 40) rotate(-35)">
+<ellipse cy="6" rx="41" ry="27" fill="#486cc340" filter="url(#blur)"/>
+<ellipse rx="41" ry="27" fill="url(#cell)"/>
+<ellipse cy="-16.74" rx="20.09" ry="3.105" fill="#fff9"/>
+</g>
+<g transform="translate(365 101) rotate(42)">
+<ellipse cy="6" rx="16" ry="13" fill="#486cc340" filter="url(#blur)"/>
+<ellipse rx="16" ry="13" fill="url(#cell)"/>
+<ellipse cy="-8.06" rx="7.84" ry="1.495" fill="#fff9"/>
+</g>
+<g transform="translate(295 135) rotate(12)">
+<ellipse cy="6" rx="28" ry="15" fill="#486cc340" filter="url(#blur)"/>
+<ellipse rx="28" ry="15" fill="url(#cell)"/>
+<ellipse cy="-9.3" rx="13.719999999999999" ry="1.725" fill="#fff9"/>
+</g>
+<g transform="translate(95 37) rotate(24)">
+<ellipse cy="6" rx="11" ry="8" fill="#486cc340" filter="url(#blur)"/>
+<ellipse rx="11" ry="8" fill="url(#cell)"/>
+<ellipse cy="-4.96" rx="5.39" ry="0.92" fill="#fff9"/>
+</g>
+<g transform="translate(206 177) rotate(40)">
+<ellipse cy="6" rx="12" ry="8" fill="#486cc340" filter="url(#blur)"/>
+<ellipse rx="12" ry="8" fill="url(#cell)"/>
+<ellipse cy="-4.96" rx="5.88" ry="0.92" fill="#fff9"/>
+</g>
+<g transform="translate(355 0) rotate(44)">
+<ellipse cy="6" rx="18" ry="14" fill="#486cc340" filter="url(#blur)"/>
+<ellipse rx="18" ry="14" fill="url(#cell)"/>
+<ellipse cy="-8.68" rx="8.82" ry="1.61" fill="#fff9"/>
+</g>
+</svg>

@@ -3,8 +3,7 @@ import { useLanguage, useT } from './i18n';
 
 // Home "AI Assessment" summary, laid out after the owner's reference score card (value + scale + explanation + chips/legend).
 // The only metric shown is the saved Random Forest model score (0–100 %) with the owner-approved display bands from
-// assessment-confidence.js (Low < 60, Medium 60–79.9, High >= 80). These are model-confidence bands, not clinical risk, so the scale
-// uses a neutral blue gradient instead of a green-to-red risk palette. No new medical values are derived here.
+// assessment-confidence.js (Low < 60, Medium 60–79.9, High >= 80). These are model-confidence bands, not clinical risk. No new medical values are derived here.
 const BANDS = [['Low', 0, 60], ['Medium', 60, 80], ['High', 80, 100]];
 
 // Same formatting as the dashboard's percent() helper, split into parts so the % sign can sit smaller beside the number.
@@ -50,37 +49,39 @@ export function AssessmentSummary({ latest, confidence, percent }) {
         <div className="assessment-scale-ends"><bdi>{percent(0)}</bdi><bdi>{percent(100)}</bdi></div>
       </div>
 
-      <h3 className="assessment-panel-title">
-        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 13V10M6.5 13V7M10 13V4.5M13.5 13V2.5"/></svg>
-        {t('About this score')}
-      </h3>
-      <p className="assessment-explanation">
-        {confidence ? t('This research score is not a diagnosis or your personal chance of heart disease.')
-          : latest ? t('Model score unavailable') : t('0% assessment progress')}
-      </p>
+      <details open>
+        <summary className="assessment-panel-title">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 13V10M6.5 13V7M10 13V4.5M13.5 13V2.5"/></svg>
+          {t('About this score')}
+        </summary>
+        <p className="assessment-explanation">
+          {confidence ? t('This research score is not a diagnosis or your personal chance of heart disease.')
+            : latest ? t('Model score unavailable') : t('0% assessment progress')}
+        </p>
+      </details>
       {latest && <p className="assessment-summary-notice">{t('Informational assessment only. This is not a diagnosis.')}</p>}
     </div>
 
     <div className="assessment-panel assessment-details-panel">
-      <div className="assessment-details-head">
-        <h3 className="assessment-panel-title">
+      <details open>
+        <summary className="assessment-panel-title">
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4M8 4.9h.01"/></svg>
           {t('Result details')}
-        </h3>
+        </summary>
         <div className="assessment-legend-wrap">
           <span className="assessment-legend-caption" id="assessment-legend-caption">{t('Model confidence')}</span>
           <ul className="assessment-legend" aria-labelledby="assessment-legend-caption">
             {BANDS.map(([band]) => <li key={band} data-band={band.toLowerCase()}>{t(band)}</li>)}
           </ul>
         </div>
-      </div>
-      <ul className="assessment-chips">
-        {pattern ? <>
-          <li>{pattern}</li>
-          <li>{t('Research result')}</li>
-        </> : null}
-        <li><bdi dir="ltr">Random Forest</bdi></li>
-      </ul>
+        <ul className="assessment-chips">
+          {pattern ? <>
+            <li>{pattern}</li>
+            <li>{t('Research result')}</li>
+          </> : null}
+          <li><bdi dir="ltr">Random Forest</bdi></li>
+        </ul>
+      </details>
     </div>
   </>;
 }

@@ -11,12 +11,18 @@ export const lowContrastText = page => page.evaluate(() => {
     for (let node = el; node; node = node.parentElement) {
       const s = getComputedStyle(node);
       if (/url\(/.test(s.backgroundImage)) return null; // photo / raster art: cannot judge
-      const stops = s.backgroundImage === 'none' ? [] : (s.backgroundImage.match(/rgba?\([^)]+\)/g) ?? []).map(parse);
-      if (stops.length) layers.push(stops);
+      // Each comma-separated background image is its own layer (first listed = top); split at top-level commas.
+      const images = []; let depth = 0, start = 0; const value = s.backgroundImage === 'none' ? '' : s.backgroundImage;
+      for (let i = 0; i < value.length; i++) {
+        if (value[i] === '(') depth++; else if (value[i] === ')') depth--;
+        else if (value[i] === ',' && depth === 0) { images.push(value.slice(start, i)); start = i + 1; }
+      }
+      if (value) images.push(value.slice(start));
+      for (const image of images) { const stops = (image.match(/rgba?\([^)]+\)/g) ?? []).map(parse); if (stops.length) layers.push(stops); }
       const bg = parse(s.backgroundColor);
       if (bg && bg[3] > 0) layers.push([bg]);
       const opaque = layer => layer.every(c => c[3] >= .99);
-      if (layers.length && opaque(layers[layers.length - 1])) break;
+      if (layers.some(opaque)) break; // an opaque layer on this element hides everything behind it
     }
     let unders = [[255, 255, 255, 1]];
     for (const layer of layers.reverse()) {

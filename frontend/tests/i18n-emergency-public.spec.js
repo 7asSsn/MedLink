@@ -2,9 +2,10 @@
 // Local emulators and synthetic data only. Display text only: no data contract is exercised differently.
 import { expect, test } from '@playwright/test';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const admin = { Authorization: 'Bearer owner' };
 const password = 'SyntheticI18n8!';
 const newToken = () => randomBytes(32).toString('base64url');

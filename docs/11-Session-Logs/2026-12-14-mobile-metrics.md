@@ -1,0 +1,4 @@
+# Mobile measurement review · 14 December 2026
+
+Local top-nav checkout, uncommitted. Claude started the review and raised navigation. Codex replaced the initial grid with Pocket metric detail and four selectors, corrected the nav target, and added a glass adjustment control and indeterminate report-reading animation. Files in frontend/src include assessment.jsx, assessment.css, dashboard.css, measurement-art.svg and i18n/ar/assessment-reports.js. Added tests/mobile-metric-review.spec.js.
+Vite 5234 with local emulators, synthetic data. Chrome passed 13 tests across mobile-metric-review, assessment-scrubber, i18n-dictionaries and i18n-assessment-reports. Production build passed. Checked 390px English and Arabic, dark English and desktop review. No deployment. Next verify real iOS Safari touch and safe area, and do independent review before merge.

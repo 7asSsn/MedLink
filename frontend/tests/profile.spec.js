@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { AUTH, FIRESTORE, firestoreChannel } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const documents = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)/documents';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const documents = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents';
 const password = 'SyntheticProfile8!';
 
 async function account(request, verified = true) {
@@ -98,7 +99,7 @@ test('PROF-01 failed read stays out of setup and retry restores the saved step',
     data: { fields: { position: { integerValue: '1' }, values: { mapValue: { fields: { name: { stringValue: 'Synthetic Patient' } } } } } },
   });
   expect(seeded.ok()).toBeTruthy();
-  const channel = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Listen\/channel/;
+  const channel = firestoreChannel('Listen');
   await page.route(channel, route => route.abort());
   await login(page, owner);
   await expect(page.getByRole('heading', { name: 'We couldn’t load your profile' })).toBeVisible({ timeout: 12000 });
@@ -112,7 +113,7 @@ test('PROF-01 interrupted save offers retry, preserves inputs and resumes only a
   await login(page, await account(request));
   await page.getByLabel('Full Name', { exact: true }).fill('Synthetic Patient');
   await page.getByLabel('Address').fill('Synthetic address');
-  const channel = /127\.0\.0\.1:8080\/google\.firestore\.v1\.Firestore\/Write\/channel/;
+  const channel = firestoreChannel('Write');
   await page.route(channel, route => route.abort());
   const save = page.getByRole('button', { name: 'Save & Continue', exact: true });
   await save.click();
@@ -149,4 +150,12 @@ test('PROF-01 anonymous, unverified and other owners cannot read or mutate a pro
   await login(page, unverified);
   await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Personal Information', exact: true })).toHaveCount(0);
+});
+
+test('local verification is explicit and opens personal information for a new demo account', async ({page, request}) => {
+  const owner = await account(request, false);
+  await login(page, owner);
+  await expect(page.getByText(/No email will be sent/)).toBeVisible();
+  await page.getByRole('button', { name: 'Verify demo account' }).click();
+  await expect(page.getByRole('heading', { name: 'Personal Information', exact: true })).toBeVisible();
 });

@@ -3,9 +3,10 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { AUTH, FIRESTORE } from './emulators.js';
 
-const accounts = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts';
-const database = 'http://127.0.0.1:8080/v1/projects/demo-medlink/databases/(default)';
+const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
+const database = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)';
 const documents = `${database}/documents`;
 const admin = { Authorization: 'Bearer owner' }; // emulator-only rules bypass, used to inspect state
 const password = 'SyntheticEmergency8!';

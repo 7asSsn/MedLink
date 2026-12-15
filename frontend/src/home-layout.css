@@ -1,13 +1,30 @@
 /* Home (Liquid Glass brief §2, §5): floating header with the organic search, then three balanced tracks with the anatomy
    free-standing in the centre. Start side: AI Assessment, saved measurements, NFC emergency card. End side: profile completion,
    consolidated medical information (quick access) and reports. Logical tracks: Arabic mirrors the sides, the model stays centred. */
+/* Soft coloured light behind Home so the frosted cards read as glass (fixed, so it shifts behind the cards on scroll). */
+main.dashboard:has(.dashboard-home) {
+  background:
+    radial-gradient(42vw 36vw at 16% 18%, rgba(88, 165, 255, .2), transparent 70%),
+    radial-gradient(38vw 34vw at 86% 30%, rgba(74, 196, 230, .17), transparent 70%),
+    radial-gradient(46vw 40vw at 60% 96%, rgba(122, 140, 255, .13), transparent 70%),
+    linear-gradient(90deg, #f3f7fc, #e6effb);
+  background-attachment: fixed;
+}
 main.dashboard > .dashboard-content { padding-block: 8px 40px; padding-inline: 4px clamp(20px, 2.4vw, 36px); }
 
-/* Header: no enclosing card. */
-.dashboard-content > .dashboard-toolbar { padding: 14px 0 6px; background: none; border: 0; }
+/* Long names never push into the search: the account name is capped with an ellipsis. */
+.dashboard-content > .dashboard-toolbar .dashboard-account summary bdi { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Header: no enclosing card. The organic search sits in the horizontal centre (owner request 2026-12-14); account controls
+   keep the inline end. Grid columns are logical, so Arabic mirrors without moving the search off centre. */
+.dashboard-content > .dashboard-toolbar {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px) minmax(0, 1fr); align-items: center;
+  padding: 14px 0 6px; background: none; border: 0;
+}
+.dashboard-content > .dashboard-toolbar > .dashboard-search { grid-column: 2; width: 100%; }
+.dashboard-content > .dashboard-toolbar > .dashboard-account-actions { grid-column: 3; justify-self: end; }
 .dashboard-content > .dashboard-toolbar .dashboard-account summary,
 .dashboard-content > .dashboard-toolbar .dashboard-notifications summary {
-  background: var(--glass-fill); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow), inset 0 0 0 1px var(--glass-line);
+  background: var(--glass-fill); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow), inset 0 0 0 1px var(--glass-line);
 }
 
 /* Organic search: capsule + neck + circular lobe (shape drawn by GlassShape; geometry in ui/organic-shape.jsx). */
@@ -16,6 +33,7 @@ main.dashboard > .dashboard-content { padding-block: 8px 40px; padding-inline: 4
   padding-block: 0; padding-inline: 26px calc(var(--h) * 101 / 66 + 4px);
   border: 0; border-radius: 0; background: none; outline: none;
 }
+.dashboard-toolbar .dashboard-search input { padding: 8px; }
 .dashboard-toolbar .dashboard-search:focus-within { background: none; outline: none; border-color: transparent; }
 .dashboard-toolbar .dashboard-search:focus-within .glass-shape-line path { stroke: #317ac4; stroke-width: 2.5; filter: none; } /* the single focus indicator */
 [dir="rtl"] .dashboard-toolbar .dashboard-search .glass-shape { transform: scaleX(-1); } /* mirror the silhouette, not the text */
@@ -32,10 +50,10 @@ main.dashboard > .dashboard-content { padding-block: 8px 40px; padding-inline: 4
 
 .dashboard-home {
   display: grid; align-items: start; gap: 22px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); /* larger centre for the model (owner, 2026-12-14) */
   grid-template-areas: "start anatomy end";
 }
-.dashboard-home .home-anatomy { grid-area: anatomy; }
+.dashboard-home .home-anatomy { grid-area: anatomy; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .dashboard-home .home-side-start { grid-area: start; }
 .dashboard-home .home-side-end { grid-area: end; }
 .dashboard-home .home-side { display: grid; gap: 18px; min-width: 0; }
@@ -43,27 +61,30 @@ main.dashboard > .dashboard-content { padding-block: 8px 40px; padding-inline: 4
 /* Free-standing anatomy: no card; centred in the content area between the two tracks. */
 .dashboard-home .home-anatomy {
   position: sticky; top: 24px; display: grid; place-items: center; min-width: 0;
-  height: clamp(460px, calc(100dvh - 170px), 760px); padding: 0; border: 0; background: none; box-shadow: none; overflow: visible;
+  height: clamp(420px, min(100svh - 108px, 47vw), 820px); padding: 0; border: 0; background: none; box-shadow: none; overflow: visible;
 }
 .dashboard-home .assessment-figure {
   position: relative; inset: auto; z-index: auto; display: grid; place-items: center;
+  min-height: 0; min-width: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   width: 100%; height: 100%; overflow: visible; pointer-events: none;
 }
-.dashboard-home .assessment-figure .anatomy-ferro { height: auto; width: 100%; max-height: 100%; margin-inline: auto; }
-.dashboard-home .anatomy-ferro-toggle {
-  width: 44px; height: 44px; background: var(--glass-fill); backdrop-filter: var(--glass-blur);
-  border: 0; box-shadow: var(--glass-shadow), inset 0 0 0 1px var(--glass-line);
-}
-
 /* Liquid glass cards */
 .dashboard-home :is(.home-card, .dashboard-emergency, .dashboard-quick),
 .dashboard-home .dashboard-hero .dashboard-assessment {
-  border: 0; border-radius: 26px; background: var(--glass-fill);
+  border: 1px solid transparent; border-bottom-color: white; border-radius: 26px;
+  background: linear-gradient(170deg, rgba(255, 255, 255, .96) 55%, #e0f2ff);
   backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow), inset 0 0 0 1px var(--glass-line), inset 0 1px 0 rgba(255, 255, 255, .8);
+  /* fine top highlight + faint inner reflection + minimal soft shadow */
+  box-shadow: 0 8px 26px rgba(28, 61, 94, .07), inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -18px 30px -24px rgba(255, 255, 255, .55);
   transition: box-shadow .2s ease, background-color .2s ease;
 }
 .dashboard-home .dashboard-hero section { min-height: 0; }
+/* The assessment card's inner panels become glass too. */
+.dashboard-home .dashboard-assessment .assessment-panel {
+  border: 1px solid rgba(255, 255, 255, .7); background: var(--glass-inner);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(28, 61, 94, .04);
+}
+@media (hover: hover) { .dashboard-home .dashboard-assessment .assessment-panel:hover { background: rgba(255, 255, 255, .5); } }
 .dashboard-home .dashboard-assessment .assessment-hero-copy { padding-inline: clamp(16px, 1.5vw, 22px); padding-block: 20px; }
 .dashboard-home .dashboard-assessment .assessment-summary-copy { min-height: 0; padding-inline-end: 0; }
 .dashboard-home :is(.home-card, .dashboard-emergency, .dashboard-quick) h2 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
@@ -72,7 +93,7 @@ main.dashboard > .dashboard-content { padding-block: 8px 40px; padding-inline: 4
 .dashboard-home .home-measurements { display: block; min-height: 0; padding: 18px 20px; }
 .home-card-note { margin: 4px 0 0; color: #4a6580; font-size: 13px; }
 .home-measurements dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0; }
-.home-measurements dl > div { padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .5); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.home-measurements dl > div { padding: 12px 14px; border-radius: 16px; background: var(--glass-inner); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), inset 0 1px 0 rgba(255, 255, 255, .9); }
 .home-measurements dt { color: #4a6580; font-size: 12px; line-height: 1.35; }
 .home-measurements dd { margin: 6px 0 0; color: var(--medlink-heading); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .home-measurements dd small { color: #4a6580; font-size: 12px; font-weight: 400; }
@@ -94,31 +115,71 @@ main.dashboard > .dashboard-content { padding-block: 8px 40px; padding-inline: 4
 .dashboard-home .dashboard-quick { padding: 18px 20px; }
 .dashboard-home .dashboard-quick h2 { margin-bottom: 12px; }
 .dashboard-home .dashboard-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.dashboard-home .dashboard-shortcuts button { min-height: 96px; border: 0; border-radius: 18px; background: rgba(255, 255, 255, .5); box-shadow: inset 0 0 0 1px var(--glass-line); }
-.dashboard-home .dashboard-shortcuts button.blood-card { background: rgba(255, 236, 238, .6); }
-
-@media (hover: hover) {
-  .dashboard-home :is(.home-card, .dashboard-emergency, .dashboard-quick):hover,
-  .dashboard-home .dashboard-hero .dashboard-assessment:hover { box-shadow: 0 14px 34px rgba(28, 61, 94, .12), inset 0 0 0 1px var(--glass-line), inset 0 1px 0 rgba(255, 255, 255, .8); }
+.dashboard-home .dashboard-shortcuts button { min-height: 96px; border: 0; border-radius: 18px; background: var(--glass-inner); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), inset 0 1px 0 rgba(255, 255, 255, .9); }
+.dashboard-home .dashboard-shortcuts button.blood-card { background: rgba(255, 228, 232, .42); }
+@media (min-width: 721px) { /* stacked tiles: icon and text centred in the card */
+  .dashboard-home .dashboard-shortcuts button:not(.dashboard-completion) { justify-items: center; align-content: center; text-align: center; }
 }
 
+/* Below 1361px the centred search would meet the account cluster (long names): search first, account at the end. */
+@media (max-width: 1360px) {
+  .dashboard-content > .dashboard-toolbar { grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; }
+  .dashboard-content > .dashboard-toolbar > .dashboard-search { grid-column: 1; max-width: 460px; }
+  .dashboard-content > .dashboard-toolbar > .dashboard-account-actions { grid-column: 2; }
+}
 /* Narrower desktops: slimmer centre. */
 @media (max-width: 1280px) {
-  .dashboard-home { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr); gap: 18px; }
+  .dashboard-home { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; }
 }
-/* Tablet and phone: one column in reading order (assessment side, model, information side); the model stays centred. */
+/* Preserve space for the actions instead of stacking at the sidebar breakpoint. */
+@media (min-width: 961px) and (max-width: 1150px) {
+  .dashboard-home { grid-template-columns: minmax(0, 1fr) minmax(0, .84fr) minmax(0, 1fr); gap: 14px; }
+}
+@media (min-width: 721px) and (max-width: 960px) {
+  .dashboard-home {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "start anatomy" "start end";
+    grid-template-rows: auto 1fr;
+    gap: 16px;
+  }
+  .dashboard-home .home-anatomy { position: static; height: 300px; }
+}
 @media (max-width: 1080px) {
-  .dashboard-home { grid-template-columns: minmax(0, 1fr); grid-template-areas: "start" "anatomy" "end"; }
-  .dashboard-home .home-anatomy { position: relative; top: auto; justify-self: center; width: min(100%, 360px); height: 420px; }
-  .dashboard-toolbar .dashboard-search { width: auto; flex: 1 1 0; }
+  .dashboard-content > .dashboard-toolbar { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+  .dashboard-content > .dashboard-toolbar > .dashboard-search { grid-column: 1; }
+  .dashboard-content > .dashboard-toolbar > .dashboard-account-actions { grid-column: 2; }
+}
+@media (max-width: 1150px) {
+  .dashboard-home :is(.dashboard-quick, .dashboard-emergency, .home-measurements, .dashboard-completion.home-card) { padding: 14px; }
+  .dashboard-home .dashboard-shortcuts button { padding: 10px; min-width: 0; overflow-wrap: break-word; }
+  .dashboard-home .dashboard-shortcuts button > span { padding-inline-end: 0; }
+  .dashboard-home .home-side { gap: 14px; }
 }
 @media (max-width: 720px) {
-  main.dashboard > .dashboard-content { padding: 0 max(16px, env(safe-area-inset-right)) calc(140px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
-  .dashboard-home { gap: 14px; }
-  .dashboard-home .home-anatomy { width: min(100%, 280px); height: 300px; }
-  .dashboard-home .dashboard-shortcuts { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-content > .dashboard-toolbar { display: none; }
+  main.dashboard > .dashboard-content { padding: 0 max(16px, env(safe-area-inset-right)) calc(116px + 2 * env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .dashboard-home { grid-template-columns: minmax(0, 1fr); grid-template-areas: "start" "anatomy" "end"; gap: 14px; }
+  .dashboard-home .home-anatomy { position: static; height: clamp(270px, 88vw, 410px); }
   .dashboard-home .dashboard-emergency { display: block; }
+  .dashboard-home :is(button, a, summary) { scroll-margin-block: 80px calc(110px + 2 * env(safe-area-inset-bottom)); }
+  main.dashboard:has(.dashboard-home) { background-attachment: scroll; }
 }
+.dashboard-home .assessment-hero-copy { pointer-events: auto; }
+.dashboard-home .assessment-hero-actions :is(a, button), .dashboard-home .emergency-actions button, .dashboard-home .dashboard-folder {
+  min-height: 46px; white-space: normal; text-align: center; justify-content: center;
+}
+.dashboard-home .assessment-panel summary {
+  min-height: 44px; cursor: pointer; list-style: none; pointer-events: auto;
+}
+.dashboard-home summary::-webkit-details-marker { display: none; }
+.dashboard-home .assessment-panel summary::after {
+  content: ""; width: 7px; height: 7px; margin-inline-start: auto;
+  border-inline-end: 2px solid; border-bottom: 2px solid; transform: rotate(45deg);
+}
+.dashboard-home .assessment-panel details[open] summary::after { transform: rotate(225deg); }
+.dashboard-home .assessment-panel summary:dir(rtl)::after { border-inline: 0; border-right: 2px solid; }
+.dashboard-home .assessment-panel summary:focus-visible { outline: 2px solid #126cc1; outline-offset: 2px; }
+.dashboard-home .assessment-panel summary:hover { color: #075dc3; }
 
 @media (forced-colors: active) {
   .dashboard-home :is(.home-card, .dashboard-emergency, .dashboard-quick),

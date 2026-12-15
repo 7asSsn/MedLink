@@ -1,4 +1,4 @@
-"""Train and evaluate MedLink's four-feature Random Forest research model."""
+"""Train and evaluate MedLink's six-input Random Forest research model."""
 import json
 import math
 from importlib.metadata import version
@@ -23,11 +23,15 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parent
-FEATURES = ["age", "trestbps", "chol", "thalach"]
+NUMERIC_FEATURES = ["age", "trestbps", "chol", "thalach"]
+# UCI codes: sex 1 = male, 0 = female; cp (chest pain type) 1 = typical angina,
+# 2 = atypical angina, 3 = non-anginal pain, 4 = asymptomatic.
+CATEGORY_CODES = {"sex": (0, 1), "cp": (1, 2, 3, 4)}
+FEATURES = NUMERIC_FEATURES + list(CATEGORY_CODES)
 TARGET = "disease"
 SITES = ("cleveland", "hungarian", "switzerland", "va")
 SEED = 42
-MODEL_VERSION = "medlink-random-forest-4f-v1"
+MODEL_VERSION = "medlink-random-forest-6f-v2"
 DATASET_CITATION = (
     "Janosi, A., Steinbrunn, W., Pfisterer, M., & Detrano, R. (1989). "
     "Heart Disease. UCI Machine Learning Repository. DOI: 10.24432/C52P4X."
@@ -35,11 +39,20 @@ DATASET_CITATION = (
 
 
 def load_site(site):
-    """Load the UCI processed file, using the four UI measurements and label."""
-    rows = pd.read_csv(ROOT / "data" / f"processed.{site}.data", header=None, na_values="?")
-    rows = rows.iloc[:, [0, 3, 4, 7, 13]].apply(pd.to_numeric, errors="coerce")
+    """Load the UCI processed file, using the six UI inputs and the label."""
+    path = ROOT / "data" / f"processed.{site}.data"
+    if not path.is_file():
+        raise SystemExit(
+            f"Missing {path.relative_to(ROOT)}. The UCI Heart Disease files are not stored in Git.\n"
+            "Run `python3 bootstrap.py --fetch` (download from UCI) or "
+            "`python3 bootstrap.py --from <heart+disease.zip or folder>`; both verify the files."
+        )
+    rows = pd.read_csv(path, header=None, na_values="?")
+    rows = rows.iloc[:, [0, 3, 4, 7, 1, 2, 13]].apply(pd.to_numeric, errors="coerce")
     rows.columns = FEATURES + [TARGET]
-    valid = rows[FEATURES].gt(0).all(axis=1) & rows[TARGET].isin(range(5))
+    valid = rows[NUMERIC_FEATURES].gt(0).all(axis=1) & rows[TARGET].isin(range(5))
+    for feature, codes in CATEGORY_CODES.items():
+        valid &= rows[feature].isin(codes)
     clean = rows.loc[valid].copy()
     clean[TARGET] = clean[TARGET].gt(0).astype(int)
     return len(rows), clean
@@ -112,7 +125,7 @@ def main():
     cohorts = {site: load_site(site) for site in SITES}
     cleveland = cohorts["cleveland"][1]
 
-    # Remove repeated four-value vectors before splitting so one vector cannot
+    # Remove repeated input vectors before splitting so one vector cannot
     # appear on both sides of the Cleveland holdout.
     duplicates = cleveland.duplicated(FEATURES, keep=False)
     clean = cleveland.loc[~duplicates].copy()
@@ -142,7 +155,7 @@ def main():
             "min": float(x_train[feature].min()),
             "max": float(x_train[feature].max()),
         }
-        for feature in FEATURES
+        for feature in NUMERIC_FEATURES
     }
     validation = {
         "split": "5-fold stratified cross-validation on training records only",
@@ -172,6 +185,7 @@ def main():
         "training_rows": int(len(train)),
         "feature_names": FEATURES,
         "input_ranges": input_ranges,
+        "category_codes": {feature: list(codes) for feature, codes in CATEGORY_CODES.items()},
         "target_definition": "num > 0: positive historical angiographic disease label; num = 0: absent label",
         "dataset": {
             "name": "UCI Heart Disease, processed Cleveland cohort",
@@ -190,7 +204,7 @@ def main():
         "cross_validation": validation,
         "holdout": holdout_metrics,
         "data_audit": {
-            site: {"total_rows": int(total), "eligible_four_feature_records": int(len(records))}
+            site: {"total_rows": int(total), "eligible_records": int(len(records))}
             for site, (total, records) in cohorts.items()
         },
         "external": external,
@@ -210,6 +224,7 @@ def main():
         "model_version": MODEL_VERSION,
         "feature_names": FEATURES,
         "input_ranges": input_ranges,
+        "category_codes": {feature: list(codes) for feature, codes in CATEGORY_CODES.items()},
         "target_definition": metrics["target_definition"],
         "dataset": metrics["dataset"],
         "training_rows": metrics["training_rows"],

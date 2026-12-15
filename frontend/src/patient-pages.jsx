@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
 import { appPath } from './paths';
-import { DashboardNav, percent } from './dashboard';
+import { DashboardHeader, DashboardNav, percent } from './dashboard';
 import { Avatar, EditPhotoButton, usePhotoEditor } from './profile-photo';
 import { bloodLabel, conditionsSummary, LISTED_CONDITIONS } from './conditions';
 import { getLanguage, setLanguage, t as translate, useLanguage, useT } from './i18n';
+import { setTheme, useTheme } from './theme';
 import './patient-pages.css';
+import './profile-overview.css';
 
 const sections = [
-  ['Personal Information', 'Your name, gender and address.', 'Name and contact details', 'UserRound', 0],
-  ['Blood Type', 'Your blood group and Rh factor (e.g., O+, A−).', '', 'Droplet', 2],
+  ['Blood Type', 'Your blood group and Rh factor (e.g., O+, A−).', '', 'Droplet', 'blood'],
   ['Allergies', 'Known allergies and their reactions (e.g., antibiotics, food).', 'Review your allergies', 'ShieldAlert', 3],
-  ['Chronic Conditions', 'Long-term health conditions (e.g., diabetes, hypertension).', 'Review your health conditions', 'HeartPulse', 2],
-  ['Medications', 'Your current medications and dosage (e.g., name, dose, frequency).', 'Names, dose and schedule', 'Pill', 4],
   ['Emergency Contacts', 'People to contact in case of an emergency.', 'People to contact', 'UsersRound', 1],
+  ['Personal Information', 'Your name, gender and address.', 'Name and contact details', 'UserRound', 0],
+  ['Chronic Conditions', 'Long-term health conditions (e.g., diabetes, hypertension).', 'Review your health conditions', 'HeartPulse', 'conditions'],
+  ['Medications', 'Your current medications and dosage (e.g., name, dose, frequency).', 'Names, dose and schedule', 'Pill', 4],
 ];
 
 const tabs = [
@@ -46,53 +48,57 @@ function displaySummary(text) {
   return translate(text);
 }
 
-export function ProfileOverview({ values, completeness, move }) {
+export function ProfileOverview({ uid, signOut, onPhotoChange, values, completeness, move }) {
   const t = useT();
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('');
-  const matching = sections.filter(([name]) => name.toLowerCase().includes(query.trim().toLowerCase()) || t(name).includes(query.trim()));
-  return <main className="dashboard patient-pages profile-overview">
+  const contacts = [values.contact, values.secondary && values.secondName].filter(Boolean);
+  const matching = sections.filter(([name]) => [name, t(name)].some(label =>
+    label.toLowerCase().includes(query.trim().toLowerCase())));
+  const summary = name => {
+    if (name === 'Personal Information') return values.name || t('Not recorded');
+    if (name === 'Emergency Contacts') return contacts.length ? t(contacts.length === 1 ? '1 contact' : '2 contacts') : t('Not recorded');
+    return displaySummary(summaries[name](values));
+  };
+  return <main className="dashboard profile-overview" style={{'--profile-banner': `url("${appPath('/design/profile-BannerArtwork.png')}")`}}>
     <DashboardNav active="Medical Profile" move={move}/>
-    <div className="patient-page-content">
-      <div className="patient-mobile-bar"><span><Icon asset="home-mobile-MedLinkBrandMark"/>MedLink</span>{t('Profile')}</div>
-      <div className="profile-toolbar">
-        <label><Icon asset="profile-LucideSearch"/><input type="search" aria-label={t('Search medical profile')} placeholder={t('Search for health information or settings...')} value={query} onChange={e => setQuery(e.target.value)}/></label>
-        <details><summary aria-label={t('Notifications')}><Icon asset="profile-NotificationsEmpty"/></summary><p>{t('No notifications.')}</p></details>
-        <strong><bdi>{values.name}</bdi></strong>
-      </div>
-      <header className="profile-hero" style={{ '--profile-banner': `url("${appPath('/design/profile-BannerArtwork.png')}")` }}>
-        <div className="profile-hero-icon"><Icon asset="home-mobile-LucideUserRound"/></div>
-        <div><h1>{t('Medical Profile')}</h1><p><span className="desktop">{t('Manage your medical information, all in one place.')}</span><span className="mobile">{t('Manage your saved medical information.')}</span></p></div>
-      </header>
-      <section className="profile-progress">
-        <div><h2>{t('Profile Completeness')}</h2><p>{t('Keep your medical profile up to date for better emergency care.')}</p></div>
-        <strong>{percent(completeness)}<span> {t('complete')}</span></strong>
-        <progress max={100} value={completeness} aria-label={t('Profile completeness')}/>
-      </section>
-      <div className="profile-sections">
-        {matching.map(([name, explanation, mobileCopy, icon, destination]) =>
-          <button type="button" key={name} data-icon={icon} onClick={() => move(destination)}>
-            <span className="profile-section-icon"><Icon asset={icon === 'UserRound' ? 'home-mobile-LucideUserRound' : 'home-mobile-Lucide' + icon}/></span>
-            <span className="profile-section-text"><strong>{t(name)}</strong>
-              <small className="desktop">{t(explanation)}</small>
-              {summaries[name] && (text => <em className="profile-section-value" data-empty={text === 'Not recorded' || undefined}><bdi>{displaySummary(text)}</bdi></em>)(summaries[name](values))}
-              {!summaries[name] && <small className="mobile">{t(mobileCopy)}</small>}
-            </span>
-            <span className="profile-edit-glyph" aria-hidden="true">
-              <svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 10-.8 3.8L6 13l7-7a1.4 1.4 0 0 0 0-2L12 3a1.4 1.4 0 0 0-2 0zM9 4l3 3"/></svg>
-            </span>
+    <div className="dashboard-content">
+      <DashboardHeader {...{uid, signOut, onPhotoChange, move, query, setQuery}} title="Medical Profile"
+        fullName={values.name?.trim() || t('Patient')} photo={values.photo}/>
+      <div className="profile-sheet">
+        <div className="profile-heading">
+          <div><h1>{t('Medical Profile')}</h1><p>{t('Review your details and choose what to share.')}</p></div>
+          <section className="profile-meter">
+            <h2>{t('Profile completion')}</h2><strong>{percent(completeness)}</strong>
+            <progress max={100} value={completeness} aria-label={t('Profile completeness')}/>
+          </section>
+        </div>
+        <div className="profile-sections">
+          {matching.map(([name, explanation, mobileCopy, icon, destination]) =>
+            <button type="button" key={name} data-icon={icon} onClick={() => move(destination)}>
+              <span className="profile-section-icon"><Icon asset={'home-mobile-Lucide' + icon}/></span>
+              <strong>{t(name)}</strong>
+              <span className="profile-edit-glyph" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 4H7a4 4 0 0 0-4 4v9a4 4 0 0 0 4 4h9a4 4 0 0 0 4-4v-5"/>
+                  <path d="m9 15 1-4 8-8a2.12 2.12 0 0 1 3 3l-8 8-4 1Zm7.5-10.5 3 3"/>
+                </svg>
+              </span>
+              <bdi className="profile-reading">{summary(name)}</bdi>
+              <small>{name === 'Emergency Contacts' && contacts.length ? contacts.map((v,i) => <bdi key={i}>{i ? ' · ' : ''}{v}</bdi>) : t(mobileCopy || explanation)}</small>
           </button>)}
         {!matching.length && <p>{t('No matching sections.')}</p>}
       </div>
-      <div className="profile-visibility">
-        <Icon asset="profile-mobile-LucideShieldCheck"/>
-        <span><strong>{t('Your Emergency Profile')}</strong><small>{t('Control which medical information is shared when your NFC tag is scanned in an emergency.')}</small></span>
-        <button type="button" onClick={() => move(13)}>
-          <strong>{t('Manage Visibility')}</strong><small>{t('Choose what is shared')}</small><Icon asset="home-mobile-LucideChevronRight"/>
+        <div className="profile-action profile-visibility">
+          <Icon asset="profile-mobile-LucideShieldCheck"/>
+          <span><strong>{t('Your Emergency Profile')}</strong><small>{t('Control which medical information is shared when your NFC tag is scanned in an emergency.')}</small></span>
+          <button type="button" onClick={() => move(13)}>{t('Manage Visibility')}<Icon asset="home-mobile-LucideChevronRight"/></button>
+        </div>
+        <button className="profile-action" type="button" onClick={() => move(10)}>
+          <Icon asset="assessment-imgLucideFileText"/>
+          <span><strong>{t('Medical Reports')}</strong><small>{t('View & manage')}</small></span>
+          <span aria-hidden="true">→</span>
         </button>
       </div>
-      <button className="profile-reports" type="button" onClick={() => move(10)}>{t('Medical Reports')} · {t('View & manage')}</button>
-      <p role="status">{t(status)}</p>
     </div>
   </main>;
 }
@@ -108,6 +114,7 @@ function SettingsRow({ title, description, children }) {
 export function AccountSettings({ user, name, photo, onPhotoChange, move, signOut, onSave }) {
   const t = useT();
   const language = useLanguage();
+  const theme = useTheme();
   const [tab, setTab] = useState('My Account');
   const [draft, setDraft] = useState(name ?? '');
   const [status, setStatus] = useState('');
@@ -140,7 +147,7 @@ export function AccountSettings({ user, name, photo, onPhotoChange, move, signOu
         <nav aria-label={t('Settings')} className="settings-tabs">
           <p>{t('Settings')}</p>
           {tabs.map(([label, asset]) => <button type="button" key={label} aria-current={label === tab ? 'page' : undefined}
-            onClick={() => { setTab(label); setStatus(''); }}><Icon asset={'settings-mobile-Lucide' + asset}/><span>{t(label)}</span><Icon asset="settings-mobile-LucideChevronRight"/></button>)}
+            onClick={() => { setTab(label); setStatus(''); }}><Icon asset={'settings-mobile-Lucide' + asset}/><span>{t(label)}</span></button>)}
         </nav>
         {tab === 'My Account' ? <form className="settings-content" onSubmit={save}>
           <div className="settings-fields">
@@ -178,6 +185,13 @@ export function AccountSettings({ user, name, photo, onPhotoChange, move, signOu
               <div className="settings-language" role="group" aria-label={t('Language')}>
                 <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>English</button>
                 <button type="button" lang="ar" aria-pressed={language === 'ar'} onClick={() => setLanguage('ar')}>العربية</button>
+              </div>
+            </SettingsRow>
+            {/* Same saved theme as the sidebar switch; on phones this is the only theme control (owner, 2026-12-14). */}
+            <SettingsRow title="Appearance" description="Choose light or dark. Your choice is saved on this device.">
+              <div className="settings-language settings-theme" role="group" aria-label={t('Appearance')}>
+                <button type="button" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>{t('Light')}</button>
+                <button type="button" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>{t('Dark')}</button>
               </div>
             </SettingsRow>
             <SettingsRow title="Notifications" description="There are no preferences to set yet. Notification options are not available in this release."/>

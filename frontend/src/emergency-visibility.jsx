@@ -23,6 +23,16 @@ const FIELDS = [
   ['contacts', 'Emergency contacts', 'home-mobile-LucideUsersRound'],
   ['responderNote', 'Note for responders', 'assessment-imgLucideFileText'],
 ];
+const sharingIcons = {
+  fullName: ['#2867cb', 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0'],
+  bloodType: ['#d73862', 'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12ZM8.5 14q0 2 2 3'],
+  allergies: ['#bd640c', 'M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM12 8v4m0 3v.2'],
+  conditions: ['#008779', 'M3 10C1 4 8 1 12 6c4-5 11-2 9 4M5 15l7 6 7-6M2 12h6l2-3 3 7 2-4h7'],
+  medications: ['#7951cb', 'M4 12 12 4a5.66 5.66 0 0 1 8 8l-8 8a5.66 5.66 0 0 1-8-8ZM8 8l8 8'],
+  contacts: ['#087da5', 'M12 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM2 20a6.5 6 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 7m1 2q5 1 5 6'],
+  responderNote: ['#5368b4', 'M14 3H6q-2 0-2 2v14q0 2 2 2h12q2 0 2-2V9ZM14 3v6h6M8 13h8m-8 4h5'],
+};
+
 const PREVIEW_FIELDS = FIELDS.filter(([field]) => field !== 'fullName');
 const NO_SHARING = { consent: false, enabledFields: [], token: null };
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -572,14 +582,18 @@ export function EmergencyVisibility({ user, page, move }) {
         <div className="ev-card ev-fields" aria-labelledby={ids + 'fields'}>
           <h2 id={ids + 'fields'}>{t('Shared information')}</h2>
           <ul>
-            {FIELDS.map(([field, label, icon]) => {
+            {FIELDS.map(([field, label]) => {
+              const [ink, path] = sharingIcons[field];
               const on = draft.includes(field) && shareable(field);
               const reason = mapped.issues[field] ? reasonText(mapped.issues[field]) : (mapped.emergency[field] === undefined ? emptyReason(field, state.answers) : '');
               return <li key={field}>
                 <button type="button" role="switch" className="ev-switch-row" aria-checked={on}
                   aria-labelledby={ids + field} aria-disabled={reason || busy ? true : undefined}
                   aria-describedby={reason ? ids + field + 'why' : undefined} onClick={() => toggle(field)}>
-                  <span className="ev-tile"><Icon asset={icon}/></span>
+                  <span className="ev-tile" style={{ '--ink': ink }} aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>
+                  </span>
                   <span className="ev-label" id={ids + field}>{t(label)}</span>
                   <span className={'ev-chip' + (on ? ' ev-chip--on' : '')} aria-hidden="true">{t(on ? 'On' : 'Off')}</span>
                   <span className="ev-track" aria-hidden="true"><span/></span>

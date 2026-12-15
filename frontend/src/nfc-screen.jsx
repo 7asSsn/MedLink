@@ -411,11 +411,28 @@ export function NfcEmergency({ user, move }) {
     body = <div className="ev-notice ev-notice--error"><p role="alert">{t(failure)}</p>
       <button type="button" className="ev-secondary" onClick={() => load()}>{t('Retry')}</button></div>;
   } else if (!published) {
-    body = <>{summaryCard}{noticeCard}<div className="ev-card nfc-off">
+    body = <>{busy && summaryCard}{noticeCard}<div className="ev-card nfc-off">
+      <div className="nfc-off-copy">
+      {!busy && summary && <span className="nfc-private">{t(summary.title)}</span>}
       <h2>{t(revoked ? 'Turning sharing on again creates a new link' : 'Turn on sharing to use a card')}</h2>
       <p>{t(revoked ? 'Cards and QR codes you made before stay dead, so you will need to write a new card.'
         : 'Your NFC card and QR code open the information you choose to share. Until you turn sharing on and save, there is no link to write to a card.')}</p>
       <div className="ev-actions"><button type="button" className="ev-primary" onClick={() => move(13)}>{t('Open Manage Visibility')}</button></div>
+    </div>
+      <div className="nfc-art" aria-hidden="true" dir="ltr">
+        <div className="nfc-plastic">
+          <strong>MedLink</strong>
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M6 13q2 3 0 6m5-10q4 7 0 14m5-17q6 10 0 20m5-23q8 13 0 26"/>
+          </svg>
+          <svg width="90" height="32" viewBox="0 0 90 32" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+            <path d="M0 17h24l6-9 7 21 8-27 7 20 5-5h33"/>
+          </svg>
+        </div>
+        <span><svg width="30" height="30" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" fill="none">
+          <rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v4"/>
+        </svg></span>
+      </div>
     </div>{failure && <p className="ev-error" role="alert">{t(failure)}</p>}</>;
   } else if (unconfirmed) {
     body = <>{noticeCard}<div className="ev-notice ev-notice--error"><p role="alert">{t(failure || 'The current sharing state could not be confirmed.')}</p>
@@ -434,7 +451,7 @@ export function NfcEmergency({ user, move }) {
     <div className="ev-content">
       <div className="nfc-screen">
         <div className="ev-topnav">
-          <button type="button" className="ev-back" onClick={() => move(9)}><Icon asset="settings-mobile-LucideArrowLeft"/>{t('Back')}</button>
+          <button type="button" className="ev-back" onClick={() => move(9)}>{t('Back')}</button>
           <span className="desktop ev-crumb">{t('NFC & Emergency')}</span><span className="mobile ev-crumb">{t('NFC')}</span>
         </div>
         <header className="ev-heading"><h1>{t('NFC & Emergency')}</h1><p>{t('Manage the card, link and QR code that open your Emergency Medical ID.')}</p></header>

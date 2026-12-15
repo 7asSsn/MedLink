@@ -7,8 +7,8 @@ import { readPreviewProfile, savePreviewProfile } from './preview-profile';
 export const db = !pagesPreview && firebaseApp ? getFirestore(firebaseApp) : null;
 const storage = !pagesPreview && firebaseApp ? getStorage(firebaseApp) : null;
 if (useEmulators && !pagesPreview) {
-  connectFirestoreEmulator(db, emulatorHost, emulatorPort(8080));
-  connectStorageEmulator(storage, emulatorHost, emulatorPort(9199));
+  connectFirestoreEmulator(db, emulatorHost, emulatorPort(Number(import.meta.env.VITE_FIRESTORE_EMULATOR_PORT || 8080)));
+  connectStorageEmulator(storage, emulatorHost, emulatorPort(Number(import.meta.env.VITE_STORAGE_EMULATOR_PORT || 9199)));
 }
 
 const patient = uid => doc(db, 'patients', uid);

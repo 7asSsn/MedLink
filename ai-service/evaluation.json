@@ -1,50 +1,62 @@
 {
+  "category_codes": {
+    "cp": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "sex": [
+      0,
+      1
+    ]
+  },
   "cross_validation": {
     "logistic_regression_baseline": {
       "accuracy": {
-        "mean": 0.6901360544217687,
-        "std": 0.04826326412434538
+        "mean": 0.7562925170068027,
+        "std": 0.06762302865920894
       },
       "balanced_accuracy": {
-        "mean": 0.688582592930419,
-        "std": 0.049085772292406446
+        "mean": 0.7558410188844972,
+        "std": 0.07048725852549378
       },
       "roc_auc": {
-        "mean": 0.7231214035561861,
-        "std": 0.07613372799787371
+        "mean": 0.8405740797045145,
+        "std": 0.056281197182709304
       }
     },
     "random_forest": {
       "accuracy": {
-        "mean": 0.6238095238095238,
-        "std": 0.043511332270007114
+        "mean": 0.7562074829931972,
+        "std": 0.02675127361474787
       },
       "balanced_accuracy": {
-        "mean": 0.6220386698647569,
-        "std": 0.04421289655277323
+        "mean": 0.7544424174858959,
+        "std": 0.02829335951462492
       },
       "roc_auc": {
-        "mean": 0.6851401416618808,
-        "std": 0.07897645267773991
+        "mean": 0.826295282817022,
+        "std": 0.03629640512469845
       }
     },
     "split": "5-fold stratified cross-validation on training records only"
   },
   "data_audit": {
     "cleveland": {
-      "eligible_four_feature_records": 303,
+      "eligible_records": 303,
       "total_rows": 303
     },
     "hungarian": {
-      "eligible_four_feature_records": 270,
+      "eligible_records": 270,
       "total_rows": 294
     },
     "switzerland": {
-      "eligible_four_feature_records": 0,
+      "eligible_records": 0,
       "total_rows": 123
     },
     "va": {
-      "eligible_four_feature_records": 102,
+      "eligible_records": 102,
       "total_rows": 200
     }
   },
@@ -58,26 +70,26 @@
     "hungarian": {
       "eligible_records": 270,
       "metrics": {
-        "accuracy": 0.5814814814814815,
+        "accuracy": 0.7481481481481481,
         "accuracy_95_wilson": [
-          0.5219,
-          0.6388
+          0.6931,
+          0.7962
         ],
-        "balanced_accuracy": 0.6238502548479701,
-        "brier_score": 0.2642929996130928,
+        "balanced_accuracy": 0.7629620950260707,
+        "brier_score": 0.17955860484803002,
         "confusion": {
-          "fn": 21,
-          "fp": 92,
-          "tn": 77,
-          "tp": 80
+          "fn": 18,
+          "fp": 50,
+          "tn": 119,
+          "tp": 83
         },
-        "correct": 157,
-        "f1_disease_present": 0.5860805860805861,
-        "precision_disease_present": 0.46511627906976744,
-        "recall_disease_present": 0.7920792079207921,
-        "roc_auc": 0.6678188528912063,
+        "correct": 202,
+        "f1_disease_present": 0.7094017094017094,
+        "precision_disease_present": 0.6240601503759399,
+        "recall_disease_present": 0.8217821782178217,
+        "roc_auc": 0.819673091569512,
         "rows": 270,
-        "specificity_disease_absent": 0.4556213017751479
+        "specificity_disease_absent": 0.7041420118343196
       },
       "novel_records_after_overlap_exclusion": 270
     },
@@ -89,26 +101,26 @@
     "va": {
       "eligible_records": 102,
       "metrics": {
-        "accuracy": 0.7745098039215687,
+        "accuracy": 0.8137254901960784,
         "accuracy_95_wilson": [
-          0.6843,
-          0.8448
+          0.7273,
+          0.8774
         ],
-        "balanced_accuracy": 0.5924600990643919,
-        "brier_score": 0.16793152548582357,
+        "balanced_accuracy": 0.6485965877820583,
+        "brier_score": 0.1380967614604293,
         "confusion": {
-          "fn": 6,
-          "fp": 17,
-          "tn": 6,
-          "tp": 73
+          "fn": 4,
+          "fp": 15,
+          "tn": 8,
+          "tp": 75
         },
-        "correct": 79,
-        "f1_disease_present": 0.863905325443787,
-        "precision_disease_present": 0.8111111111111111,
-        "recall_disease_present": 0.9240506329113924,
-        "roc_auc": 0.6725371491469455,
+        "correct": 83,
+        "f1_disease_present": 0.8875739644970414,
+        "precision_disease_present": 0.8333333333333334,
+        "recall_disease_present": 0.9493670886075949,
+        "roc_auc": 0.7589433131535498,
         "rows": 102,
-        "specificity_disease_absent": 0.2608695652173913
+        "specificity_disease_absent": 0.34782608695652173
       },
       "novel_records_after_overlap_exclusion": 102
     }
@@ -117,7 +129,9 @@
     "age",
     "trestbps",
     "chol",
-    "thalach"
+    "thalach",
+    "sex",
+    "cp"
   ],
   "forest_parameters": {
     "class_weight": "balanced",
@@ -127,26 +141,26 @@
     "n_estimators": 500
   },
   "holdout": {
-    "accuracy": 0.7377049180327869,
+    "accuracy": 0.8360655737704918,
     "accuracy_95_wilson": [
-      0.6156,
-      0.8316
+      0.7239,
+      0.9084
     ],
-    "balanced_accuracy": 0.7494588744588745,
-    "brier_score": 0.18415275504626077,
+    "balanced_accuracy": 0.8349567099567099,
+    "brier_score": 0.12667858996651676,
     "confusion": {
-      "fn": 3,
-      "fp": 13,
-      "tn": 20,
-      "tp": 25
+      "fn": 5,
+      "fp": 5,
+      "tn": 28,
+      "tp": 23
     },
-    "correct": 45,
-    "f1_disease_present": 0.7575757575757576,
-    "precision_disease_present": 0.6578947368421053,
-    "recall_disease_present": 0.8928571428571429,
-    "roc_auc": 0.7943722943722944,
+    "correct": 51,
+    "f1_disease_present": 0.8214285714285714,
+    "precision_disease_present": 0.8214285714285714,
+    "recall_disease_present": 0.8214285714285714,
+    "roc_auc": 0.9134199134199135,
     "rows": 61,
-    "specificity_disease_absent": 0.6060606060606061
+    "specificity_disease_absent": 0.8484848484848485
   },
   "input_ranges": {
     "age": {
@@ -168,7 +182,7 @@
   },
   "interpretation": "Metrics describe prediction of the historical dataset label. The per-entry Random Forest score is an uncalibrated model output, not prospective clinical validation, a diagnosis, or an individual disease probability.",
   "model_name": "RandomForestClassifier",
-  "model_version": "medlink-random-forest-4f-v1",
+  "model_version": "medlink-random-forest-6f-v2",
   "random_state": 42,
   "target_definition": "num > 0: positive historical angiographic disease label; num = 0: absent label",
   "training_rows": 242

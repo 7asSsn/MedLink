@@ -16,7 +16,9 @@ scripts/demo.sh
 Open http://127.0.0.1:5186/login. Every run starts from the same fresh state (the emulators are
 wiped and re-seeded). `Ctrl+C` stops everything the script started. Logs: `.data/demo/`.
 To reset the demo data between rehearsals without restarting, run
-`MEDLINK_DEMO_WIPE=1 node scripts/demo/seed.mjs` (it erases everything in the local emulators).
+`MEDLINK_DEMO_WIPE=1 node scripts/demo/seed.mjs`. It erases the local emulators, but refuses (and
+erases nothing) if they hold any account other than the two demo accounts, so it cannot wipe a
+developer's or a test run's emulators by mistake.
 
 Automated rehearsal of the whole flow (with the demo running): `node scripts/demo/rehearse.mjs`
 (add `OFFLINE=1` to fail on any request that leaves the laptop).
@@ -35,8 +37,12 @@ through the dev proxy.
 - Node.js 20+, `npm ci` in `frontend/` (the script runs it if `node_modules` is missing)
 - Firebase CLI and a Java 21 runtime; run the emulators once so the CLI caches the emulator jars
 - Python 3.12: the script creates `ai-service/.venv` and installs `requirements.txt` on first run
-- `ai-service/data/processed.cleveland.data` present (the model is trained on first run if
-  `ai-service/artifacts/` is missing)
+- The four verified UCI files in `ai-service/data/` (`python3 ai-service/bootstrap.py --fetch`, or
+  `--from <heart+disease.zip>` offline). `scripts/demo.sh` checks them first and stops with these
+  instructions if they are missing; it trains the model on first run if `ai-service/artifacts/` is missing.
+- Preflight before presenting offline: `ai-service/.venv/bin/python ai-service/bootstrap.py --check`.
+
+Full clean-machine steps: [SETUP.md](SETUP.md).
 
 After that, the demo runs with Wi-Fi off.
 
