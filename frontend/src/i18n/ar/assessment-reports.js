@@ -80,6 +80,9 @@ export default {
   'Measurements must be positive numbers in the displayed units.': 'يجب أن تكون القياسات أرقامًا موجبة بالوحدات المعروضة.',
   'One or more values are outside the range in the Cleveland records used for this demo.': 'قيمة واحدة أو أكثر خارج نطاق سجلات Cleveland المستخدمة في هذا العرض التجريبي.',
   'The assessment service is unavailable.': 'خدمة التقييم غير متاحة حاليًا.',
+  'The assessment service did not respond. Try again.': 'لم تستجب خدمة التقييم. حاول مرة أخرى.',
+  'The assessment service is unavailable. Try again.': 'خدمة التقييم غير متاحة حاليًا. حاول مرة أخرى.',
+  'Reading this report took too long. Enter measured values manually.': 'استغرقت قراءة هذا التقرير وقتًا طويلًا. أدخل القيم المقاسة يدويًا.',
 
   // Sources shown under each field
   'Page {n}': 'الصفحة {n}',

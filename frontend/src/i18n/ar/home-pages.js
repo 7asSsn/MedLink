@@ -149,5 +149,11 @@ export default {
   "Manage emergency visibility": "إدارة ظهور بيانات الطوارئ",
   "Language": "اللغة",
   "Choose the language used across MedLink. Medical values you saved are not changed.": "اختر اللغة المستخدمة في MedLink. لا تتغير القيم الطبية التي حفظتها.",
-  "There are no preferences to set yet. Notification options are not available in this release.": "لا توجد تفضيلات لضبطها حاليًا. خيارات الإشعارات غير متاحة في هذا الإصدار."
+  "There are no preferences to set yet. Notification options are not available in this release.": "لا توجد تفضيلات لضبطها حاليًا. خيارات الإشعارات غير متاحة في هذا الإصدار.",
+  "Past operations or procedures, if any.": "العمليات أو الإجراءات الجراحية السابقة، إن وجدت.",
+  "Past operations": "العمليات السابقة",
+  "A short note responders see if you share it, such as where you keep medication.": "ملاحظة قصيرة يراها المسعفون إذا شاركتها، مثل مكان حفظ دوائك.",
+  "Optional note for responders": "ملاحظة اختيارية للمسعفين",
+  "Surgery recorded": "تم تسجيل عملية جراحية",
+  "Note added": "تمت إضافة ملاحظة",
 };

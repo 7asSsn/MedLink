@@ -293,3 +293,9 @@ Owner approved Phase 4 today. Branch `feat/p4-nfc-management` from `main` `cd2ca
   - Waiting for the owner's Google sign-in in the browser pane to enable Firestore (eur3) and email/password sign-in; nothing has been deployed yet.
 - **LAN staging:** restarted from `main` `7d92db5`; the medication autocomplete checks passed (8/8, phone-sized Chrome).
 - [2026-12-12 · Design and motion pass](2026-12-12_design-motion-pass.md)
+
+## 2026-12-18 — Submission candidate update
+
+The approved interactive landing page is integrated with the bilingual emergency preview. This revision also includes assessment, report, workflow, account navigation and translation updates, with regression coverage in audit-highs.spec.js and pages-preview.spec.js. See the commit file list for all paths.
+
+The frontend build and typecheck passed. The earlier landing and localization run passed 11 tests. The full suite was not repeated for this revision. The demo rehearsal script still needs updated anatomy selectors and six-input assessment steps. Verify a signed-out synthetic emergency link on HTTPS before writing a physical card. Deployment is separate.

@@ -65,3 +65,10 @@ html[dir=rtl] input::placeholder{text-align:right}
 
 @media(min-width:721px){section:has(>.auth-preferences){padding-block-start:68px}}
 @media(max-width:720px){section:has(>.auth-preferences)>.card{padding-top:max(68px,12vh)} .reset section:has(>.auth-preferences){padding-top:calc(64px + env(safe-area-inset-top))}}
+/* Way back to the landing page: the brand is a link, and every auth screen has a "Back to home" link opposite the preferences. */
+a.brand{color:inherit;text-decoration:none;width:fit-content;border-radius:12px}a.brand:focus-visible{outline:3px solid #58a5ff;outline-offset:4px}
+.auth-home{position:absolute;inset-block-start:12px;inset-inline-start:20px;z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-inline:8px;color:var(--medlink-heading);font:700 14px/1.4 var(--medlink-font)}
+.auth-home-arrow{display:inline-block;font-size:16px;line-height:1}html[dir=rtl] .auth-home-arrow{transform:scaleX(-1)}
+.auth-home:focus-visible{outline:3px solid #0864db;outline-offset:2px;border-radius:8px}
+@media(max-width:720px){.auth-home{inset-block-start:max(8px,env(safe-area-inset-top));inset-inline-start:max(12px,env(safe-area-inset-left))}}
+[data-theme=dark] .auth-home:focus-visible,[data-theme=dark] a.brand:focus-visible{outline-color:#8fd2ff}

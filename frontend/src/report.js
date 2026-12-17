@@ -11,6 +11,7 @@ const patterns = {
 
 export const reportSizeLimit = 10 * 1024 * 1024;
 export const reportPageLimit = 5;
+const OCR_TIMEOUT_MS = 60000;
 
 export async function openReportPdf(file) {
   const pdfjs = await import('pdfjs-dist');
@@ -66,7 +67,19 @@ export async function readReport(file) {
   }
 
   let worker;
+  let timedOut = false;
+  // OCR (including the one-time language download) is bounded so a stalled network or engine cannot keep the review
+  // screen busy forever; the worker is terminated in the finally below. (Audit F-03)
+  const bounded = promise => {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => {
+      timer = setTimeout(() => { timedOut = true; reject(new Error('Reading this report took too long. Enter measured values manually.')); }, OCR_TIMEOUT_MS);
+    })]).finally(() => clearTimeout(timer));
+  };
   async function recognize(image) {
+    return bounded(recognizeNow(image));
+  }
+  async function recognizeNow(image) {
     if (!worker) {
       const { createWorker } = await import('tesseract.js');
       // Worker and OCR engine are served from this origin, not the jsDelivr default, so no third-party code runs next to
@@ -75,7 +88,9 @@ export async function readReport(file) {
         import('tesseract.js/dist/worker.min.js?url'),
         import('tesseract.js-core/tesseract-core-lstm.wasm.js?url'),
       ]);
-      worker = await createWorker('eng', undefined, { workerPath, corePath });
+      const created = await createWorker('eng', undefined, { workerPath, corePath });
+      if (timedOut) { await created.terminate(); throw new Error('Reading this report took too long. Enter measured values manually.'); }
+      worker = created;
     }
     return (await worker.recognize(image)).data.text;
   }

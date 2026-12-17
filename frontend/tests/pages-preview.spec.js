@@ -116,6 +116,11 @@ test('verified accounts open the responsive setup and retain the draft in the ta
   await expect(page.locator('.brand-content h2')).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(page.locator('.brand-content h2')).toHaveCSS('text-transform', 'capitalize');
   const loginEmail = page.getByLabel('Email', { exact: true });
+  // The brand and "Back to home" links lead back to the landing page and come before the form.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'MedLink home' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Back to home' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(loginEmail).toBeFocused();
   await expect(loginEmail).toHaveCSS('outline-style', 'solid');

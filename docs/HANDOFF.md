@@ -189,3 +189,9 @@ Home restored to original static anatomy.webp, neutral blue and faded at waist. 
 Home now shows only the upper body from five supplied illustrations with traced silhouette masks. Drag or arrow keys cycle eight views including mirrored sides. No panel, controls, labels or autoplay.
 
 Home now uses a one-time 45 degree illustrated turn and pointer-local cyan lighting. Front and three-quarter images on a shallow WebGL surface, Canvas fallback, no drag or controls. Reduced motion starts at the final pose.
+
+## 2026-12-18 — Submission candidate update
+
+The approved interactive landing page is integrated with the bilingual emergency preview. This revision also includes assessment, report, workflow, account navigation and translation updates, with regression coverage in audit-highs.spec.js and pages-preview.spec.js. See the commit file list for all paths.
+
+The frontend build and typecheck passed. The earlier landing and localization run passed 11 tests. The full suite was not repeated for this revision. The demo rehearsal script still needs updated anatomy selectors and six-input assessment steps. Verify a signed-out synthetic emergency link on HTTPS before writing a physical card. Deployment is separate.

@@ -1,16 +1,13 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useT, useLanguage, setLanguage, formatNumber } from './i18n';
 import { appPath } from './paths';
+import { text as publicText } from './medical-id-text';
 import { BackgroundBox } from './ui/background-box';
 import { GlobalCursor } from './ui/global-cursor';
 import { MaskedHeading } from './ui/masked-heading';
-import { StrokeText, GradientText, ScrollFloat } from './ui/motion/text-effects';
-import { ClickSpark, SwarmCursor } from './ui/motion/canvas-effects';
-import { Carousel, CircularCarousel } from './ui/motion/carousels';
-import { FerrofluidSpot, ScrollExpand } from './ui/motion/misc-effects';
+import { ScrollReveal } from './ui/landing-scroll-reveal';
 import './landing.css';
-
 
 const features = [
   ['Frame5', 'Private by Design', 'Keep private clinical information separate from the limited information shown on the public emergency profile.'],
@@ -38,8 +35,6 @@ const footerLinks = [
   ['Account', [['Create Account', paths.register], ['Log In', paths.login], ['Verify Email', paths.account], ['Forgot Password', appPath('/forgot-password')]]],
 ];
 
-const demoCards = [['Allergies', 'Penicillin · Severe'], ['Current medications', 'Metformin'], ['Emergency contact', 'Sample Contact · Mother']];
-
 function graphic(name) {
   return appPath('/design/landing/' + name + '.svg');
 }
@@ -55,48 +50,109 @@ function Logo({ footer = false }) {
   </a>;
 }
 
-function NfcCard() {
+function NfcFace({ light = false }) {
   const translate = useT();
-  return <div className="landing-nfc-art" aria-hidden="true">
-    <div className="landing-nfc-card">
+  return <div className={`landing-nfc-card landing-card-face${light ? ' landing-card-face-light' : ''}`}>
       <div className="landing-nfc-top">
         <Art name="MedLinkBrandMark1"/><strong>MedLink</strong><Art name="ContactlessWaves"/>
       </div>
       <div className="landing-nfc-chip"><span/></div>
       <div className="landing-nfc-bottom"><div><small>{translate('EMERGENCY ID')}</small><span>{translate('Tap to access profile')}</span></div><small>{translate('NFC CARD')}</small></div>
-    </div>
   </div>;
 }
 
+function NfcCard() {
+  const translate = useT();
+  const drag = useRef(null);
+  const [angle, setAngle] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  function startDrag(event) {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { x: event.clientX, angle };
+    setDragging(true);
+  }
+  function endDrag() {
+    drag.current = null;
+    setDragging(false);
+  }
+  return <div className="landing-card-stage">
+    <div className="landing-card-light" aria-hidden="true"/>
+    <div className="landing-card-stand" aria-hidden="true"/>
+    <div className="landing-card-camera" aria-hidden="true"
+      onPointerDown={startDrag} onPointerUp={endDrag} onLostPointerCapture={endDrag}
+      onPointerMove={event => {
+        if (drag.current) setAngle(drag.current.angle + (event.clientX - drag.current.x) * .65);
+      }}>
+      <div className="landing-card-turn">
+        <div className="landing-card-spin" data-dragging={dragging}
+          style={{ transform: `rotateY(${angle + (flipped ? 180 : 0)}deg)` }}>
+          <NfcFace/>
+          <NfcFace light/>
+        </div>
+      </div>
+    </div>
+    <button className="landing-card-flip" type="button" aria-pressed={flipped}
+      onClick={() => {
+        setAngle(0);
+        setFlipped(value => !value);
+      }}>{translate('Flip card')}</button>
+  </div>;
+}
+
+const sampleAllergies = [['Penicillin', 'Medication', 'Severe'], ['Peanuts', 'Food', 'Moderate']];
+const sampleIcons = {
+  blood: <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>,
+  allergy: <><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4M12 16h.01"/></>,
+  condition: <><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></>,
+  pill: <><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></>,
+  phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>,
+  info: <><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></>,
+};
+const SampleIcon = ({ name }) => <svg className="landing-sample-icon" viewBox="0 0 24 24" width="24" height="24" fill="none"
+  stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{sampleIcons[name]}</svg>;
+
 function SampleProfile({ phone = false, expanded = false }) {
   const translate = useT();
-  const records = phone ? [
-    ['Blood Type', 'A+', 'LucideDroplet'],
-    ['Allergies', 'Penicillin, Peanuts', 'LucideShieldAlert'],
-    ['Chronic Conditions', 'Hypertension', 'LucideHeartPulse'],
-    ['Current Medications', 'Amlodipine (5 mg)', 'LucidePill'],
-    ['Emergency Contacts', 'Sample Contact · Brother', 'LucideUsersRound'],
-    ['AI Heart Risk', 'Example result', 'LucideShieldCheck'],
-  ] : [
-    ['Allergies', 'Penicillin · Severe'],
-    ['Current medications', 'Metformin'],
-    ['Emergency contact', 'Sample Contact · Mother'],
-  ];
+  const t = publicText[useLanguage() === 'ar' ? 'ar' : 'en'];
+  const title = (icon, label) => <p className="landing-sample-title"><SampleIcon name={icon}/>{label}</p>;
   return <div className={`landing-sample ${phone ? 'landing-sample-phone' : ''} ${expanded ? 'landing-sample-expanded' : ''}`}>
     <div className="landing-sample-wrap">
-      <div className="landing-sample-brand">
-        <Art name={phone ? 'MedLinkBrandMark' : 'MedLinkBrandMark2'}/>MedLink
-        {phone && <span>{translate('From NFC')}</span>}
+      <div className="landing-sample-card landing-sample-header">
+        <div className="landing-sample-brand"><Art name={phone ? 'MedLinkBrandMark' : 'MedLinkBrandMark2'}/>
+          <span><strong>{t.brand}</strong><small>{t.tagline}</small></span></div>
+        <p className="landing-sample-pill"><SampleIcon name="allergy"/>{t.pill}</p>
       </div>
-      <p className="landing-sample-title">{translate('Patient Medical ID')}</p>
-      <p className="landing-sample-copy">{translate(phone ? 'Critical information for emergency care.' : 'Emergency information shared by the patient.')}</p>
-      <div className="landing-sample-identity"><strong>{translate('Sample Patient')}</strong>{!phone && <small>{translate('Blood type')} · <bdi dir="ltr">A+</bdi></small>}</div>
-      <dl className="landing-sample-records">
-        {records.map(([label, value, icon]) => <div key={label}>
-          {icon && <Art name={icon}/>}
-          <dt>{translate(label)}</dt><dd><bdi dir="auto">{translate(value)}</bdi>{label === 'Emergency contact' && <span>{translate('Call · Prototype')}</span>}</dd>
-        </div>)}
-      </dl>
+      <div className="landing-sample-card landing-sample-identity">
+        <strong>{translate('Sample Patient')}</strong><small>{t.provided}</small>
+      </div>
+      <div className="landing-sample-card landing-sample-blood">
+        {title('blood', t.bloodType)}<p className="landing-sample-blood-value"><bdi dir="ltr">A+</bdi></p>
+      </div>
+      <div className="landing-sample-card landing-sample-danger">
+        {title('allergy', t.allergies)}
+        <ul className="landing-sample-list">{sampleAllergies.map(([name, type, severity]) => <li key={name}>
+          <span><strong>{translate(name)}</strong><small>{t.allergyType[type]}</small></span>
+          <span className={`landing-sample-severity is-${severity.toLowerCase()}`}>{t.severity[severity]}</span>
+        </li>)}</ul>
+      </div>
+      <div className="landing-sample-card">
+        {title('condition', t.conditions)}<p className="landing-sample-strong">{t.condition['High Blood Pressure']}</p>
+      </div>
+      <div className="landing-sample-card">
+        {title('pill', t.medications)}
+        <p className="landing-sample-strong">{translate('Amlodipine')}</p><p className="landing-sample-sub">{translate('5 mg · Once daily')}</p>
+      </div>
+      <div className="landing-sample-card">
+        {title('phone', t.contacts)}
+        <p className="landing-sample-relation">{t.relation.Sibling}</p>
+        <p className="landing-sample-call"><SampleIcon name="phone"/>
+          <span><strong>{t.call}{' '}<bdi>{translate('Sample Contact')}</bdi></strong><bdi dir="ltr">+1 202 555 0100</bdi></span></p>
+      </div>
+      <div className="landing-sample-card landing-sample-notice">
+        {title('info', t.noticeTitle)}<p>{t.notice}</p>
+      </div>
       <p className="landing-sample-note">{translate('Patient-provided information · Demo profile')}</p>
     </div>
   </div>;
@@ -118,6 +174,13 @@ function LanguageLink() {
     }}>{isArabic ? 'English' : 'العربية'}</a>;
 }
 
+function NavLabel({ children }) {
+  return <span className="landing-nav-label">
+    <span>{children}</span>
+    <span aria-hidden="true">{children}</span>
+  </span>;
+}
+
 function Landing() {
   const translate = useT();
   const isArabic = useLanguage() === 'ar';
@@ -130,63 +193,63 @@ function Landing() {
       <div className="landing-nav-shell">
         <Logo/>
         <nav className="landing-nav" aria-label={translate('Main navigation')}>
-          <a href="#home">{translate('Home')}</a><a href="#features">{translate('Features')}</a>
-          <a href="#how-it-works">{translate('How it works')}</a><a href="#privacy">{translate('Privacy')}</a>
+          <a href="#home"><NavLabel>{translate('Home')}</NavLabel></a>
+          <a href="#features"><NavLabel>{translate('Features')}</NavLabel></a>
+          <a href="#how-it-works"><NavLabel>{translate('How it works')}</NavLabel></a>
+          <a href="#privacy"><NavLabel>{translate('Privacy')}</NavLabel></a>
         </nav>
         <div className="landing-nav-actions">
           <LanguageLink/>
-          <a className="landing-cta landing-cta-nav star-border" href={paths.register}><Art name="Ellipse1"/>{translate('Create account')}</a>
+          <a className="landing-cta landing-cta-nav" href={paths.register}><NavLabel>{translate('Create account')}</NavLabel></a>
         </div>
       </div>
     </header>
     <main id="landing-content">
       <section className="landing-hero landing-wrap" aria-labelledby="landing-title">
+        <NfcCard/>
         <div className="landing-hero-copy">
           <MaskedHeading id="landing-title" lines={[translate('Emergency info.'), translate('One NFC tap away.')]}/>
           <p>{translate('Share selected medical information via NFC. Responders need a compatible phone and internet access.')}</p>
           <div className="landing-actions">
-            <a className="landing-cta landing-cta-hero star-border" href={paths.register}>{translate('Create account')} <Art name="Intersect"/></a>
             <a className="landing-secondary star-border" href="#how-it-works">{translate('See how it works')}</a>
           </div>
         </div>
-        <div className="landing-hero-art"><FerrofluidSpot/><NfcCard/></div>
       </section>
       <section className="landing-features" id="features" aria-labelledby="features-title">
         <div className="landing-wrap">
           <header className="landing-section-header">
-            <StrokeText id="features-title">{translate('What MedLink does')}</StrokeText>
+            <ScrollReveal id="features-title">{translate('What MedLink does')}</ScrollReveal>
             <p>{translate('Prepare essential medical information and make it accessible through a dedicated NFC-linked emergency profile.')}</p>
           </header>
-          <Carousel label={translate('What MedLink does')} previous={translate('Previous')} next={translate('Next')} trackClassName="landing-feature-grid">
+          <div className="landing-feature-grid">
             {features.map(([icon, label, description]) => <BackgroundBox as="article" key={label} id={label === 'AI Risk Indicator' ? 'ai-risk' : undefined} className="landing-feature-box">
               <Art name={icon}/><h3>{translate(label)}</h3><p>{translate(description)}</p>
             </BackgroundBox>)}
-          </Carousel>
+          </div>
         </div>
       </section>
       <section className="landing-responders" id="responders" aria-labelledby="responders-title">
         <div className="landing-wrap">
-          <h2 id="responders-title"><span>{translate('What')}</span>{' '}<GradientText>{translate('responders can see')}</GradientText></h2>
+          <h2 id="responders-title"><span>{translate('What')}</span>{' '}{translate('responders can see')}</h2>
           <div className="landing-responders-grid">
             <SampleProfile/>
             <div className="landing-disclosure">
               <div className="landing-disclosure-columns">
                 <div><h3>{translate('Stays private')}</h3><ul>
-                  {['Full private medical record', 'Clinical indicators used by the AI model', 'Surgical history', 'Unshared contacts', 'Account details'].map(item => <li key={item}>{translate(item)}</li>)}
+                  {['Full private medical record', 'AI assessment results', 'Clinical indicators used by the AI model', 'Surgical history', 'Unshared contacts', 'Account details'].map(item => <li key={item}>{translate(item)}</li>)}
                 </ul></div>
                 <div><h3>{translate('Can be shared')}</h3><ul>
-                  {['Blood type', 'Allergies', 'Conditions & medications', 'Shared emergency contacts', 'AI risk indicator'].map(item => <li key={item}>{translate(item)}</li>)}
+                  {['Blood type', 'Allergies', 'Conditions & medications', 'Shared emergency contacts', 'Note for responders'].map(item => <li key={item}>{translate(item)}</li>)}
                 </ul></div>
               </div>
-              <ClickSpark className="landing-spark"><button type="button" className="landing-cta landing-cta-sample" onClick={showSample}>{translate('View sample')}</button></ClickSpark>
+              <button type="button" className="landing-cta landing-cta-sample" onClick={showSample}>{translate('View sample')}</button>
             </div>
           </div>
-          <CircularCarousel className="landing-demo-ring" label={translate('Sample emergency profile')} previous={translate('Previous')} next={translate('Next')} items={demoCards.map(([label, value]) => <div className="landing-demo-card"><small>{translate(label)}</small><strong><bdi dir="auto">{translate(value)}</bdi></strong></div>)}/>
         </div>
       </section>
       <section className="landing-how" id="how-it-works" aria-labelledby="how-title">
         <div className="landing-wrap">
-          <header className="landing-section-header"><ScrollFloat id="how-title">{translate('How MedLink works')}</ScrollFloat>
+          <header className="landing-section-header"><ScrollReveal id="how-title">{translate('How MedLink works')}</ScrollReveal>
             <p>{translate('Create your profile, link your NFC tag, and check what responders can see.')}</p></header>
           <div className="landing-how-grid">
             <ol className="landing-steps">
@@ -196,10 +259,10 @@ function Landing() {
                 <div><h3>{translate(label)}</h3><p>{translate(description)}</p></div>
               </li>)}
             </ol>
-            <ScrollExpand className="landing-phone-art">
+            <div className="landing-phone-art">
               <Art name="Circales" className="landing-phone-wave"/>
               <SampleProfile phone/>
-            </ScrollExpand>
+            </div>
           </div>
           <Art name="Vector" className="landing-dots landing-dots-start"/>
           <Art name="Vector" className="landing-dots landing-dots-end"/>
@@ -210,7 +273,7 @@ function Landing() {
         <div className="landing-wrap">
           <header className="landing-section-header">
             <p className="landing-eyebrow">{translate('Data Privacy & Architecture')}</p>
-            <h2 id="privacy-title">{translate('Your Medical Data Deserves Privacy.')}</h2>
+            <ScrollReveal id="privacy-title">{translate('Your Medical Data Deserves Privacy.')}</ScrollReveal>
             <p>{translate('MedLink separates private clinical information from the essential information displayed on the public emergency profile.')}</p>
           </header>
           <div className="landing-privacy-grid">
@@ -221,14 +284,13 @@ function Landing() {
           </div>
         </div>
       </section>
-      <section className="landing-ready" aria-labelledby="ready-title" data-native-cursor="true">
-        <SwarmCursor/>
+      <section className="landing-ready" aria-labelledby="ready-title">
         <Art name="SvgConcentricNfcWaveArcsTopRight" className="landing-ready-wave landing-ready-wave-top"/>
         <Art name="SvgConcentricNfcWaveArcsBottomLeft" className="landing-ready-wave landing-ready-wave-bottom"/>
         <Art name="Svg" className="landing-ready-shield"/>
         <div className="landing-ready-content">
           <p className="landing-eyebrow"><Art name="Svg1"/>{translate('Emergency Readiness')}</p>
-          <h2 id="ready-title">{translate('Be Ready Before It Matters.')}</h2>
+          <ScrollReveal id="ready-title">{translate('Be Ready Before It Matters.')}</ScrollReveal>
           <p>{translate('Create your MedLink account and set up your medical profile for emergency access.')}</p>
           <a className="landing-cta landing-cta-white star-border" href={paths.register}>{translate('Create account')}</a>
           <p>{translate('Already have an account?')} <a className="animated-link" href={paths.login}>{translate('Log In')}</a></p>
@@ -252,7 +314,6 @@ function Landing() {
         <div className="landing-footer-bottom">
           <div className="landing-social" aria-hidden="true"><Art name="IcBaselineFacebook"/><Art name="MdiLinkedin"/><Art name="MdiYoutube"/></div>
           <p>{translate('MedLink 2026 © All Rights Reserved')}</p>
-          <p className="landing-credit">{translate('3D anatomy adapted from')} <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" rel="noopener noreferrer"><bdi dir="ltr">BodyParts3D</bdi></a>{translate(', © The Database Center for Life Science, licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer"><bdi dir="ltr">CC Attribution 4.0 International</bdi></a></p>
         </div>
       </div>
     </footer>

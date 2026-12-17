@@ -264,3 +264,9 @@ Branch `submission/candidate` (`.worktrees/submission`, uncommitted) carries the
 - updated tests
 
 The final gate ran from the extracted source package; results are in `~/Documents/MedLink-Submission-Package/TEST-EVIDENCE.md`. Nothing pushed, merged or deployed. Details: [session log](11-Session-Logs/2026-12-15_submission-candidate.md).
+
+## 2026-12-18 — Submission candidate update
+
+The approved interactive landing page is integrated with the bilingual emergency preview. This revision also includes assessment, report, workflow, account navigation and translation updates, with regression coverage in audit-highs.spec.js and pages-preview.spec.js. See the commit file list for all paths.
+
+The frontend build and typecheck passed. The earlier landing and localization run passed 11 tests. The full suite was not repeated for this revision. The demo rehearsal script still needs updated anatomy selectors and six-input assessment steps. Verify a signed-out synthetic emergency link on HTTPS before writing a physical card. Deployment is separate.

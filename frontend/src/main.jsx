@@ -31,8 +31,16 @@ function AuthPreferences() {
   </button></div>;
 }
 
+// The brand and a visible "Back to home" link both return to the landing page from every auth screen.
 function Brand() {
-  return <div className="brand">{icon('imgIcon')} MedLink</div>;
+  const t = useT();
+  return <a className="brand" href={appPath('/')} aria-label={t('MedLink home')}>{icon('imgIcon')} MedLink</a>;
+}
+
+function HomeLink() {
+  const t = useT();
+  return <a className="auth-home animated-link" href={appPath('/')}>
+    <span className="auth-home-arrow" aria-hidden="true">←</span>{t('Back to home')}</a>;
 }
 
 function BrandPanel() {
@@ -131,6 +139,7 @@ function AuthScreen() {
   }
   const title = reset ? 'Reset your password' : register ? 'Create your account' : 'Welcome back';
   return <main className={mode}>{!reset && <BrandPanel/>}<section>
+    <HomeLink/>
     {reset && <Brand/>}
     <div className="card"><header><h1><span className="desktop">{t(title)}</span><span className="mobile">{t(reset ? title : register ? 'Sign Up' : 'Sign In')}</span></h1>
     <p>{demoReset ? t('Local demo only. Enter your email and a new password with at least 8 characters, a number and a symbol. No email will be sent.') : t(reset ? 'Enter your email and we will send you a reset link.' : register ? 'Start your emergency medical profile.' : 'Log in to manage your medical profile.')}</p></header>

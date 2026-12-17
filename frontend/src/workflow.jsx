@@ -1,5 +1,5 @@
 import { appPath } from './paths';
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { pagesPreview, useEmulators, localVerification, verifyDemoEmail, initialVerificationFailed, leaveAccount, refreshAccount, resendVerification } from './auth';
 import './workflow.css';
@@ -423,6 +423,7 @@ function Setup({ user, saved }) {
   const [busy, setBusy] = useState(false);
   const [completed, setCompleted] = useState(saved?.position === 9);
   const [message, setMessage] = useState('');
+  const reportsReturn = useRef(null);
   useEffect(() => {
     if (view && view !== 'reports') history.replaceState(null, '', appPath('/account'));
   }, []);
@@ -498,6 +499,8 @@ function Setup({ user, saved }) {
     setMessage('');
     setConditionError('');
     setConditionDraft('');
+    // Medical Reports' Back returns to the screen that opened it (Home or Medical Profile), not the mount-time position. (Audit F-02)
+    if (next === 10 && position !== 10) reportsReturn.current = position;
     const section = next === 'blood' || next === 'conditions' ? next : null;
     setProfileSection(section);
     setPosition(section ? 2 : next);
@@ -579,7 +582,7 @@ function Setup({ user, saved }) {
   if (position === 10) return <main className="workflow reports-library">
     <button type="button" onClick={() => {
       if (view === 'reports') history.replaceState(null, '', appPath('/account'));
-      move(initial);
+      move(reportsReturn.current ?? (completed ? 9 : initial));
     }}>{t('Back')}</button>
     <header><h1>{t('Medical Reports')}</h1><p>{t('My Reports is your private library for medical files.')}</p></header>
     {pagesPreview ? <p>{t('Saving reports is unavailable in this preview.')}</p> : <MedicalReports uid={user.uid}/>}

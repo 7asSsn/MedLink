@@ -15,6 +15,9 @@ const sections = [
   ['Personal Information', 'Your name, gender and address.', 'Name and contact details', 'UserRound', 0],
   ['Chronic Conditions', 'Long-term health conditions (e.g., diabetes, hypertension).', 'Review your health conditions', 'HeartPulse', 'conditions'],
   ['Medications', 'Your current medications and dosage (e.g., name, dose, frequency).', 'Names, dose and schedule', 'Pill', 4],
+  // Setup steps 6 and 7 stay editable after setup (audit F-01); the note is the one responders may see.
+  ['Surgical History', 'Past operations or procedures, if any.', 'Past operations', 'assessment-imgLucideHeartPulse1', 6],
+  ['Note for Responders', 'A short note responders see if you share it, such as where you keep medication.', 'Optional note for responders', 'assessment-imgLucideFileText', 7],
 ];
 
 const tabs = [
@@ -31,6 +34,8 @@ const summaries = {
   'Chronic Conditions': conditionsSummary,
   Allergies: values => entriesSummary(values.allergiesAnswer, values.allergies, 'allergy', 'allergies'),
   Medications: values => entriesSummary(values.medicationsAnswer, values.medications, 'medication', 'medications'),
+  'Surgical History': values => values.surgery === 'No' ? 'None known' : values.surgery === 'Yes' ? 'Surgery recorded' : 'Not recorded',
+  'Note for Responders': values => values.note?.trim() ? 'Note added' : 'Not recorded',
 };
 
 function Icon({ asset }) {
@@ -75,7 +80,7 @@ export function ProfileOverview({ uid, signOut, onPhotoChange, values, completen
         <div className="profile-sections">
           {matching.map(([name, explanation, mobileCopy, icon, destination]) =>
             <button type="button" key={name} data-icon={icon} onClick={() => move(destination)}>
-              <span className="profile-section-icon"><Icon asset={'home-mobile-Lucide' + icon}/></span>
+              <span className="profile-section-icon"><Icon asset={icon.includes('-') ? icon : 'home-mobile-Lucide' + icon}/></span>
               <strong>{t(name)}</strong>
               <span className="profile-edit-glyph" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

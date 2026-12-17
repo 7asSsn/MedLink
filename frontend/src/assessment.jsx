@@ -12,6 +12,7 @@ import Ferrofluid from './ui/ferrofluid';
 import HoldButton from './ui/hold-button';
 import { z } from 'zod';
 import { readReport, reportSizeLimit } from './report';
+
 import { ReportPreview } from './report-preview';
 import { CallChip } from './ui/motion/reports-effects';
 import { useOnceWhenEnabled } from './ui/motion/use-motion';
@@ -19,6 +20,10 @@ import './assessment.css';
 import { pagesPreview, watchAccount } from './auth';
 import { loadReport, saveProfile, uploadReport } from './patient-data';
 import { isArabic, useLanguage, useT } from './i18n';
+
+// The model service gets 20 s (covers a cold start) before the request is abandoned. (Audit F-03)
+const ASSESSMENT_TIMEOUT_MS = 20000;
+class ServiceError extends Error {}
 
 // Keeps a number-and-unit run left-to-right inside an Arabic sentence; English text is left untouched.
 const isolate = text => isArabic() ? `\u2066${text}\u2069` : text;
@@ -687,18 +692,25 @@ export function Assessment() {
     setResult(null);
     setBusy(true);
     setMessage('');
+    // A stalled or unreachable service must not leave the form locked: abort after a fixed wait and show a translated
+    // message. Only the service's own validation errors (non-2xx JSON) are shown as returned. (Audit F-03)
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ASSESSMENT_TIMEOUT_MS);
     try {
       const response = await fetch('/api/assessment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(preview),
+        signal: controller.signal,
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? 'The assessment service is unavailable.');
+      if (!response.ok) throw new ServiceError(data.error ?? 'The assessment service is unavailable.');
       setResult(data);
     } catch (error) {
-      setMessage(error instanceof SyntaxError ? 'The assessment service is unavailable.' : error.message);
-    } finally { setBusy(false); }
+      setMessage(error instanceof ServiceError ? error.message
+        : error?.name === 'AbortError' ? 'The assessment service did not respond. Try again.'
+        : 'The assessment service is unavailable. Try again.');
+    } finally { clearTimeout(timer); setBusy(false); }
   }
 
   return <main className={report ? 'assessment dashboard assessment-review' : 'assessment dashboard'}>
