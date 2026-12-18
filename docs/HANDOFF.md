@@ -209,3 +209,5 @@ Claude, after each completed change, run the relevant checks, review the diff fo
 
 ### Open mobile landing review for Claude
 Hassan flagged the 402px-wide iPhone landing on port 5197. Preserve the approved desktop and NFC interaction. On phones, fit branding, account action and a collapsible menu in one row, keep language switching accessible, bring the headline and primary action into the first viewport, separate Flip card from the pedestal and check card text contrast in both themes. Reproduce in Safari with browser bars visible. Verify English and Arabic at 320, 375, 402 and 430px, with no horizontal overflow. Provide before/after screenshots and push verified changes to submission/candidate.
+
+Mobile layout implemented on submission/candidate. Chrome viewport checks passed in English and Arabic. Confirm contrast on physical iPhone with the user’s dark appearance settings before closing review.

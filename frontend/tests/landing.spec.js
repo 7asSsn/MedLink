@@ -17,12 +17,17 @@ test('landing page uses the public root and connects the page sections and accou
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
   await page.setViewportSize({ width: 402, height: 874 });
+  const menu = page.getByRole('button', { name: 'Main navigation' });
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await menu.click();
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
   await page.screenshot({ fullPage: true, path: testInfo.outputPath('landing-mobile.png') });
 
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await nav.getByRole('link', { name: 'Features' }).click();
   await expect(page).toHaveURL(/#features$/);
+  await expect(nav).toBeHidden();
+  await menu.click();
   await nav.getByRole('link', { name: 'Privacy' }).click();
   await expect(page).toHaveURL(/#privacy$/);
   await page.getByRole('link', { name: 'See how it works' }).click();
@@ -69,6 +74,7 @@ test('Arabic landing mirrors the layout and keeps navigation and the sample work
 
   await page.setViewportSize({ width: 402, height: 874 });
   await page.screenshot({ path: testInfo.outputPath('landing-ar-mobile.png') });
+  await page.locator('.landing-menu-toggle').click();
   await page.getByRole('navigation', { name: 'التنقل الرئيسي' }).getByRole('link', { name: 'الخصوصية' }).click();
   await expect(page).toHaveURL(/\?lang=ar#privacy$/);
   await page.getByRole('button', { name: 'عرض مثال' }).click();

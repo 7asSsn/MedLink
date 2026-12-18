@@ -185,14 +185,38 @@ function Landing() {
   const translate = useT();
   const isArabic = useLanguage() === 'ar';
   useEffect(() => { document.title = translate('MedLink | Emergency medical profile'); }, [isArabic]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOutside = event => {
+      if (!menuButton.current?.closest('header')?.contains(event.target)) setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [menuOpen]);
   const sampleDialog = useRef(null);
   const showSample = () => sampleDialog.current.showModal();
   return <div className="landing" id="home">
     <a className="landing-skip" href="#landing-content">{translate('Skip to content')}</a>
-    <header className="landing-header">
+    <header className="landing-header" onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+    }} onKeyDown={event => {
+      if (event.key === 'Escape' && menuOpen) {
+        setMenuOpen(false);
+        menuButton.current.focus();
+      }
+    }}>
       <div className="landing-nav-shell">
         <Logo/>
-        <nav className="landing-nav" aria-label={translate('Main navigation')}>
+        <button className="landing-menu-toggle" type="button" ref={menuButton}
+          aria-label={translate('Main navigation')} aria-expanded={menuOpen} aria-controls="landing-links"
+          onClick={() => setMenuOpen(open => !open)}>
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={menuOpen ? 'M5 5L19 19M5 19L19 5' : 'M3 6H21M3 12H21M3 18H21'} stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+          </svg>
+        </button>
+        <nav id="landing-links" onClick={() => setMenuOpen(false)} className="landing-nav" aria-label={translate('Main navigation')}>
           <a href="#home"><NavLabel>{translate('Home')}</NavLabel></a>
           <a href="#features"><NavLabel>{translate('Features')}</NavLabel></a>
           <a href="#how-it-works"><NavLabel>{translate('How it works')}</NavLabel></a>
