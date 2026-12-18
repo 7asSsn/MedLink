@@ -1,3 +1,4 @@
+import { privateFile, privateFilesEnabled } from './private-files';
 import { newId } from './ids';
 import { connectFirestoreEmulator, deleteField, doc, getDocFromServer, getFirestore, setDoc } from 'firebase/firestore';
 import { connectStorageEmulator, deleteObject, getBlob, getMetadata, getStorage, listAll, ref, uploadBytes, uploadBytesResumable } from 'firebase/storage';
@@ -56,6 +57,7 @@ export async function saveProfile(uid, data) {
 }
 
 export async function readReports(uid) {
+  if (privateFilesEnabled) return privateFile(uid, 'list');
   const listing = await listAll(reports(uid));
   return listing.items.map(item => ({ id: item.name, name: item.name.slice(37) }));
 }
@@ -68,6 +70,11 @@ export async function uploadReport(uid, file, uploadId = newId()) {
     throw new Error('Choose a valid PDF, PNG or JPG under 10 MB.');
   }
   const name = file.name.replace(/[\/\\]/g, '_').slice(0, 120);
+  if (privateFilesEnabled) {
+    const id = uploadId + '-' + name;
+    await privateFile(uid, 'upload', id, file);
+    return id;
+  }
   const report = ref(reports(uid), uploadId + '-' + name);
   try {
     await getMetadata(report);
@@ -78,8 +85,8 @@ export async function uploadReport(uid, file, uploadId = newId()) {
   return report.name;
 }
 
-export const removeReport = (uid, id) => deleteObject(ref(reports(uid), id));
-export const loadReport = (uid, id) => getBlob(ref(reports(uid), id));
+export const removeReport = (uid, id) => privateFilesEnabled ? privateFile(uid, 'delete', id) : deleteObject(ref(reports(uid), id));
+export const loadReport = (uid, id) => privateFilesEnabled ? privateFile(uid, 'read', id) : getBlob(ref(reports(uid), id));
 
 // Profile photo: private, owner-only object plus a pointer in the private profile (values.photo). Never public.
 const PHOTO_FILE = /^photo-[A-Za-z0-9-]{8,64}$/;
@@ -102,6 +109,12 @@ export async function checkPhotoFile(file) {
 export function uploadProfilePhoto(uid, file, onProgress) {
   if (!storage) throw firebaseNotConfigured();
   const path = photoPathOf(uid, 'photo-' + newId());
+  if (privateFilesEnabled) {
+    return privateFile(uid, 'upload', path.split('/').pop(), file).then(() => {
+      onProgress?.(1);
+      return path;
+    });
+  }
   return new Promise((resolve, reject) => {
     const task = uploadBytesResumable(ref(storage, path), file, { contentType: file.type });
     // Photo-only stall guard (the SDK would retry for 10 minutes): cancel if no progress for 30 s. Reports are unaffected.
@@ -115,9 +128,14 @@ export function uploadProfilePhoto(uid, file, onProgress) {
 
 export const loadProfilePhoto = (uid, path) => {
   if (!isOwnPhotoPath(uid, path)) return Promise.reject(new Error('Invalid photo path.'));
+  if (privateFilesEnabled) return privateFile(uid, 'read', path.split('/').pop());
   return getBlob(ref(storage, path));
 };
-export const deleteProfilePhoto = (uid, path) => isOwnPhotoPath(uid, path) ? deleteObject(ref(storage, path)) : Promise.resolve();
+export const deleteProfilePhoto = (uid, path) => {
+  if (!isOwnPhotoPath(uid, path)) return Promise.resolve();
+  if (privateFilesEnabled) return privateFile(uid, 'delete', path.split('/').pop());
+  return deleteObject(ref(storage, path));
+};
 
 /** Writes only values.photo (acknowledged by the server); null clears it. Other profile values are untouched. */
 export async function saveProfilePhotoPointer(uid, photo) {

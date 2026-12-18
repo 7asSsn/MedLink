@@ -37,6 +37,9 @@ export function contentSecurityPolicy({ dev: relaxed = false, strict = false, au
   const dev = emulatorSources(env);
   const extra = relaxed ? dev : strict ? { 'connect-src': dev['connect-src'].filter(s => s.startsWith('http')), 'img-src': dev['img-src'] } : {};
   const sources = { ...base, ...(authDomain ? { 'frame-src': [`https://${authDomain}`] } : {}) };
+  const project = env.VITE_SUPABASE_PROJECT_REF;
+  if (project && !/^[a-z0-9]{20}$/.test(project)) throw new Error('Invalid Supabase project reference');
+  if (project) sources['connect-src'] = [...sources['connect-src'], 'https://' + project + '.supabase.co'];
   return Object.entries(sources).map(([name, list]) => `${name} ${[...list, ...(extra[name] ?? [])].join(' ')}`).join('; ');
 }
 

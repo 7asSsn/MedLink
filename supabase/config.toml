@@ -1,0 +1,5 @@
+project_id = "medlink-staging"
+
+[functions.medlink-files]
+# The handler verifies Firebase RS256 tokens before any storage operation.
+verify_jwt = false
