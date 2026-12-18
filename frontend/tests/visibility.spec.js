@@ -812,6 +812,16 @@ test('published mobile preview keeps its inset and clears the bottom bar', async
   await consentBox(page).check();
   await saveButton(page).click();
   await expect(status(page)).toContainText('Saved.');
+  await page.setViewportSize({ width: 368, height: 740 });
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  const stop = page.locator('.ev-summary-action');
+  await expect(stop).toHaveCSS('color', 'rgb(255, 183, 191)');
+  await page.locator('.ev-summary').evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await page.screenshot({ path: testInfo.outputPath('manage-mobile.png') });
+  const tabs = page.locator('.ev-segment');
+  await tabs.evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  expect(await tabs.evaluate(el => el.getBoundingClientRect().bottom < document.querySelector('.dashboard-nav').getBoundingClientRect().top)).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('button', { name: 'Preview Emergency Profile', exact: true }).click();
   await page.getByRole('button', { name: 'Published', exact: true }).click();
   const frame = page.locator('.ev-preview-layout .ev-phone--ready');

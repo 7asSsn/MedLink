@@ -367,9 +367,10 @@
 
 /* Keep the mobile preview inside its frame and above the floating navigation. */
 @media (max-width: 720px) {
-  .ev-page:has(.ev-preview-layout) .ev-content {
+  .ev-page:has(.ev-preview-layout, .ev-manage-layout) .ev-content {
     box-sizing: border-box;
-    height: calc(100dvh - 94px - env(safe-area-inset-bottom));
+    height: calc(100dvh - 102px - env(safe-area-inset-bottom));
+    padding-top: env(safe-area-inset-top);
     overflow-y: auto;
     scroll-padding-block: 16px;
     padding-bottom: 20px;
@@ -405,4 +406,34 @@
   [data-theme="dark"] .ev-preview-layout .ev-phone:not(.ev-phone--ready) {
     background: #172333;
   }
+}
+
+@media (max-width: 720px) {
+  .ev-manage-layout :is(.ev-fields, .ev-preview-card) {
+    padding: 10px;
+    border-radius: 20px;
+    border: 1px solid var(--ev-border);
+  }
+  .ev-manage-layout .ev-fields .ev-switch-row {
+    padding: 10px 8px;
+    grid-template-columns: 34px minmax(0, 1fr) 48px;
+    gap: 10px;
+    font-size: 16px;
+    border-radius: 13px;
+  }
+  .ev-manage-layout .ev-fields .ev-switch-row .ev-tile { width: 34px; height: 34px; }
+  .ev-manage-layout .ev-fields ul { gap: 6px; }
+  .ev-manage-layout .ev-reason {
+    margin: 0 9px 8px !important;
+    color: var(--ev-text-2);
+    font-size: 13px;
+  }
+  .ev-page .ev-summary-action { justify-self: stretch; }
+  [data-theme="dark"] .ev-page .ev-summary--success { --ev-success: #76dfaf; }
+  [data-theme="dark"] .ev-page .ev-danger.ev-summary-action:not(:disabled) {
+    background: #44202d;
+    color: #ffb7bf;
+    border: 1px solid #914159;
+  }
+  [data-theme="dark"] .ev-manage-layout .ev-fields .ev-track span { background: #f5faff; }
 }
