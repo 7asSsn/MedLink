@@ -804,3 +804,27 @@ test('Manage Visibility explains an explicit "No known conditions" answer instea
   await openVisibility(page, owner);
   await expect(page.getByText('You answered “No known conditions”, so there is nothing to share.')).toBeVisible();
 });
+
+test('published mobile preview keeps its inset and clears the bottom bar', async ({ page, request }, testInfo) => {
+  const owner = await account(request);
+  await openVisibility(page, owner);
+  for (const name of ['Blood type', 'Allergies', 'Emergency contacts']) await sw(page, name).click();
+  await consentBox(page).check();
+  await saveButton(page).click();
+  await expect(status(page)).toContainText('Saved.');
+  await page.getByRole('button', { name: 'Preview Emergency Profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Published', exact: true }).click();
+  const frame = page.locator('.ev-preview-layout .ev-phone--ready');
+  await expect(frame).toBeVisible();
+  for (const width of [320, 368, 402, 430]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    await frame.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await expect.poll(() => frame.evaluate(el => parseFloat(getComputedStyle(el).paddingLeft))).toBeGreaterThanOrEqual(12);
+    await expect.poll(() => page.evaluate(() => document.querySelector('.ev-content').getBoundingClientRect().bottom <= document.querySelector('.dashboard-nav').getBoundingClientRect().top)).toBe(true);
+    if (width === 368) {
+      await expect(frame).toHaveCSS('background-color', 'rgb(18, 46, 41)');
+      await page.screenshot({ path: testInfo.outputPath('published.png') });
+    }
+  }
+});

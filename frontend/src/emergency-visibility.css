@@ -364,3 +364,45 @@
 @media (prefers-reduced-motion:reduce) {
   .ev-fields .ev-track, .ev-fields .ev-track span { transition: none; }
 }
+
+/* Keep the mobile preview inside its frame and above the floating navigation. */
+@media (max-width: 720px) {
+  .ev-page:has(.ev-preview-layout) .ev-content {
+    box-sizing: border-box;
+    height: calc(100dvh - 94px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    scroll-padding-block: 16px;
+    padding-bottom: 20px;
+  }
+  .ev-preview-layout .ev-phone {
+    padding: 16px 12px 12px;
+    gap: 10px;
+    background: var(--ev-subtle);
+    border-radius: 20px;
+  }
+  .ev-preview-layout .ev-phone--ready {
+    background: var(--ev-success-bg);
+    box-shadow: inset 0 0 0 1px var(--ev-success);
+  }
+  .ev-preview-layout .ev-badge {
+    padding: 0;
+    line-height: 1.45;
+    border-radius: 0;
+  }
+  .ev-preview-layout .ev-phone-rows { gap: 8px; }
+  .ev-preview-layout :is(.ev-phone-name, .ev-phone-rows li) {
+    padding: 12px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+  }
+  .ev-preview-layout .ev-phone-rows strong { font-size: 16px; }
+  .ev-preview-layout .ev-share-line { margin-bottom: 4px; }
+  [data-theme="dark"] .ev-preview-layout .ev-phone--ready {
+    --ev-success: #76dfaf;
+    --ev-success-bg: #122e29;
+    box-shadow: inset 0 0 0 1px #326552;
+  }
+  [data-theme="dark"] .ev-preview-layout .ev-phone:not(.ev-phone--ready) {
+    background: #172333;
+  }
+}
