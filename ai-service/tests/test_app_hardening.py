@@ -20,6 +20,21 @@ class AssessmentApi(unittest.TestCase):
     def post(self, body, **kw):
         return self.client.post("/api/assessment", data=body, content_type=kw.pop("content_type", "application/json"))
 
+    def test_health_matches_verified_forest(self):
+        response = self.client.get("/api/assessment/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"ready": True, "model": service.MODEL_VERSION})
+        self.assertIs(type(service.model), service.RandomForestClassifier)
+
+    def test_rejects_wrong_model_or_metrics_at_startup(self):
+        m = service.metrics
+        for bad in [dict(m, model_version="wrong-demo"), dict(m, feature_names=[]),
+                    dict(m, holdout=dict(m["holdout"], accuracy=1))]:
+            with self.assertRaises(RuntimeError):
+                service.verify_bundle(service.model, bad, m)
+        with self.assertRaises(RuntimeError):
+            service.verify_bundle(object(), m, m)
+
     def test_valid_request_still_works(self):  # positive control
         response = self.post(json.dumps(VALID))
         self.assertEqual(response.status_code, 200)

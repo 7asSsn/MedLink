@@ -8,11 +8,33 @@ import pandas as pd
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-from train import CATEGORY_CODES, FEATURES, NUMERIC_FEATURES
+from sklearn.ensemble import RandomForestClassifier
+
+from bootstrap import largest_difference
+from train import CATEGORY_CODES, FEATURES, NUMERIC_FEATURES, MODEL_VERSION
 
 ARTIFACTS = Path(__file__).resolve().parent / "artifacts"
 model = joblib.load(ARTIFACTS / "random-forest.joblib")
 metrics = json.loads((ARTIFACTS / "metrics.json").read_text())
+
+
+def verify_bundle(estimator, measured, published):
+    # Local, trusted artifacts only. Reject a stale bundle before serving health or predictions.
+    if (type(estimator) is not RandomForestClassifier
+            or measured.get("model_version") != MODEL_VERSION
+            or measured.get("model_name") != "RandomForestClassifier"
+            or measured.get("feature_names") != FEATURES
+            or list(estimator.feature_names_in_) != FEATURES
+            or list(estimator.classes_) != [0, 1]
+            or estimator.random_state != measured["random_state"]
+            or len(estimator.estimators_) != measured["forest_parameters"]["n_estimators"]
+            or any(estimator.get_params()[key] != value
+                   for key, value in measured["forest_parameters"].items())
+            or not largest_difference(measured, published) <= 1e-12):
+        raise RuntimeError("Assessment model or evaluation mismatch. Rebuild the local artifacts.")
+
+
+verify_bundle(model, metrics, json.loads((ARTIFACTS.parent / "evaluation.json").read_text()))
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 4096
 

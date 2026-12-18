@@ -1,5 +1,7 @@
 # Next session
 
+**18 December 2026 verification.** [Session log and changed files](11-Session-Logs/2026-12-18_submission-verification.md). Checked model startup, retraining, AI outage and static preview. 14 Python and 9 Node tests passed. Playwright passed 295 main and 6 Pages executions. Four mode-specific skips in the main run ran under Pages. The model missed 85%. Next verify an isolated HTTPS demo and physical NFC. Hosted services remain unverified.
+
 **Submission candidate (15 Dec 2026):**
 - Worktree `.worktrees/submission`, branch `submission/candidate` (uncommitted, built from a copy of top-nav).
 - Reviewed source ZIP, test evidence and readiness report: `~/Documents/MedLink-Submission-Package/`.
