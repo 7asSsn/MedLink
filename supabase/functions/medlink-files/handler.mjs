@@ -29,14 +29,11 @@ export async function handle(req, verify, bucket) {
         const { data, error } = await bucket.list(root + 'reports', { limit: 100, offset, sortBy: {column:'name', order:'asc'} });
         if (error) return reply(502);
         for (const file of data) {
-          if (!uuid.test(file.name)) continue;
-          let name = file.user_metadata?.filename;
-          if (!name) {
-            const info = await bucket.info(root + 'reports/' + file.name);
-            name = info.data?.userMetadata?.filename || info.data?.user_metadata?.filename || 'Report';
-          }
-          name = decodeURIComponent(name);
-          items.push({ id: file.name + '-' + name, name });
+          const key = file.name.slice(0, 36);
+          if (!uuid.test(key) || file.name[36] !== '.') continue;
+          const encoded = file.name.slice(37).replaceAll('-', '+').replaceAll('_', '/');
+          const name = new TextDecoder().decode(Uint8Array.from(atob(encoded), c => c.charCodeAt(0)));
+          items.push({ id: key + '-' + name, name });
         }
         if (data.length < 100) break;
       }
@@ -47,7 +44,10 @@ export async function handle(req, verify, bucket) {
     const photo = id.startsWith('photo-');
     const key = photo ? id.slice(6) : id.slice(0,36);
     if (!uuid.test(key) || (!photo && (id[36] !== '-' || id.length > 157 || /[/\\\x00-\x1f]/.test(id)))) return reply(400);
-    const path = root + (photo ? 'profile/' + id : 'reports/' + key);
+    // Storage listings can omit custom metadata. Keep the UTF-8 name in the private key.
+    const suffix = photo ? '' : btoa(String.fromCharCode(...new TextEncoder().encode(id.slice(37))))
+      .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+    const path = root + (photo ? 'profile/' + id : 'reports/' + key + '.' + suffix);
     if (op === 'read') {
       const { data, error } = await bucket.download(path);
       return error ? reply(502) : reply(200, data);
@@ -66,8 +66,7 @@ export async function handle(req, verify, bucket) {
     const bytes = new Uint8Array(await req.arrayBuffer());
     if (bytes.length !== length || !signature.every((v,i) => bytes[i] === v)) return reply(415);
     const { error } = await bucket.upload(path, bytes, {
-      contentType, upsert: false, cacheControl: '0',
-      ...(!photo && { metadata: { filename: encodeURIComponent(id.slice(37)) } })
+      contentType, upsert: false, cacheControl: '0'
     });
     if (error && (photo || String(error.statusCode) !== '409')) return reply(502);
     return reply(204);
