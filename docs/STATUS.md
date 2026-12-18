@@ -1,5 +1,7 @@
 # Status
 
+**18 December 2026 verification.** [Session log and changed files](11-Session-Logs/2026-12-18_submission-verification.md). Checked model startup, retraining, AI outage and static preview. 14 Python and 9 Node tests passed. Playwright passed 295 main and 6 Pages executions. Four mode-specific skips in the main run ran under Pages. The model missed 85%. Next verify an isolated HTTPS demo and physical NFC. Hosted services remain unverified.
+
 MedLink runs from `frontend/`. The React app is connected to the development Firebase project. It implements registration, login, password-reset requests, email-verification requests and a guarded account route with a seven-step profile setup preview.
 
 Browser testing with a synthetic Firebase account confirmed login, redirection, the unverified-account gate and sign-out. The source records that a production build passed. Verification-link delivery to a real mailbox and the full verified-account journey remain untested. Setup data is held in memory and disappears on reload.
