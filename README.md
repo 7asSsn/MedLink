@@ -17,8 +17,8 @@ UCI Heart Disease data, not a diagnosis.
 
 ## Side effects
 
-The local demo and tests use emulators only. Production setup and deployment require a later
-approved phase.
+The local demo and tests use emulators only. Public HTTPS deployment is prepared but not performed;
+see `docs/DEPLOYMENT.md` (owner approval required for billing, rules and deploys).
 
 ## React frontend
 

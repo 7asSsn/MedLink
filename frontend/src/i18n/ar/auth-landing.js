@@ -1,5 +1,6 @@
 // Arabic strings: auth-landing (landing page, login, register, forgot password). Keys are the exact English UI text.
 export default {
+  'Local demo only. No email is sent. On the Mac running MedLink, open the reset page below. Then sign in here with the new demo password.': 'نسخة تجريبية محلية لا ترسل رسائل بريد. افتح العنوان التالي على جهاز الماك الذي يشغّل MedLink، ثم سجّل الدخول هنا بكلمة المرور التجريبية الجديدة.',
   'MedLink | Emergency medical profile': 'MedLink | الملف الطبي للطوارئ',
   'MedLink home': 'الصفحة الرئيسية لـ MedLink',
   'Back to home': 'العودة إلى الرئيسية',

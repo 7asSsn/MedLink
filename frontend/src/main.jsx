@@ -2,7 +2,7 @@ import { useTheme, toggleTheme } from './theme';
 import { appPath, currentPath } from './paths';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { authenticate, localVerification, watchAccount } from './auth';
+import { authenticate, localVerification, useEmulators, watchAccount } from './auth';
 import { AccountWorkflow } from './workflow';
 import { Assessment } from './assessment';
 import { GlobalCursor } from './ui/global-cursor';
@@ -112,6 +112,7 @@ const authErrors = {
 
 function AuthScreen() {
   const demoReset = demoResetMode;
+  const phoneDemoReset = reset && useEmulators && !localVerification;
   const t = useT();
   const isArabic = useLanguage() === 'ar';
   useEffect(() => { document.title = t('MedLink | Patient access'); }, [isArabic]);
@@ -142,15 +143,15 @@ function AuthScreen() {
     <HomeLink/>
     {reset && <Brand/>}
     <div className="card"><header><h1><span className="desktop">{t(title)}</span><span className="mobile">{t(reset ? title : register ? 'Sign Up' : 'Sign In')}</span></h1>
-    <p>{demoReset ? t('Local demo only. Enter your email and a new password with at least 8 characters, a number and a symbol. No email will be sent.') : t(reset ? 'Enter your email and we will send you a reset link.' : register ? 'Start your emergency medical profile.' : 'Log in to manage your medical profile.')}</p></header>
-    <form onSubmit={e=>{e.preventDefault();run(Object.fromEntries(new FormData(e.currentTarget)));}}>
+    <p>{phoneDemoReset ? t('Local demo only. No email is sent. On the Mac running MedLink, open the reset page below. Then sign in here with the new demo password.') : demoReset ? t('Local demo only. Enter your email and a new password with at least 8 characters, a number and a symbol. No email will be sent.') : t(reset ? 'Enter your email and we will send you a reset link.' : register ? 'Start your emergency medical profile.' : 'Log in to manage your medical profile.')}</p></header>
+    {phoneDemoReset ? <p dir="ltr" style={{overflowWrap:"anywhere"}}>http://127.0.0.1:5186/forgot-password</p> : <form onSubmit={e=>{e.preventDefault();run(Object.fromEntries(new FormData(e.currentTarget)));}}>
     {register && <Field label="Full name" name="name" placeholder="Your full name" autoComplete="name"/>}
     <EmailField/>
     {(!reset || demoReset) && <Field label={demoReset ? 'New password' : 'Password'} name="password" type="password" autoComplete={register || demoReset ? 'new-password' : 'current-password'}/>}
     {(register || demoReset) && <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password"/>}
     {mode==='login' && <a className="forgot animated-link" href={appPath('/forgot-password')}>{t('Forgot password?')}</a>}
     <button className="primary star-border" disabled={busy}>{demoReset ? t('Reset password and log in') : <><span className="desktop">{t(reset ? 'Send reset link' : register ? 'Create account' : 'Log in')}</span><span className="mobile">{t(reset ? 'Send reset link' : register ? 'Sign Up' : 'Sign In')}</span></>}</button>
-    </form>
+    </form>}
     <div className="switch">{reset ? <a className="animated-link" href={appPath('/login')}>{t('Back to log in')}</a> : register ? <>{t('Already have an account?')} <a className="animated-link" href={appPath('/login')}>{t('Log in')}</a></> : <><span className="desktop">{t('New to MedLink?')} <a className="animated-link" href={appPath('/register')}>{t('Create an account')}</a></span><span className="mobile">{t('Don’t have an account?')} <a className="animated-link" href={appPath('/register')}>{t('Sign up')}</a></span></>}</div>
     <div role="status">{t(message)}</div></div>
     {/* Last in tab order so Email stays the first stop; absolutely positioned, so it still shows in the top corner. */}

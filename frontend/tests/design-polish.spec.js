@@ -75,7 +75,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 test('landing and login CTAs keep a white label on hover and press', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await expectReadableInEveryState(page, page.locator('.landing-cta-hero'), { solid: false });
+  // The approved landing (2026-12-17) has no hero CTA; View sample is its white-on-gradient button.
+  await expectReadableInEveryState(page, page.locator('.landing-cta-sample'), { solid: false });
   await page.goto('/login');
   await expectReadableInEveryState(page, page.getByRole('button', { name: 'Log in', exact: true }));
 });

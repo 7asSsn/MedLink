@@ -438,7 +438,7 @@ body:has(.landing) { margin: 0; }
   .landing-card-stand { width: min(66vw, 410px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .landing-card-stage *, .landing-hero-copy { animation: none; }
+  .landing-card-stage *, .landing-hero-copy, .landing .landing-card-flip { animation: none; }
   .landing-card-turn { transform: rotateZ(-22deg) rotateY(-12deg); }
   .landing-card-spin { transition: none; }
 }

@@ -12,7 +12,7 @@ project, no real patient data, no billing.
 | Node.js + npm | Node 24 (CI), 20+ works | web app, tests, demo scripts |
 | Python | 3.12 | research model (Flask, scikit-learn) |
 | Java runtime | 21 | Firestore emulator |
-| Firebase CLI | 15.x (`npm i -g firebase-tools`) | emulators only, never `deploy` |
+| Firebase CLI | 15.x (`npm i -g firebase-tools`) | emulators only; deployment is a separate, owner-approved step (`docs/DEPLOYMENT.md`) |
 | Google Chrome | current | Playwright runs the tests in Chrome |
 | `zip`, `curl`, `nc` | macOS/Linux defaults | scripts |
 
@@ -80,6 +80,16 @@ If another MedLink stack is already running, shift every port instead of stoppin
 
 ```bash
 MEDLINK_PORT_OFFSET=700 scripts/test-stack.sh
+```
+
+Vite allows one dev server per project folder. If `scripts/demo.sh` is running from the same folder, the test
+stack cannot start its own web server; stop the demo first, or run the stack from a separate copy of the
+source (for example the extracted source ZIP).
+
+Presentation rehearsal on isolated ports (seeds the synthetic demo patient, then runs every demo step):
+
+```bash
+MEDLINK_REHEARSE=1 MEDLINK_PORT_OFFSET=700 scripts/test-stack.sh
 ```
 
 Other checks:

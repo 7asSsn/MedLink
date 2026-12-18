@@ -190,8 +190,22 @@ Home now shows only the upper body from five supplied illustrations with traced 
 
 Home now uses a one-time 45 degree illustrated turn and pointer-local cyan lighting. Front and three-quarter images on a shallow WebGL surface, Canvas fallback, no drag or controls. Reduced motion starts at the final pose.
 
+## 2026-12-18 — Readiness pass on f76ebfb (uncommitted)
+
+- Tests: 7 landing tests rewritten for the approved landing (no hero CTA, carousel, ferrofluid, swarm or gradient text); reduced-motion bug fixed (`landing.css`: the Flip card button ignored reduced motion). Rehearsal updated (WebGL anatomy phases, six-input assessment); new `MEDLINK_REHEARSE=1 scripts/test-stack.sh`.
+- Verified from a clean export: main 287 passed / 0 failed / 4 skipped, Pages 5/5, public ID 1/1, rehearsal 10/10, Flask 9/9, typecheck, both builds, npm audit 0, production CSP without localhost. Sub-Brain 04: APPROVED.
+- Deployment prepared, not deployed: `firebase.json` hosting block, `ai-service/Dockerfile`, `docs/DEPLOYMENT.md` (steps, costs). Headers checked in the Hosting emulator; Docker image not built.
+- AI Assistant (`feat/ai-assistant`): merges cleanly with f76ebfb; Python tests 13/13; Sub-Brain 04 CHANGES REQUIRED (M1 web-search query can carry profile data; M2 launcher shown with no key; M3 needs an OpenRouter credit limit). Not merged.
+- Next: owner decisions (commit/push, deploy, Blaze, assistant fixes), then the HTTPS link check and `docs/08-NFC/PHYSICAL-CARD-TEST-CHECKLIST.md`.
+
 ## 2026-12-18 — Submission candidate update
 
 The approved interactive landing page is integrated with the bilingual emergency preview. This revision also includes assessment, report, workflow, account navigation and translation updates, with regression coverage in audit-highs.spec.js and pages-preview.spec.js. See the commit file list for all paths.
 
 The frontend build and typecheck passed. The earlier landing and localization run passed 11 tests. The full suite was not repeated for this revision. The demo rehearsal script still needs updated anatomy selectors and six-input assessment steps. Verify a signed-out synthetic emergency link on HTTPS before writing a physical card. Deployment is separate.
+
+## GitHub sync requested by Hassan (2026-12-18)
+Claude, after each completed change, run the relevant checks, review the diff for secrets and personal data, commit and push to the corresponding GitHub branch. Verify the remote SHA matches HEAD and report the SHA, checks and any pending files or blockers. Keep submission/candidate current and keep experimental branches separate. Never commit .env files or credentials. Merge, deployment and paid activation still require separate approval.
+
+### Open mobile landing review for Claude
+Hassan flagged the 402px-wide iPhone landing on port 5197. Preserve the approved desktop and NFC interaction. On phones, fit branding, account action and a collapsible menu in one row, keep language switching accessible, bring the headline and primary action into the first viewport, separate Flip card from the pedestal and check card text contrast in both themes. Reproduce in Safari with browser bars visible. Verify English and Arabic at 320, 375, 402 and 430px, with no horizontal overflow. Provide before/after screenshots and push verified changes to submission/candidate.

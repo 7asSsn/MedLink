@@ -73,7 +73,7 @@ test('Settings tabs follow the reading direction, mirror on a language change an
 });
 
 for (const [lang, end] of [['en', 1], ['ar', -1]]) {
-  test(`Directional icons in ${lang}: forward points ${end > 0 ? 'right' : 'left'}, back the other way`, async ({ page, request }) => {
+  test(`Directional icons in ${lang}: forward points ${end > 0 ? 'right' : 'left'}, back the other way`, async ({ page, request, browser }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, await makeAccount(request, 12), lang);
     const manage = page.locator('.profile-visibility button img:last-child');
@@ -85,12 +85,12 @@ for (const [lang, end] of [['en', 1], ['ar', -1]]) {
     await expect(review).toBeVisible();
     expect(await direction(review)).toBe(end); // regression: two RTL rules used to cancel each other out
 
-    await page.goto(`/?lang=${lang}`);
-    const controls = page.locator('.motion-carousel-controls').first();
-    await controls.scrollIntoViewIfNeeded();
-    expect(await direction(controls.locator('button').first().locator('svg'), -1)).toBe(-end); // previous
-    expect(await direction(controls.locator('button').last().locator('svg'))).toBe(end); // next
-    expect(await direction(page.locator('.landing-cta-hero img'))).toBe(end);
+    // The approved landing (2026-12-17) has no carousel or hero arrow; the auth pages' "Back to home" arrow points back.
+    const signedOut = await browser.newContext({ baseURL: page.url(), viewport: { width: 390, height: 844 } });
+    const auth = await signedOut.newPage();
+    await auth.goto(`/login?lang=${lang}`);
+    expect(await direction(auth.locator('.auth-home-arrow'), -1)).toBe(-end);
+    await signedOut.close();
   });
 }
 

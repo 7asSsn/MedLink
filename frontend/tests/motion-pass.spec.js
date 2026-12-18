@@ -43,15 +43,15 @@ test('reduced motion: landing and Home effects fall back to static, nothing anim
   await page.locator('#features-title').scrollIntoViewIfNeeded();
   await page.locator('#how-title').scrollIntoViewIfNeeded();
   await page.locator('#responders-title').scrollIntoViewIfNeeded();
-  await expect(page.locator('[data-motion="swarm"]')).toHaveCount(0);
-  await expect(page.locator('[data-motion="ferrofluid"]')).toHaveAttribute('data-live', 'false');
-  await expect(page.locator('[data-motion="ferrofluid"] canvas')).toHaveCount(0);
+  // Approved landing (2026-12-17): no Swarm or Ferrofluid; the NFC card orbit and the heading reveal stop under reduced motion.
+  await expect(page.locator('[data-motion="swarm"], [data-motion="ferrofluid"]')).toHaveCount(0);
   const landing = await page.evaluate(() => ({
-    stroke: document.querySelector('#features-title').dataset.play, gradient: document.querySelector('.motion-gradient').dataset.play,
-    float: getComputedStyle(document.querySelector('#how-title')).transform,
-    running: document.getAnimations().filter(a => a.effect?.target?.closest?.('[data-motion]') && a.playState === 'running').length,
+    words: [...document.querySelectorAll('#how-title [data-reveal-word]')].map(w => [getComputedStyle(w).opacity, getComputedStyle(w).filter]),
+    running: document.getAnimations().filter(a => a.effect?.target?.closest?.('.landing-card-stage, .landing-hero-copy') && a.playState === 'running').length,
   }));
-  expect(landing).toEqual({ stroke: 'false', gradient: 'false', float: 'none', running: 0 });
+  expect(landing.words.length).toBeGreaterThan(1);
+  for (const word of landing.words) expect(word).toEqual(['1', 'none']);
+  expect(landing.running).toBe(0);
   await signIn(page, request);
   await expect(page.locator('.motion-dither-canvas')).toHaveCount(0);
   const home = await page.evaluate(() => ({
@@ -148,36 +148,29 @@ test('Reports: rows and actions are usable at once; Gooey tabs filter without mo
   expect(await row.evaluate(el => getComputedStyle(el).pointerEvents)).not.toBe('none');
 });
 
-test('Landing: carousel controls work on mobile, the ring rotates by hand, Swarm keeps the native cursor, Click Spark never blocks', async ({ page }) => {
+test('Landing: the NFC card turns by drag and Flip card toggles on mobile; View sample opens the sample', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const features = page.getByRole('group', { name: 'What MedLink does' });
-  await features.scrollIntoViewIfNeeded();
-  const next = features.getByRole('button', { name: 'Next' });
-  await expect(next).toBeVisible();
-  const track = features.locator('.motion-carousel-track');
-  const x0 = await track.evaluate(el => el.scrollLeft);
-  await next.click();
-  await expect.poll(() => track.evaluate(el => el.scrollLeft)).toBeGreaterThan(x0);
-  const ring = page.getByRole('group', { name: 'Sample emergency profile' });
-  const front = () => ring.locator('[data-offset="0"]').textContent();
-  const first = await front();
-  await ring.getByRole('button', { name: 'Next' }).click();
-  expect(await front()).not.toBe(first);
-  await ring.getByRole('button', { name: 'Previous' }).click();
-  expect(await front()).toBe(first);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.reload();
-  await expect(page.locator('[data-motion="swarm"]')).toHaveCount(1);
-  await page.locator('.landing-ready').scrollIntoViewIfNeeded();
-  const box = await page.locator('.landing-ready').boundingBox();
+  const spin = page.locator('.landing-card-spin');
+  const camera = page.locator('.landing-card-camera');
+  await camera.scrollIntoViewIfNeeded();
+  const before = await spin.evaluate(el => el.style.transform);
+  const box = await camera.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2 + 10);
-  expect(await page.evaluate(() => document.documentElement.classList.contains('medlink-custom-cursor'))).toBe(false);
-  expect(await page.locator('.landing-ready').evaluate(el => getComputedStyle(el).cursor)).not.toBe('none');
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + box.width / 2 + i * 8, box.y + box.height / 2);
+  await page.mouse.up();
+  await expect.poll(() => spin.evaluate(el => el.style.transform)).not.toBe(before);
+  const flip = page.getByRole('button', { name: 'Flip card' });
+  await flip.click();
+  await expect(flip).toHaveAttribute('aria-pressed', 'true');
+  await expect(spin).toHaveAttribute('style', /rotateY\(180deg\)/);
+  await flip.click();
+  await expect(flip).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: 'View sample' }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: 'View sample' }).click();
   await expect(page.getByRole('dialog', { name: 'Sample emergency profile' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
 test('the public /e/ responder view loads no motion components and runs no effect', async ({ page }) => {
@@ -227,40 +220,34 @@ test('Wake slider glows while dragging only, and typing and arrow keys still wor
   expect(Number(await age.inputValue())).toBe(typed - 1);
 });
 
-test('Arabic (RTL) mobile: the features carousel Next and Previous work and are translated', async ({ page }) => {
+test('Arabic (RTL) mobile: the card control and sample are translated and nothing overflows', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?lang=ar');
-  const features = page.getByRole('group', { name: 'ماذا يقدّم MedLink؟' });
-  await features.scrollIntoViewIfNeeded();
-  const next = features.getByRole('button', { name: 'التالي' });
-  const previous = features.getByRole('button', { name: 'السابق' });
-  await expect(next).toBeVisible();
-  const track = features.locator('.motion-carousel-track');
-  const position = () => track.evaluate(el => Math.abs(el.scrollLeft));
-  expect(await position()).toBe(0);
-  await expect(previous).toBeDisabled();
-  await next.click();
-  await expect.poll(position).toBeGreaterThan(50);
-  await expect(previous).toBeEnabled();
-  await expect(features.locator('.motion-carousel-dots i[data-active="true"]')).toHaveCount(1);
-  await previous.click();
-  await expect.poll(position).toBeLessThan(5);
-  const ring = page.getByRole('group', { name: 'مثال لملف طوارئ' });
-  const front = () => ring.locator('[data-offset="0"]').textContent();
-  const first = await front();
-  await ring.getByRole('button', { name: 'التالي' }).click();
-  expect(await front()).not.toBe(first);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const flip = page.getByRole('button', { name: 'اقلب البطاقة' });
+  await flip.scrollIntoViewIfNeeded();
+  await flip.click();
+  await expect(flip).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'عرض مثال' }).click();
+  await expect(page.getByRole('dialog', { name: 'مثال لملف طوارئ' })).toBeVisible();
+  await page.keyboard.press('Escape');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
-test('forced colors: the gradient and stroke text rest as plain readable text', async ({ page }) => {
+test('forced colors: landing headings rest as plain readable text', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await page.locator('#responders-title').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  const state = await page.evaluate(() => { const g = getComputedStyle(document.querySelector('.motion-gradient')); return { image: g.backgroundImage, name: g.animationName }; });
-  expect(state).toEqual({ image: 'none', name: 'none' });
+  const headings = await page.evaluate(() => ['#landing-title', '#features-title', '#responders-title', '#how-title'].map(id => {
+    const el = document.querySelector(id); const s = getComputedStyle(el);
+    return { id, fill: s.webkitTextFillColor, color: s.color };
+  }));
+  for (const h of headings) {
+    expect(h.fill, h.id).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+    expect(h.color, h.id).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  }
 });
 
 test('Reports: the Saved chip is cleared when a report is deleted', async ({ page, request }) => {

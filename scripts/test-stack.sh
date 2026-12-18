@@ -15,6 +15,7 @@
 #   scripts/test-stack.sh tests/nfc.spec.js   extra arguments go to the main Playwright run
 #   MEDLINK_WORKERS=2 scripts/test-stack.sh   fewer parallel browsers on a busy machine
 #   MEDLINK_PAGES_ONLY=1 scripts/test-stack.sh only the Pages-preview cases
+#   MEDLINK_REHEARSE=1 scripts/test-stack.sh    seed the demo patient and run scripts/demo/rehearse.mjs (no running demo needed)
 #
 # Results (JSON + line output) go to $MEDLINK_RESULTS (default .data/test-stack/<timestamp>).
 set -euo pipefail
@@ -62,7 +63,7 @@ JSON
 
 export MEDLINK_AUTH_PORT=$AUTH MEDLINK_FIRESTORE_PORT=$FS MEDLINK_STORAGE_PORT=$ST MEDLINK_AI_PORT=$AI
 export VITE_FIREBASE_EMULATORS=true VITE_AUTH_EMULATOR_PORT=$AUTH VITE_FIRESTORE_EMULATOR_PORT=$FS VITE_STORAGE_EMULATOR_PORT=$ST
-export MEDLINK_BASE_URL="http://127.0.0.1:$WEB" ROOT="$root" RESULTS="$results" PY="$py" WEB PAGES AI WORKERS="${MEDLINK_WORKERS:-}" PAGES_ONLY="${MEDLINK_PAGES_ONLY:-}"
+export MEDLINK_BASE_URL="http://127.0.0.1:$WEB" ROOT="$root" RESULTS="$results" PY="$py" WEB PAGES AI WORKERS="${MEDLINK_WORKERS:-}" PAGES_ONLY="${MEDLINK_PAGES_ONLY:-}" REHEARSE="${MEDLINK_REHEARSE:-}"
 inner='
 set -u
 cd "$ROOT"
@@ -75,6 +76,12 @@ for url in "http://127.0.0.1:$AI/api/assessment/health" "http://127.0.0.1:$WEB/l
   curl -fs "$url" > /dev/null || { echo "Timed out waiting for $url. Last server output:" >&2
     tail -n 5 "$RESULTS/flask.log" "$RESULTS/vite.log" "$RESULTS/vite-pages.log" >&2; exit 1; }
 done
+if [ -n "$REHEARSE" ]; then
+  # Presentation rehearsal on these isolated ports: seed the synthetic demo patient, then run every demo step.
+  MEDLINK_DEMO_WIPE=1 node scripts/demo/seed.mjs > "$RESULTS/seed.log" 2>&1 || { tail -n 5 "$RESULTS/seed.log" >&2; exit 1; }
+  node scripts/demo/rehearse.mjs "http://127.0.0.1:$WEB" 2>&1 | tee "$RESULTS/rehearse.txt"
+  exit "${PIPESTATUS[0]}"
+fi
 cd frontend
 set -o pipefail
 status=0

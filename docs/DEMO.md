@@ -22,6 +22,7 @@ developer's or a test run's emulators by mistake.
 
 Automated rehearsal of the whole flow (with the demo running): `node scripts/demo/rehearse.mjs`
 (add `OFFLINE=1` to fail on any request that leaves the laptop).
+Without a running demo, on isolated ports: `MEDLINK_REHEARSE=1 MEDLINK_PORT_OFFSET=700 scripts/test-stack.sh`.
 
 To let a phone or second laptop on the same Wi-Fi use it (plain HTTP):
 

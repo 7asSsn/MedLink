@@ -60,25 +60,32 @@ await step('Sign in as the demo patient; Home shows "Ready to share"', async () 
   await signIn(page, DEMO);
   await page.getByText('Ready to share', { exact: true }).first().waitFor({ timeout: 15000 });
 });
-await step('360° character: auto-turn then drag both ways across the wrap', async () => {
-  const img = page.locator('.motion-turntable img');
+await step('3D anatomy on Home: turn, scan, then still; pointer over the model is accepted', async () => {
+  // Home renders the Goldman model with WebGL (ui/anatomy-pulse.jsx + ui/pulse-renderer.js). The canvas reports its
+  // phase: turning -> scanning -> still, or 'fallback' (static image) when WebGL is unavailable.
+  const canvas = page.locator('.anatomy-spin canvas');
+  await canvas.waitFor({ state: 'attached', timeout: 15000 });
   const seen = new Set(); const t0 = Date.now();
-  while (Date.now() - t0 < 3500) { seen.add(await img.getAttribute('src')); await page.waitForTimeout(60); }
-  assert(seen.size > 20, `only ${seen.size} frames seen during the turn`);
-  assert((await img.getAttribute('src')).includes('frame-000'), 'did not settle on frame-000');
-  const b = await page.locator('.motion-turntable').boundingBox();
-  const drag = async dx => { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); for (let i = 1; i <= 20; i++) await page.mouse.move(b.x + b.width / 2 + dx * i / 20, b.y + b.height / 2); await page.mouse.up(); return img.getAttribute('src'); };
-  const right = await drag(60), left = await drag(-120);
-  const focusVisible = await page.locator('.motion-turntable').evaluate(el => el.matches(':focus-visible'));
-  assert(right !== left, 'drag directions did not differ');
-  return `${seen.size} distinct frames; right→${right.match(/frame-\d+/)[0]}, left→${left.match(/frame-\d+/)[0]}; focus ring after mouse drag: ${focusVisible}`;
+  while (Date.now() - t0 < 12000) {
+    const phase = await canvas.getAttribute('data-phase'); if (phase) seen.add(phase);
+    if (phase === 'still' || phase === 'fallback') break;
+    await page.waitForTimeout(100);
+  }
+  const final = await canvas.getAttribute('data-phase');
+  assert(final === 'still' || final === 'fallback', `model did not settle (phases seen: ${[...seen].join(', ') || 'none'})`);
+  const b = await page.locator('.anatomy-spin').boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 3); await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2);
+  return `phases: ${[...seen].join(' -> ')}${final === 'fallback' ? ' (WARNING: WebGL unavailable, static image shown)' : ''}`;
 });
 await step('AI Assessment runs on Flask and shows the result', async () => {
   await page.goto(BASE + '/assessment');
   const inputs = page.locator('input[inputmode]:visible');
   await inputs.first().waitFor();
   for (const [i, v] of ['54', '130', '246', '150'].entries()) { await inputs.nth(i).fill(v); }
-  await page.getByRole('button', { name: /Review values/ }).click();
+  // Six-input model (medlink-random-forest-6f-v2): sex and chest pain type are required too.
+  await page.getByRole('radio', { name: 'Male', exact: true }).first().check();
+  await page.getByRole('radio', { name: 'Non-anginal pain' }).first().check();
+  await page.getByRole('button', { name: /^Review values/ }).first().click();
   const resp = page.waitForResponse(r => r.url().includes('/api/assessment') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Run demo assessment' }).click();
   const r = await resp; const body = await r.json();
