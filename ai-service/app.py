@@ -49,9 +49,19 @@ def health():
     return jsonify(ready=True, model=metrics["model_version"])
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate assessment input")
+    return fields
+
+
 @app.post("/api/assessment")
 def assess():
-    data = request.get_json(silent=True)
+    try:
+        data = json.loads(request.get_data(), object_pairs_hook=unique_fields) if request.is_json else None
+    except (ValueError, RecursionError):
+        return jsonify(error="Provide valid JSON with each input exactly once."), 400
     if not isinstance(data, dict) or set(data) != set(FEATURES):
         return jsonify(error="Provide all six assessment inputs."), 400
     if any(type(data[key]) not in (int, float) or not 0 < data[key] <= 1000

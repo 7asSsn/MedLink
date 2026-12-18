@@ -158,3 +158,36 @@ test('auth pages link back to the landing page, first in keyboard order, in Engl
   await expect(page).toHaveURL(/\/(\?lang=en)?$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
+
+test('invalid assessment responses cannot create a disease label or a saved result', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, await account(request));
+  const run = await reviewSample(page);
+  let body;
+  await page.route('**/api/assessment', route => route.fulfill({ json: body }));
+  const valid = { model: 'medlink-random-forest-6f-v2', model_score: 0.7, disease_pattern: false,
+    holdout: { correct: 51, rows: 61, accuracy: 51/61 }, cross_validation: { mean: 0.756 } };
+  for (body of [{}, {...valid, disease_pattern: 'false'}, {...valid, model_score: 1.5},
+    {...valid, model: 'obsolete'}, {...valid, holdout: {...valid.holdout, accuracy: 1}},
+    {...valid, cross_validation: null}]) {
+    await run.click();
+    await expect(run).toBeEnabled();
+    await expect(page.getByText(/Model found a disease-/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Save assessment/ })).toHaveCount(0);
+    await expect(page.getByText('The assessment service is unavailable. Try again.')).toBeVisible();
+  }
+});
+
+test('assessment never renders unexpected server diagnostics', async ({ page, request }) => {
+  await signIn(page, await account(request));
+  const run = await reviewSample(page);
+  for (const status of [400, 500]) {
+    await page.route('**/api/assessment', route => route.fulfill({status, json:{error:'Synthetic service diagnostic'}}), {times:1});
+    const answered = page.waitForResponse(r => r.url().endsWith('/api/assessment') && r.status() === status);
+    await run.click();
+    await answered;
+    await expect(run).toBeEnabled();
+    await expect(page.getByText('The assessment service is unavailable.', {exact:true})).toBeVisible();
+    await expect(page.getByText('Synthetic service diagnostic')).toHaveCount(0);
+  }
+});

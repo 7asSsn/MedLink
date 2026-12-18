@@ -13,7 +13,7 @@
 
 MedLink helps a patient maintain a private medical profile and make a selected set of essential information available to a responder in an emergency. The patient can record allergies, medications, conditions and emergency contacts, keep supporting documents private, and preview what their emergency link would reveal. At full release, an NTAG215 card opens that link in a supported mobile browser. The responder can read the patient-approved fields and call an emergency contact without creating an account.
 
-MedLink also provides a research assessment that accepts four measured clinical inputs. Patients may type the values or review candidates extracted from an uploaded report. The current scikit-learn Random Forest predicts a historical UCI dataset label. Its results are for the research demo. Clinical interpretation and any responder-facing publication require a separate release decision.
+MedLink also provides a research assessment that accepts four measurements and two recorded categories. Patients may type the values or review candidates extracted from an uploaded report. The current scikit-learn Random Forest predicts a historical UCI dataset label. Its results are for the research demo. Clinical interpretation and any responder-facing publication require a separate release decision.
 
 The current local demo covers the main authenticated patient journey and model inference using synthetic data. Public emergency access, NFC hardware integration, cloud data provisioning and several settings features remain release dependencies.
 
@@ -38,9 +38,9 @@ MedLink provides one maintainable private record and a deliberately limited emer
 | Local graduation demo | Account lifecycle under Firebase emulators, profile onboarding and edits, dashboard section search, private report upload and removal, OCR review, Random Forest inference, latest assessment save/remove |
 | Hosted patient pilot | Real email verification and password recovery, hosted Firestore and Storage, verified privacy rules, settings, accessibility and approved visual parity |
 | Emergency release | Explicit visibility controls, owner preview, revocable public emergency link, contact action and physical NFC verification |
-| Research extension | Evaluation of the four-input assessment, improved evidence across sites, approved interpretation rules and potential sharing policy |
+| Research extension | Evaluation of the six-input assessment, improved evidence across sites, approved interpretation rules and potential sharing policy |
 
-Out of scope are native patient or responder apps, QR, offline emergency retrieval, automated clinical diagnosis or triage, inference during an NFC tap, and public sharing of original reports. Adding another AI model, agent, or data provider requires a defined use case, input/output contract and approval.
+Out of scope are native patient or responder apps, offline emergency retrieval, automated clinical diagnosis or triage, inference during an NFC tap, and public sharing of original reports. A QR fallback carries the same revocable URL as NFC. Adding another AI model, agent, or data provider requires a defined use case, input/output contract and approval.
 
 ## 5. Core journeys
 
@@ -70,7 +70,7 @@ P0 defines a release gate for the stated milestone. P1 denotes a follow-up unles
 | HOME-01 | P0 | Provide dashboard overview and section search | Search matches section names, shows a no-results state and opens the intended editor. Dashboard reflects saved state after reload. Local test passed. Full Figma parity pending. |
 | DOC-01 | P0 | Upload, reopen and remove a private report | Accept supported PDF, JPEG and PNG types within the configured size limit, verify signatures, handle upload failures and confirm removal. Private PDF reopen and removal passed locally. Hosted file access and camera capture pending. |
 | OCR-01 | P0 | Extract and review candidate values before inference | Preserve source and units. Unknown or conflicting readings remain unresolved. Patient explicitly confirms values before prediction. Synthetic PDF and image extraction passed in local smoke checks. Broader OCR evaluation pending. |
-| AI-01 | P0 | Run inference on four confirmed measurements | Reject missing or invalid fields and unsupported age. Return a research classification or a clear retryable error. The browser only sends the four confirmed numeric values. Local inference and retry passed. |
+| AI-01 | P0 | Run inference on six confirmed inputs | Reject missing or invalid fields and unsupported age. Return a research classification or a clear retryable error. The browser only sends the four measurements and two confirmed category codes. Local inference and retry passed. |
 | AI-02 | P0 | Save and remove the latest private assessment | Dashboard reflects saved result after navigation. Removal survives reload. Store model and timestamp with inputs. Local behavior passed. Clinical interpretation, authenticated hosted inference and profile-revision handling pending. |
 | PRIV-01 | P0 emergency release | Select shared fields and preview exactly what the responder sees | Default sharing is private. Removing a shared field removes it from fresh public requests. Original documents, account details and assessment inputs are excluded from the public projection. Implementation pending. |
 | NFC-01 | P0 emergency release | Link, test, revoke and replace an NFC tag | Store only the HTTPS emergency URL on the card. Test with iOS Safari and Android Chrome. Revoked URLs cannot read the projection. Hardware integration pending. |
@@ -99,10 +99,14 @@ Use Firebase Auth, Cloud Firestore and Cloud Storage with owner-only rules for p
 | Resting systolic blood pressure | mmHg | Measured resting systolic value |
 | Total cholesterol | mg/dL | Explicit total cholesterol result |
 | Maximum heart rate achieved | bpm | Measured peak exercise heart rate |
+| Recorded sex | 0 female, 1 male | Use the recorded category only. Leave unknown values blank. |
+| Chest pain type | 1 typical angina, 2 atypical angina, 3 non-anginal pain, 4 asymptomatic | Use the clinician-recorded classification only. Never infer it from symptoms. |
 
 Tesseract.js reads images and scanned pages. PDF.js reads embedded text and renders scanned PDFs for OCR. Distinguish resting pulse from measured exercise peak heart rate, total cholesterol from LDL and HDL, and the measured result from a predicted target. Keep missing values blank. The local assessment service uses Python and Flask to load a trusted scikit-learn Random Forest artifact. Documentation and provenance for the UCI source data live in the AI service README.
 
-The current model is `RandomForestClassifier` with four input features. Its untouched Cleveland holdout achieved **73.8% (45/61; ROC AUC 0.794)**, with a 95% Wilson accuracy interval of **61.6–83.2%**. Training-only five-fold CV accuracy was **62.4%**, below the Logistic Regression baseline at **69.0%**. External accuracy was **58.1%** on Hungary and **77.5%** on VA; the current four-input filter yielded no eligible Switzerland records. The results miss the project’s 85% target and show substantial site variation. The research demo age support is **29–77 years**, although age entry remains reviewable through 130. For eligible entries, the UI displays the Random Forest's per-entry class score separately from the fixed cohort holdout accuracy. That uncalibrated score is not a personal disease probability, prospective clinical validation or diagnosis. Before expanding scope, measure calibration, error burden by site and relevant subgroups, and data completeness. Keep clinical output, risk bands and public display gated on an approved evaluation and interpretation policy.
+The owner-selected research model `medlink-random-forest-6f-v2` uses six confirmed inputs (15 December 2026). The model supports ages 29–77. Review permits ages through 130. Use the training-only five-fold accuracy of **75.6%** as the primary estimate. Logistic regression also reached 75.6%. The Cleveland holdout was reused after feature selection and yielded **51/61 (83.6%, Wilson 95% interval 72.4–90.8%, ROC AUC 0.913)**. The earlier four-input baseline scored 45/61 (73.8%) with 62.4% cross-validation accuracy.
+
+External accuracy reached 74.8% on eligible Hungarian records and 81.4% on VA records, where balanced accuracy was only 64.9%. No Swiss records qualified. The 85% target remains unmet. Display the uncalibrated per-entry model score separately from cohort accuracy. No diagnostic claims, personal disease probabilities, clinical risk bands or responder publication are approved.
 
 ## 9. Experience and non-functional requirements
 

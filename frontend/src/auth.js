@@ -8,7 +8,7 @@ export const pagesPreview = env.MODE === 'pages';
 export const useEmulators = env.DEV && env.VITE_FIREBASE_EMULATORS === 'true';
 // LAN staging (scripts/staging-lan.sh): emulator traffic goes through the Vite dev server's
 // same-origin proxy, so phones on the local network can use it while the emulators stay on 127.0.0.1.
-const viaProxy = useEmulators && env.VITE_EMULATOR_PROXY === 'true';
+export const viaProxy = useEmulators && env.VITE_EMULATOR_PROXY === 'true';
 export const emulatorHost = viaProxy ? location.hostname : '127.0.0.1';
 export const emulatorPort = port => viaProxy ? Number(location.port || (location.protocol === 'https:' ? 443 : 80)) : port;
 // Emulator ports default to firebase.json; an isolated test stack can override them (dev builds only).

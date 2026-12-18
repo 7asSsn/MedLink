@@ -45,8 +45,22 @@ test('is completely still from the first render, with no status dot, through hov
   // Completely still: no movement over two seconds, and nothing restarts it. The badge has no motion of its own;
   // its glass card has a short entrance slide (a few px, under 0.5 s, none with reduced motion), so the baseline is
   // taken once that card has settled.
+  // The card animation starts asynchronously on first intersection. A
+  // transform of 'none' before that callback is not the settled state.
+  await badge(page).evaluate(async el => {
+    await document.fonts.ready;
+    await new Promise(resolve => {
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        requestAnimationFrame(() => resolve());
+      });
+      observer.observe(el.closest('.home-glass'));
+    });
+  });
   await expect.poll(() => badge(page).evaluate(el => {
     for (let n = el.parentElement; n; n = n.parentElement) {
+      if (n.matches('.home-glass') && n.style.opacity !== '') return false;
       const t = getComputedStyle(n).transform;
       if (t !== 'none' && t !== 'matrix(1, 0, 0, 1, 0, 0)') return false;
     }

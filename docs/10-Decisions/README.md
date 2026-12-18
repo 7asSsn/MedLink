@@ -2,7 +2,7 @@
 
 ## Owner-selected local model experiment
 
-The owner directed use of a Random Forest and the UCI Heart Disease data. The local implementation uses the four fields already collected by the assessment and is documented in the [AI service README](../../ai-service/README.md). This resolves which model/data to use for the research demo only. It does not approve clinical use, patient-specific accuracy claims, risk bands, or publication. The held-out performance is 73.8% (45/61), below the project’s 85% target.
+The owner directed use of a Random Forest and the UCI Heart Disease data. The local implementation uses four measurements and two recorded categories under the [15 December decision](../07-AI-and-OCR/README.md) and is documented in the [AI service README](../../ai-service/README.md). This resolves which model/data to use for the research demo only. It does not approve clinical use, patient-specific accuracy claims, risk bands, or publication. The reused holdout performance is 83.6% (51/61), below the project’s 85% target.
 
 | Topic | Proposal | Evidence needed |
 |---|---|---|
@@ -19,7 +19,7 @@ EGM bootstrap, brainstorm, draft, review, resolve, lite and drift-report are ava
 
 - Public emergency profiles are separate from private patient records, with the proposed field allowlist. The full name is shared only with explicit consent.
 - Named, strictly validated slots for allergies, conditions, medications and emergency contacts.
-- NFC is the only distribution channel, with no QR code. The tag holds a revocable URL with a cryptographically secure 256-bit token and no medical data.
+- NFC is primary. The approved QR fallback carries the same URL. The tag holds a revocable URL with a cryptographically secure 256-bit token and no medical data.
 - Sharing and every optional field are disabled by default.
 - Phase 1 branches from the verified PR #1 tip (`feat/p1-emergency-contract`).
 - Firestore rules alone enforce the contract; no billing plan is assumed. The AI assessment is never part of the public projection.

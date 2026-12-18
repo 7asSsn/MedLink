@@ -211,3 +211,14 @@ Claude, after each completed change, run the relevant checks, review the diff fo
 Hassan flagged the 402px-wide iPhone landing on port 5197. Preserve the approved desktop and NFC interaction. On phones, fit branding, account action and a collapsible menu in one row, keep language switching accessible, bring the headline and primary action into the first viewport, separate Flip card from the pedestal and check card text contrast in both themes. Reproduce in Safari with browser bars visible. Verify English and Arabic at 320, 375, 402 and 430px, with no horizontal overflow. Provide before/after screenshots and push verified changes to submission/candidate.
 
 Mobile layout implemented on submission/candidate. Chrome viewport checks passed in English and Arabic. Confirm contrast on physical iPhone with the user’s dark appearance settings before closing review.
+
+## 18 December 2026 · Local audit
+
+[Changes, test results and remaining risks](11-Session-Logs/2026-12-18_local-audit.md) · [PRD differences](2026-12-18_DRIFT_REPORT.md).
+Existing submission workflows only. The next step is independent review of the local changes, followed by integrated release and physical NFC checks. Production approval is pending.
+
+### Independent follow-up · 18 December 2026
+
+[Review findings and final verification](11-Session-Logs/2026-12-18_independent-review.md). Local Chrome passed 293 main and 5 + 1 Pages cases, including all four mode-specific cases. Independent AI review complete for the changes described in the log. Physical-device validation and human release review remain open. Keep real patient use blocked.
+
+[Random Forest and OCR follow-up](11-Session-Logs/2026-12-18_rf-ocr.md). The original 83.6% holdout and 75.62% cross-validation results refer to different protocols. No tested variant met 85%. Retain the research model pending independent validation. Two new synthetic OCR browser tests passed.

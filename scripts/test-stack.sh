@@ -98,8 +98,15 @@ exit $status
 '
 echo "Results: $results"
 cd "$TMPDIR"   # firebase-debug.log and firestore-debug.log stay out of the repository
+# Firebase launches a shell. Preserve every Playwright argument literally,
+# including grep alternatives, spaces and the no-argument Pages mode.
+{
+  printf 'set --'
+  if [ "$#" -gt 0 ]; then printf ' %q' "$@"; fi
+  printf '\n%s\n' "$inner"
+} > run-tests.sh || exit 1
 firebase emulators:exec --config "$config" --project demo-medlink --only auth,firestore,storage \
-  "bash -c '$inner' test-stack $*" 2>&1 | tail -n 200 > "$results/emulators.log"
+  "bash ./run-tests.sh" 2>&1 | tail -n 200 > "$results/emulators.log"
 status=${PIPESTATUS[0]}
 [ -f "$results/main.txt" ] && tail -n 25 "$results/main.txt"
 [ -f "$results/pages.txt" ] && tail -n 8 "$results/pages.txt" "$results/pages-id.txt"

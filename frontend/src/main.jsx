@@ -2,7 +2,7 @@ import { useTheme, toggleTheme } from './theme';
 import { appPath, currentPath } from './paths';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { authenticate, localVerification, useEmulators, watchAccount } from './auth';
+import { authenticate, localVerification, viaProxy, watchAccount } from './auth';
 import { AccountWorkflow } from './workflow';
 import { Assessment } from './assessment';
 import { GlobalCursor } from './ui/global-cursor';
@@ -112,7 +112,7 @@ const authErrors = {
 
 function AuthScreen() {
   const demoReset = demoResetMode;
-  const phoneDemoReset = reset && useEmulators && !localVerification;
+  const phoneDemoReset = reset && viaProxy;
   const t = useT();
   const isArabic = useLanguage() === 'ar';
   useEffect(() => { document.title = t('MedLink | Patient access'); }, [isArabic]);

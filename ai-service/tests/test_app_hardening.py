@@ -26,6 +26,33 @@ class AssessmentApi(unittest.TestCase):
         self.assertIn("model_score", response.get_json())
         self.assertIn("mean", response.get_json()["cross_validation"])
 
+    def test_duplicate_measurements_never_reach_model(self):
+        for key in VALID:
+            with self.subTest(key=key), mock.patch.object(service.model, "predict") as predict:
+                body = '{"' + key + '": 0, ' + json.dumps(VALID)[1:]
+                self.assertEqual(self.post(body).status_code, 400)
+                predict.assert_not_called()
+
+    def test_artifact_contract_and_published_metrics(self):
+        report = json.loads((service.ARTIFACTS.parent / "evaluation.json").read_text())
+        self.assertEqual(list(service.model.feature_names_in_), list(VALID))
+        self.assertEqual(report["feature_names"], list(VALID))
+        self.assertEqual(report, service.metrics)
+        result = self.post(json.dumps(VALID)).get_json()
+        self.assertEqual(result["model"], report["model_version"])
+        self.assertEqual(result["holdout"], report["holdout"])
+        self.assertEqual(result["cross_validation"], report["cross_validation"]["random_forest"]["accuracy"])
+        counts = result["holdout"]["confusion"]
+        self.assertEqual(sum(counts.values()), result["holdout"]["rows"])
+        correct = counts["tp"] + counts["tn"]
+        self.assertEqual(correct, result["holdout"]["correct"])
+        self.assertAlmostEqual(correct / sum(counts.values()), result["holdout"]["accuracy"])
+        frame = service.pd.DataFrame([VALID], columns=service.FEATURES)
+        scores = service.model.predict_proba(frame)[0]
+        self.assertEqual(result["disease_pattern"], bool(service.model.classes_[scores.argmax()]))
+        self.assertAlmostEqual(result["model_score"], max(scores))
+        self.assertTrue(0.5 <= result["model_score"] <= 1)
+
     def test_rejects_bad_bodies(self):
         bad = [
             "not json", "[]", "null", "{}",

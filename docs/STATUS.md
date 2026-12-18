@@ -270,3 +270,14 @@ The final gate ran from the extracted source package; results are in `~/Document
 The approved interactive landing page is integrated with the bilingual emergency preview. This revision also includes assessment, report, workflow, account navigation and translation updates, with regression coverage in audit-highs.spec.js and pages-preview.spec.js. See the commit file list for all paths.
 
 The frontend build and typecheck passed. The earlier landing and localization run passed 11 tests. The full suite was not repeated for this revision. The demo rehearsal script still needs updated anatomy selectors and six-input assessment steps. Verify a signed-out synthetic emergency link on HTTPS before writing a physical card. Deployment is separate.
+
+## 18 December 2026 · Local audit
+
+[Changes, test results and remaining risks](11-Session-Logs/2026-12-18_local-audit.md) · [PRD differences](2026-12-18_DRIFT_REPORT.md).
+Existing submission workflows only. The next step is independent review of the local changes, followed by integrated release and physical NFC checks. Production approval is pending.
+
+### Independent follow-up · 18 December 2026
+
+[Review findings and final verification](11-Session-Logs/2026-12-18_independent-review.md). Local Chrome passed 293 main and 5 + 1 Pages cases, including all four mode-specific cases. Independent AI review complete for the changes described in the log. Physical-device validation and human release review remain open. Keep real patient use blocked.
+
+[Random Forest and OCR follow-up](11-Session-Logs/2026-12-18_rf-ocr.md). The original 83.6% holdout and 75.62% cross-validation results refer to different protocols. No tested variant met 85%. Retain the research model pending independent validation. Two new synthetic OCR browser tests passed.

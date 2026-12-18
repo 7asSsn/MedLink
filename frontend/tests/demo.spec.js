@@ -280,6 +280,8 @@ test('password reset by email link outside loopback (synthetic emulator mailbox)
   await page.goto(productionLike(baseURL, '/login'));
   await page.getByRole('link', { name: 'Forgot password?' }).focus();
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Send reset link' })).toBeVisible();
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Send reset link' }).click();
   await expect(page.getByText(/check your inbox/)).toBeVisible();
@@ -466,6 +468,8 @@ test('review displays an image report and a scanned PDF with OCR candidates', as
   await expect(page.getByRole('textbox', { name: /Total cholesterol/ })).toHaveValue('210', { timeout: 35000 });
   await expect(page.getByRole('textbox', { name: /Age/ })).toHaveValue('');
 
+  await expect(page.getByRole('textbox', { name: /Resting systolic blood pressure/ })).toHaveValue('132');
+  await expect(page.getByRole('textbox', { name: /Maximum heart rate achieved/ })).toHaveValue('154');
   const bytes = Buffer.from(raster.jpeg, 'base64').toString('hex') + '>';
   const content = 'q 1000 0 0 320 0 0 cm /Scan Do Q';
   const pdf = pdfDocument([
@@ -478,6 +482,9 @@ test('review displays an image report and a scanned PDF with OCR candidates', as
   await fileInput.setInputFiles({ name: 'scanned.pdf', mimeType: 'application/pdf', buffer: pdf });
   await expect(page.getByRole('img', { name: 'Report page 1 of 1' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: /Resting systolic blood pressure/ })).toHaveValue('132', { timeout: 35000 });
+  await expect(page.getByRole('textbox', { name: /Total cholesterol/ })).toHaveValue('210');
+  await expect(page.getByRole('textbox', { name: /Maximum heart rate achieved/ })).toHaveValue('154');
+  await expect(page.getByRole('textbox', { name: /Age/ })).toHaveValue('');
   await expect(page.getByText(/Page 1 · Resting systolic blood pressure/)).toBeVisible();
 });
 
@@ -634,5 +641,55 @@ test('mobile login keeps the session through setup when browser storage is block
   } finally {
     await request.delete(FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents/patients/' + localId, { headers });
     await request.post(actionApi + ':delete?key=demo-key', { headers, data: { localId } });
+  }
+});
+
+test('OCR worker failure offers manual recovery without leaking diagnostics or guessing', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Worker = class { constructor() { throw new Error('Synthetic worker diagnostic'); } };
+  });
+  await page.goto('/assessment');
+  const png = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]);
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'blank.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+  });
+  await expect(page.getByText('Could not read this report. Enter measured values manually.')).toBeVisible();
+  await expect(page.getByText(/Synthetic worker diagnostic/)).toHaveCount(0);
+  const cholesterol = page.getByRole('textbox', { name: /Total cholesterol/ });
+  await expect(cholesterol).toHaveValue('');
+  await cholesterol.fill('185');
+  await expect(cholesterol).toHaveValue('185');
+});
+
+test('synthetic OCR benchmark across typography and contrast', async ({ page }) => {
+  test.setTimeout(150000);
+  await page.goto('/assessment');
+  for (const [font, ink, bp, chol, rate] of [
+    ['30px Arial', '#222', 124, 189, 145],
+    ['bold 34px Arial', '#555', 138, 236, 168],
+    ['32px Georgia', '#333', 116, 204, 152],
+  ]) {
+    const image = await page.evaluate(({font, ink, lines}) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1100;
+      canvas.height = 340;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 1100, 340);
+      ctx.fillStyle = ink;
+      ctx.font = font;
+      lines.forEach((line, index) => ctx.fillText(line, 32, 60 + index * 63));
+      return canvas.toDataURL().split(',')[1];
+    }, {font, ink, lines: [`Resting BP: ${bp} mmHg`, `Total cholesterol: ${chol} mg/dL`,
+      `Peak exercise heart rate: ${rate} bpm`, 'LDL cholesterol: 112 mg/dL', 'Resting pulse: 65 bpm']});
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64'),
+    });
+    await expect(page.locator('.report-scan')).toHaveCount(0, { timeout: 65000 });
+    for (const [name, value] of [[/Resting systolic blood pressure/, bp], [/Total cholesterol/, chol],
+      [/Maximum heart rate achieved/, rate], [/Age/, '']]) {
+      await expect(page.getByRole('textbox', { name }), font).toHaveValue(String(value));
+    }
+    await page.getByRole('button', {name:'Edit manually'}).click();
   }
 });

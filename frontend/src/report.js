@@ -13,6 +13,9 @@ export const reportSizeLimit = 10 * 1024 * 1024;
 export const reportPageLimit = 5;
 const OCR_TIMEOUT_MS = 60000;
 
+// Only messages written for patients may pass through the review dialog.
+export class ReportInputError extends Error {}
+
 export async function openReportPdf(file) {
   const pdfjs = await import('pdfjs-dist');
   const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
@@ -36,9 +39,17 @@ function pdfTextRows(items) {
 
 export function reportCandidates(pages) {
   return Object.fromEntries(Object.entries(patterns).flatMap(([field, pattern]) => {
-    const matches = pages.flatMap((text, index) => text.split(/\r?\n/).flatMap(row => {
-      const match = row.trim().replace(/[^\S\r\n]+/g, ' ').match(pattern);
-      return match ? [{ value: Number(match[1]), source: `Page ${index + 1} · ${match[0]}` }] : [];
+    // Only the anchored label may supply a candidate. Later matches on
+    // the same line can disqualify it, never promote a reference or target.
+    const repeated = new RegExp('\\b' + pattern.source.replace(/^\^/, '').replace('(?:^|', '(?:\\b|'), 'gi');
+    const matches = pages.flatMap((text, index) => text.split(/[\r\n]/).flatMap(row => {
+      const line = row.trim().replace(/[^\S\r\n]+/g, ' ');
+      const first = line.match(pattern);
+      if (!first) return [];
+      const tail = line.slice(first.index + first[0].length);
+      return [first, ...tail.matchAll(repeated)].map(match => ({
+        value: Number(match[1]), source: `Page ${index + 1} · ${match[0]}`,
+      }));
     }));
     if (!matches.length) return [];
     const unique = new Set(matches.map(match => match.value));
@@ -47,7 +58,7 @@ export function reportCandidates(pages) {
 }
 
 export async function readReport(file) {
-  if (file.size > reportSizeLimit) throw new Error('Choose a file under 10 MB.');
+  if (file.size > reportSizeLimit) throw new ReportInputError('Choose a file under 10 MB.');
   if (/\.csv$/i.test(file.name)) {
     const [header, row, ...extra] = (await file.text()).replace(/^\uFEFF/, '').trim().split(/\r?\n/);
     const columns = header.toLowerCase().split(',').map(value => value.trim());
@@ -55,11 +66,11 @@ export async function readReport(file) {
     // sex (1 male, 0 female) and cp (chest pain type 1-4) are optional columns; they can also be chosen on screen.
     const keys = columns.length === 6 ? [...required, 'sex', 'cp'] : required;
     if (!row || extra.length || new Set(columns).size !== columns.length || columns.length !== keys.length || !keys.every(key => columns.includes(key))) {
-      throw new Error('Use a CSV with one row and the columns age, trestbps, chol, thalach (and optionally sex, cp).');
+      throw new ReportInputError('Use a CSV with one row and the columns age, trestbps, chol, thalach (and optionally sex, cp).');
     }
     const values = row.split(',').map(value => value.trim());
     if (values.length !== keys.length || values.some(value => value && !/^\d+(?:\.\d+)?$/.test(value))) {
-      throw new Error('Use one numeric CSV row. Leave missing values empty.');
+      throw new ReportInputError('Use one numeric CSV row. Leave missing values empty.');
     }
     // Coded columns written as whole numbers ("1.0") are read as their code ("1").
     const read = key => { const value = values[columns.indexOf(key)]; return ['sex', 'cp'].includes(key) && /^\d+\.0+$/.test(value) ? String(Number(value)) : value; };
@@ -73,7 +84,7 @@ export async function readReport(file) {
   const bounded = promise => {
     let timer;
     return Promise.race([promise, new Promise((_, reject) => {
-      timer = setTimeout(() => { timedOut = true; reject(new Error('Reading this report took too long. Enter measured values manually.')); }, OCR_TIMEOUT_MS);
+      timer = setTimeout(() => { timedOut = true; reject(new ReportInputError('Reading this report took too long. Enter measured values manually.')); }, OCR_TIMEOUT_MS);
     })]).finally(() => clearTimeout(timer));
   };
   async function recognize(image) {
@@ -89,7 +100,7 @@ export async function readReport(file) {
         import('tesseract.js-core/tesseract-core-lstm.wasm.js?url'),
       ]);
       const created = await createWorker('eng', undefined, { workerPath, corePath });
-      if (timedOut) { await created.terminate(); throw new Error('Reading this report took too long. Enter measured values manually.'); }
+      if (timedOut) { await created.terminate(); throw new ReportInputError('Reading this report took too long. Enter measured values manually.'); }
       worker = created;
     }
     return (await worker.recognize(image)).data.text;
@@ -97,11 +108,11 @@ export async function readReport(file) {
 
   try {
     if (/\.(jpg|jpeg|png)$/i.test(file.name)) return reportCandidates([await recognize(file)]);
-    if (!/\.pdf$/i.test(file.name)) throw new Error('Choose a PDF, JPG, PNG, or CSV file.');
+    if (!/\.pdf$/i.test(file.name)) throw new ReportInputError('Choose a PDF, JPG, PNG, or CSV file.');
     const loading = await openReportPdf(file);
     try {
       const pdf = await loading.promise;
-      if (pdf.numPages > reportPageLimit) throw new Error('Choose a report with five pages or fewer.');
+      if (pdf.numPages > reportPageLimit) throw new ReportInputError('Choose a report with five pages or fewer.');
       const pages = [];
       for (let index = 1; index <= pdf.numPages; index++) {
         const page = await pdf.getPage(index);

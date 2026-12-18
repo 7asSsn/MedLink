@@ -8,3 +8,15 @@ export function assessmentConfidence(score) {
   const label = percent >= 80 ? 'High' : percent >= 60 ? 'Medium' : 'Low';
   return { percent, label };
 }
+
+// Only a consistent response from the current binary classifier may be displayed or saved.
+export function validAssessmentResult(data) {
+  const fraction = value => Number.isFinite(value) && value >= 0 && value <= 1;
+  const { rows, correct, accuracy } = data?.holdout ?? {};
+  return data?.model === CURRENT_MODEL && typeof data.disease_pattern === 'boolean'
+    && fraction(data.model_score) && data.model_score >= 0.5
+    && Number.isSafeInteger(rows) && rows > 0
+    && Number.isSafeInteger(correct) && correct >= 0 && correct <= rows
+    && fraction(accuracy) && Math.abs(accuracy - correct / rows) < 1e-9
+    && fraction(data.cross_validation?.mean);
+}

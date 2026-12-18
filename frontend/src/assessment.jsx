@@ -5,13 +5,13 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { DashboardNav } from './dashboard';
-import { assessmentConfidence } from './assessment-confidence';
+import { assessmentConfidence, validAssessmentResult } from './assessment-confidence';
 import { BackgroundBox } from './ui/background-box';
 import { MaskedHeading } from './ui/masked-heading';
 import Ferrofluid from './ui/ferrofluid';
 import HoldButton from './ui/hold-button';
 import { z } from 'zod';
-import { readReport, reportSizeLimit } from './report';
+import { readReport, reportSizeLimit, ReportInputError } from './report';
 
 import { ReportPreview } from './report-preview';
 import { CallChip } from './ui/motion/reports-effects';
@@ -24,6 +24,13 @@ import { isArabic, useLanguage, useT } from './i18n';
 // The model service gets 20 s (covers a cold start) before the request is abandoned. (Audit F-03)
 const ASSESSMENT_TIMEOUT_MS = 20000;
 class ServiceError extends Error {}
+const validationMessages = new Set([
+  'Provide all six assessment inputs.',
+  'Measurements must be positive numbers in the displayed units.',
+  'Choose sex and chest pain type from the listed options.',
+  'Enter age in whole years.',
+  'One or more values are outside the range in the Cleveland records used for this demo.',
+]);
 
 // Keeps a number-and-unit run left-to-right inside an Arabic sentence; English text is left untouched.
 const isolate = text => isArabic() ? `\u2066${text}\u2069` : text;
@@ -392,7 +399,7 @@ function ReportReview({ report, age, choices, user, onReplace, onCancel, onConfi
       setReadMessage(Object.keys(found).length ? ''
         : 'No matching measurements found. Enter measured values manually.');
     }).catch(error => {
-      if (active) setReadMessage(error.message || 'Could not read this report. Enter measured values manually.');
+      if (active) setReadMessage(error instanceof ReportInputError ? error.message : 'Could not read this report. Enter measured values manually.');
     }).finally(() => { if (active) setReading(false); });
     return () => { active = false; };
   }, [file]);
@@ -704,7 +711,11 @@ export function Assessment() {
         signal: controller.signal,
       });
       const data = await response.json();
-      if (!response.ok) throw new ServiceError(data.error ?? 'The assessment service is unavailable.');
+      if (!response.ok) {
+        const known = [400, 422].includes(response.status) && validationMessages.has(data?.error);
+        throw new ServiceError(known ? data.error : 'The assessment service is unavailable.');
+      }
+      if (!validAssessmentResult(data)) throw new Error('Invalid assessment response');
       setResult(data);
     } catch (error) {
       setMessage(error instanceof ServiceError ? error.message

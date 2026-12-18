@@ -393,9 +393,11 @@ test.describe('simulated Web NFC', () => {
     // Unauthenticated responder opens what the card holds.
     const responder = await browser.newContext();
     const responderPage = await responder.newPage();
+    const started = performance.now();
     await responderPage.goto(written);
     await expect(responderPage.getByRole('heading', { level: 1, name: 'Emergency Medical ID' })).toBeVisible();
     await expect(responderPage.getByRole('heading', { name: 'Blood type' })).toBeVisible();
+    console.log('Local navigation to visible blood type (ms)', Math.round(performance.now() - started));
     await expect(responderPage.getByText('Synthetic peanut')).toHaveCount(0);
 
     // Replace the lost card: dialog explains, cancel changes nothing, confirm rotates.
