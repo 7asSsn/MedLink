@@ -603,3 +603,36 @@ test('assessment accepts keyboard edits and preserves partial measurements outsi
   await expect(review.getByText('Still needed: Resting systolic blood pressure.')).toBeVisible();
   await expect(run).toBeDisabled();
 });
+
+test('mobile login keeps the session through setup when browser storage is blocked', async ({ page, request }) => {
+  const email = 'qa-session-' + randomUUID() + '@example.test';
+  const headers = { Authorization: 'Bearer owner' };
+  const { localId } = await (await request.post(actionApi + ':signUp?key=demo-key', {
+    data: { email, password, returnSecureToken: true },
+  })).json();
+  expect(localId).toBeTruthy();
+  try {
+    const verified = await request.post(actionApi + ':update?key=demo-key', {
+      headers, data: { localId, emailVerified: true },
+    });
+    expect(verified.ok()).toBeTruthy();
+    await page.setViewportSize({ width: 402, height: 682 });
+    await page.addInitScript(() => {
+      for (const key of ['indexedDB', 'localStorage', 'sessionStorage']) {
+        Object.defineProperty(window, key, { get() { throw new DOMException('Blocked', 'SecurityError'); } });
+      }
+    });
+    await page.goto('/login');
+    await page.fill('#email', email);
+    await page.fill('#password', password);
+    await page.click('button.primary');
+    await expect(page).toHaveURL(/\/account$/);
+    await page.getByPlaceholder('Enter your full name').fill('Test Patient');
+    await page.getByText('Male', { exact: true }).click();
+    await page.getByRole('button', { name: 'Save & Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'Emergency Contacts' })).toBeVisible();
+  } finally {
+    await request.delete(FIRESTORE + '/v1/projects/demo-medlink/databases/(default)/documents/patients/' + localId, { headers });
+    await request.post(actionApi + ':delete?key=demo-key', { headers, data: { localId } });
+  }
+});

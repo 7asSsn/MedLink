@@ -127,7 +127,7 @@ function AuthScreen() {
     try {
       const result = await authenticate(mode, fields);
       if (result) setMessage(result);
-      else location.replace(appPath('/account'));
+      else if (mode !== 'login') location.replace(appPath('/account'));
     }
     catch (error) {
       if (error.code === 'demo/reset-unavailable') {
@@ -161,16 +161,22 @@ function AuthScreen() {
 function App() {
   const [user, setUser] = useState(undefined);
   useEffect(() => watchAccount(setUser), []);
-  const onAccount = currentPath === '/account';
+  const onAccount = currentPath === '/account' || (mode === 'login' && !!user);
   useEffect(() => {
     if (onAccount && user === null) location.replace(appPath('/login'));
-    if (!onAccount && user && !reset && mode === 'login') location.replace(appPath('/account'));
+    // Keep Firebase's in-memory session when mobile browsers block persistent storage.
+    if (onAccount && user && location.pathname !== appPath('/account')) {
+      history.replaceState(null, '', appPath('/account') + location.search);
+    }
+    if (!user && currentPath !== '/account' && location.pathname === appPath('/account')) {
+      history.replaceState(null, '', appPath('/login'));
+    }
   }, [onAccount, user]);
   if (user === undefined || (onAccount && !user)) return null;
-  return onAccount ? <AccountWorkflow key={user.uid} user={user}/> : <AuthScreen/>;
+  return onAccount ? <AccountWorkflow key={user.uid} user={user}/> : <><AuthScreen/><GlobalCursor/></>;
 }
 
 createRoot(document.getElementById('root')).render(<>
   {currentPath === '/assessment' ? <Assessment/> : <App/>}
-  {currentPath !== '/account' && currentPath !== '/assessment' && <GlobalCursor/>}
+
 </>);
