@@ -146,3 +146,25 @@ test('on a phone, Settings > Preferences saves theme and language across a reloa
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('mobile demo deletion requires password and explicit confirmation', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const owner = await account(request);
+  await signIn(page, owner);
+  await page.getByRole('navigation', { name: 'MedLink' }).getByRole('button', { name: 'Settings', exact: true })
+    .filter({ visible: true }).first().click();
+  await page.locator('.settings-tabs').getByRole('button', { name: 'Security' }).click();
+  const open = page.getByRole('button', { name: 'Delete demo account' });
+  await open.click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await open.click();
+  const confirm = page.getByRole('button', { name: 'Permanently delete' });
+  await page.getByLabel('Current password').fill('wrong');
+  await confirm.click();
+  await expect(page.getByText(/Deletion incomplete/)).toBeVisible();
+  expect((await saved(request, owner.uid)).name).toBe(profile.name);
+  await page.getByLabel('Current password').fill(password);
+  await confirm.click();
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+  expect((await request.get(documents + '/patients/' + owner.uid, { headers: admin })).status()).toBe(404);
+});

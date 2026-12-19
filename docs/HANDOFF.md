@@ -1,5 +1,7 @@
 # Next session
 
+**19 December 2026 university staging.** [Changes and evidence](11-Session-Logs/2026-12-19_university-staging.md). Pinned Flask entry point, staging build and retryable synthetic deletion. 86 targeted browser tests, 15 Python tests and 6 report tests passed locally. Next obtain billing approval for medlink-staging-a90e4b. Hosted acceptance and physical NFC pending.
+
 **18 December 2026 verification.** [Session log and changed files](11-Session-Logs/2026-12-18_submission-verification.md). Checked model startup, retraining, AI outage and static preview. 14 Python and 9 Node tests passed. Playwright passed 295 main and 6 Pages executions. Four mode-specific skips in the main run ran under Pages. The model missed 85%. Next verify an isolated HTTPS demo and physical NFC. Hosted services remain unverified.
 
 **Submission candidate (15 Dec 2026):**
