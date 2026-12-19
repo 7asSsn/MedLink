@@ -45,7 +45,8 @@ function syntheticReport(pages = [measurements]) {
 
 // The local demo helpers ("Verify demo account", local password reset) exist only when the page is served from
 // 127.0.0.1/localhost. medlink.localhost reaches the same dev server (Chrome resolves *.localhost to loopback),
-// but the app does not treat it as loopback, so it shows the production email verification and reset-link flows.
+// but the app does not treat it as loopback, so it shows the production email verification step and, for password
+// reset, guidance to use the reset page on the Mac running the emulator demo (no email can reach a phone there).
 const productionLike = (baseURL, path) => { const url = new URL(path, baseURL); url.hostname = 'medlink.localhost'; return url.href; };
 
 async function signInToken(request, email) {
@@ -274,15 +275,20 @@ test('assessment input, file review, failed request and responsive layout', asyn
   expect(uncoded.status()).toBe(400);
 });
 
-test('password reset by email link outside loopback (synthetic emulator mailbox)', async ({ page, request, baseURL }) => {
+test('outside loopback, the emulator demo explains the Mac reset page and the email-link reset still signs in', async ({ page, request, baseURL }) => {
   const email = 'qa-reset-' + randomUUID() + '@example.test';
   expect((await request.post(actionApi + ':signUp?key=demo-key', { data: { email, password } })).ok()).toBeTruthy();
   await page.goto(productionLike(baseURL, '/login'));
   await page.getByRole('link', { name: 'Forgot password?' }).focus();
   await page.keyboard.press('Enter');
-  await page.getByLabel('Email', { exact: true }).fill(email);
-  await page.getByRole('button', { name: 'Send reset link' }).click();
-  await expect(page.getByText(/check your inbox/)).toBeVisible();
+  // A phone reaching the local emulator demo cannot receive email, so the page shows guidance instead of a form.
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await expect(page.getByText(/Local demo only\. No email is sent\./)).toBeVisible();
+  await expect(page.getByText('http://127.0.0.1:5186/forgot-password')).toBeVisible();
+  await expect(page.getByLabel('Email', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Send reset link' })).toHaveCount(0);
+  // The email-link reset itself (requested through the Auth emulator) still works with the sign-in form here.
+  expect((await request.post(actionApi + ':sendOobCode?key=demo-key', { data: { requestType: 'PASSWORD_RESET', email } })).ok()).toBeTruthy();
   const code = await useActionCode(request, email, 'PASSWORD_RESET');
   const newPassword = 'UpdatedDemo9!';
   expect((await request.post(actionApi + ':resetPassword?key=demo-key', { data: { oobCode: code, newPassword } })).ok()).toBeTruthy();
