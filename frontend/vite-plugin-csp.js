@@ -40,6 +40,10 @@ export function contentSecurityPolicy({ dev: relaxed = false, strict = false, au
   const project = env.VITE_SUPABASE_PROJECT_REF;
   if (project && !/^[a-z0-9]{20}$/.test(project)) throw new Error('Invalid Supabase project reference');
   if (project) sources['connect-src'] = [...sources['connect-src'], 'https://' + project + '.supabase.co'];
+  const assessmentOrigin = env.VITE_ASSESSMENT_ORIGIN;
+  if (assessmentOrigin && !/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(assessmentOrigin))
+    throw new Error('Invalid hosted assessment origin');
+  if (assessmentOrigin) sources['connect-src'] = [...sources['connect-src'], assessmentOrigin];
   return Object.entries(sources).map(([name, list]) => `${name} ${[...list, ...(extra[name] ?? [])].join(' ')}`).join('; ');
 }
 

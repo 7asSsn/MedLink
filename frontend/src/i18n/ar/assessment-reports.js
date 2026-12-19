@@ -110,6 +110,7 @@ export default {
   'Running the research model': 'جارٍ تشغيل النموذج البحثي',
   'Preparing your informational result…': 'جارٍ تجهيز نتيجتك المعلوماتية…',
   'Synthetic sample loaded.': 'تم تحميل عيّنة اصطناعية.',
+  'Load the sample values to run the hosted demo assessment.': 'حمّل القيم النموذجية لتشغيل التقييم التجريبي.',
   'Model predictions are unavailable in this public preview.': 'توقعات النموذج غير متاحة في هذه المعاينة العامة.',
 
   // Results

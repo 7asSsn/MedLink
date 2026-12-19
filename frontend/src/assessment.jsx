@@ -54,6 +54,7 @@ const choiceKeys = choiceFields.map(([key]) => key);
 const allInputs = [...fields, ...choiceFields];
 const choiceName = (key, code) => choiceFields.find(([id]) => id === key)?.[2].find(([value]) => value === String(code))?.[1];
 const sample = { age: 54, trestbps: 132, chol: 210, thalach: 154, sex: '1', cp: '3' };
+const hostedAssessmentOrigin = import.meta.env.VITE_ASSESSMENT_ORIGIN;
 const modelRanges = {
   age: { min: 29, max: 77 },
   trestbps: { min: 94, max: 200 },
@@ -689,6 +690,10 @@ export function Assessment() {
       setMessage('Model predictions are unavailable in this public preview.');
       return;
     }
+    if (hostedAssessmentOrigin && !Object.entries(sample).every(([key, value]) => String(preview[key]) === String(value))) {
+      setMessage('Load the sample values to run the hosted demo assessment.');
+      return;
+    }
     setResult(null);
     setBusy(true);
     setMessage('');
@@ -697,7 +702,8 @@ export function Assessment() {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ASSESSMENT_TIMEOUT_MS);
     try {
-      const response = await fetch('/api/assessment', {
+      const endpoint = hostedAssessmentOrigin ? new URL('/api/assessment', hostedAssessmentOrigin) : '/api/assessment';
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(preview),
