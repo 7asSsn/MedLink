@@ -32,6 +32,7 @@ jobs:
       - name: Build static preview
         working-directory: frontend
         env:
+          VITE_ASSESSMENT_ORIGIN: ${{ vars.VITE_ASSESSMENT_ORIGIN }}
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
