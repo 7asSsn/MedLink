@@ -21,6 +21,9 @@ const fields = [
   ['thalach', 'Maximum heart rate achieved', 'bpm', 'Measured peak during an exercise stress test', 'imgLucideHeartPulse1'],
 ];
 const sample = { age: 54, trestbps: 132, chol: 210, thalach: 154 };
+const hostedAssessmentOrigin = import.meta.env.MODE === 'pages' ? import.meta.env.VITE_ASSESSMENT_ORIGIN : '';
+// The published four-field form can run the six-field model with this fixed synthetic sample.
+const hostedAssessmentSample = { ...sample, sex: 1, cp: 3 };
 const modelRanges = {
   age: { min: 29, max: 77 },
   trestbps: { min: 94, max: 200 },
@@ -462,7 +465,11 @@ export function Assessment() {
 
   async function predict() {
     if (!preview || missingMeasurements.length || modelRangeIssues.length) return;
-    if (pagesPreview) {
+    if (hostedAssessmentOrigin && !Object.entries(sample).every(([key, value]) => preview[key] === value)) {
+      setMessage('Load the sample values to run the hosted demo assessment.');
+      return;
+    }
+    if (pagesPreview && !hostedAssessmentOrigin) {
       setMessage('Model predictions are unavailable in this public preview.');
       return;
     }
@@ -470,10 +477,11 @@ export function Assessment() {
     setBusy(true);
     setMessage('');
     try {
-      const response = await fetch('/api/assessment', {
+      const endpoint = hostedAssessmentOrigin ? new URL('/api/assessment', hostedAssessmentOrigin) : '/api/assessment';
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(preview),
+        body: JSON.stringify(hostedAssessmentOrigin ? hostedAssessmentSample : preview),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? 'The assessment service is unavailable.');
