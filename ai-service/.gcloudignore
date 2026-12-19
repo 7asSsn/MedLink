@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!requirements.txt
+!app.py
+!bootstrap.py
+!train.py
+!release.py
+!evaluation.json
+!artifacts/
+artifacts/*
+!artifacts/metrics.json
+!artifacts/random-forest.joblib

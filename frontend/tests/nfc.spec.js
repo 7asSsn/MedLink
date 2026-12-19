@@ -393,11 +393,16 @@ test.describe('simulated Web NFC', () => {
     // Unauthenticated responder opens what the card holds.
     const responder = await browser.newContext();
     const responderPage = await responder.newPage();
+    // Simulate an AI outage only in the signed-out responder context.
+    await responder.route('**/api/assessment**', route => route.abort('connectionrefused'));
     const started = performance.now();
     await responderPage.goto(written);
     await expect(responderPage.getByRole('heading', { level: 1, name: 'Emergency Medical ID' })).toBeVisible();
     await expect(responderPage.getByRole('heading', { name: 'Blood type' })).toBeVisible();
-    console.log('Local navigation to visible blood type (ms)', Math.round(performance.now() - started));
+    const elapsed = Math.round(performance.now() - started);
+    expect(await responderPage.evaluate(() => fetch('/api/assessment/health')
+      .then(() => 'reachable', () => 'offline'))).toBe('offline');
+    console.log('Local navigation to visible blood type (ms)', elapsed);
     await expect(responderPage.getByText('Synthetic peanut')).toHaveCount(0);
 
     // Replace the lost card: dialog explains, cancel changes nothing, confirm rotates.

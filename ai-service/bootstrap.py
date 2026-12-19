@@ -114,7 +114,8 @@ def train():
     rebuilt = json.loads((ROOT / "evaluation.json").read_text())["holdout"]
     keys = ("rows", "correct", "confusion")
     diff = {k: (committed[k], rebuilt[k]) for k in keys if committed[k] != rebuilt[k]}
-    if diff:
+    drift = largest_difference(json.loads(backup), json.loads((ROOT / "evaluation.json").read_text()))
+    if diff or not drift <= 1e-12:
         # Never leave a model that does not reproduce the published evaluation: restore the previous artifacts,
         # or remove the new ones so --check fails.
         (ROOT / "evaluation.json").write_bytes(backup)
@@ -123,11 +124,12 @@ def train():
                 p.unlink()
         for name, data in saved.items():
             (artifacts / name).write_bytes(data)
-        sys.exit(f"Retrained holdout differs from the committed evaluation.json, kept the committed file: {diff}")
+        sys.exit(f"Retrained evaluation differs from the committed evaluation.json (max drift {drift}): {diff}")
     print("Model trained; holdout reproduced:", {k: rebuilt[k] for k in keys})
     if (ROOT / "evaluation.json").read_bytes() != backup:
         # Parallel tree scoring can change the last floating-point digit of secondary metrics.
-        drift = largest_difference(json.loads(backup), json.loads((ROOT / "evaluation.json").read_text()))
+        # Keep the runtime and published copies identical only after the full comparison.
+        (artifacts / "metrics.json").write_bytes(backup)
         (ROOT / "evaluation.json").write_bytes(backup)
         print(f"Other metrics differed by at most {drift:.1e}; kept the committed evaluation.json.")
 

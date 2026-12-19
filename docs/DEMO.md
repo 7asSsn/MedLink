@@ -66,8 +66,8 @@ The same PDF is saved at `scripts/demo/sample-report.pdf` for the upload step.
 1. **Landing** (`/`): hero with the Ferrofluid spot (desktop pointer reacts), scroll for the text effects.
 2. **Sign in** as the demo patient. **Home**: the 3D anatomy model (BodyParts3D, CC BY 4.0) turns
    360° once; drag it left/right to rotate. Point out "Not assessed yet", Quick Access and "Ready to share".
-3. **AI Assessment**: enter Age 54, BP 130, cholesterol 246, heart rate 150 (type, drag the handle,
-   or use arrow keys) → **Review values** → run. Show the research result (Flask, local).
+3. **AI Assessment**: enter age 54, resting systolic BP 130 mmHg, total cholesterol 246 mg/dL,
+   maximum exercise heart rate 150 bpm, sex Male and chest pain type Non-anginal pain → **Review values** → run. Show the research result (Flask, local).
 4. **My Reports**: Browse Files → `scripts/demo/sample-report.pdf` → **Save to My Reports**
    (chip turns to Saved only after the save is confirmed). Filter All / PDFs / Images.
    Refresh the page: the report is still there. **Review with OCR** to reopen it.
