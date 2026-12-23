@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { AUTH, FIRESTORE } from './emulators.js';
+import { AUTH, FIRESTORE, STORAGE } from './emulators.js';
 
 const accounts = AUTH + '/identitytoolkit.googleapis.com/v1/accounts';
 const database = FIRESTORE + '/v1/projects/demo-medlink/databases/(default)';
@@ -588,4 +588,37 @@ test('tokens are random, well formed and never written to the console', async ({
   }
   const source = await readFile(new URL('../src/emergency-data.js', import.meta.url), 'utf8');
   expect(source).not.toMatch(/console\.|analytics|logEvent/);
+});
+
+test('demo deletion reauthenticates and removes only the owner, files and public link', async ({ page, request }) => {
+  const owner = await account(request), other = await account(request);
+  const call = await client(page, owner);
+  const { value: { token } } = await call('publishEmergencyProfile', owner.uid, { consent: true, emergency, enabledFields: enabled });
+  const urls = ['reports/demo.pdf', 'profile/photo-12345678'].map(file =>
+    STORAGE + '/v0/b/demo-medlink.appspot.com/o/' + encodeURIComponent('patients/' + owner.uid + '/' + file));
+  for (const url of urls) {
+    expect((await request.post(url, { headers: { ...owner.headers, 'Content-Type': url.endsWith('pdf') ? 'application/pdf' : 'image/png' }, data: 'synthetic' })).ok()).toBe(true);
+  }
+  const remove = (uid, pass) => page.evaluate(async ([id, pw]) => {
+    const { deleteDemo } = await import('/src/delete-demo.js');
+    return deleteDemo(id, pw).then(() => 'removed', e => e.code || 'blocked');
+  }, [uid, pass]);
+  expect(await remove(other.uid, password)).toBe('blocked');
+  expect(await remove(owner.uid, 'incorrect')).not.toBe('removed');
+  expect((await readPublic(request, token)).status()).toBe(200);
+  const list = STORAGE + '/v0/b/demo-medlink.appspot.com/o?delimiter=%2F&prefix=' + encodeURIComponent('patients/' + owner.uid + '/profile/');
+  expect((await request.get(list, { headers: other.headers })).status()).toBe(403);
+  // Reject listing after revocation. Keep the login and patient document available for retry.
+  const deny = route => route.fulfill({ status: 403, contentType: 'application/json', body: '{}' });
+  await page.route(STORAGE + '/**', deny);
+  expect(await remove(owner.uid, password)).toBe('storage/unauthorized');
+  await page.unroute(STORAGE + '/**', deny);
+  expect((await readPublic(request, token)).status()).toBe(403);
+  expect(await adminGet(request, 'patients/' + owner.uid)).not.toBeNull();
+  expect(await remove(owner.uid, password)).toBe('removed');
+  expect((await readPublic(request, token)).status()).toBe(403);
+  expect(await adminGet(request, 'patients/' + owner.uid)).toBeNull();
+  expect(await adminGet(request, 'patients/' + other.uid)).not.toBeNull();
+  for (const url of urls) expect((await request.get(url, { headers: admin })).status()).toBe(404);
+  expect((await request.post(accounts + ':signInWithPassword?key=demo-key', { data: { email: owner.email, password, returnSecureToken: true } })).status()).toBe(400);
 });

@@ -1,3 +1,4 @@
+import { canDeleteDemo, deleteDemo } from './delete-demo';
 import React, { useState } from 'react';
 import { appPath } from './paths';
 import { DashboardHeader, DashboardNav, percent } from './dashboard';
@@ -116,6 +117,32 @@ function SettingsRow({ title, description, children }) {
   </div>;
 }
 
+function DeleteDemo({ uid }) {
+  const t = useT();
+  const [state, setState] = useState('closed');
+  const busy = state === 'busy';
+  async function remove(event) {
+    event.preventDefault();
+    const input = event.currentTarget.elements.password;
+    const password = input.value;
+    input.value = '';
+    setState('busy');
+    try {
+      await deleteDemo(uid, password);
+      location.replace(appPath('/login'));
+    } catch { setState('error'); }
+  }
+  return <SettingsRow title="Delete demo account" description="Revokes the link and permanently removes your profile, files and login. A revoked card identifier stays blocked.">
+    {state === 'closed' ? <button className="settings-action" onClick={() => setState('confirm')}>{t('Delete demo account')}</button> :
+      <form onSubmit={remove}>
+        <label className="workflow-field">{t('Current password')}<input name="password" type="password" autoComplete="current-password" required disabled={busy}/></label>
+        <button className="settings-action" type="submit" disabled={busy}>{t(busy ? 'Deleting…' : 'Permanently delete')}</button>
+        <button className="settings-action" type="button" disabled={busy} onClick={() => setState('closed')}>{t('Cancel')}</button>
+        {state === 'error' && <p role="alert">{t('Deletion incomplete. Some data may already be removed. Check your password and retry.')}</p>}
+      </form>}
+  </SettingsRow>;
+}
+
 export function AccountSettings({ user, name, photo, onPhotoChange, move, signOut, onSave }) {
   const t = useT();
   const language = useLanguage();
@@ -178,6 +205,7 @@ export function AccountSettings({ user, name, photo, onPhotoChange, move, signOu
             <SettingsRow title="Reset password" description="We'll email you a secure link to set a new password.">
               <a className="settings-action" href={appPath('/forgot-password')}>{t('Reset password')}</a>
             </SettingsRow>
+            {canDeleteDemo && <DeleteDemo uid={user.uid}/>}
             <SettingsRow title="Log out" description="Sign out of MedLink on this device.">
               <button type="button" className="settings-action" onClick={signOut}>{t('Log out')}</button>
             </SettingsRow>

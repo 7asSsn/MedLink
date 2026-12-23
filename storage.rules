@@ -11,7 +11,8 @@ service firebase.storage {
         && request.resource.contentType.matches('application/pdf|image/(jpeg|png)');
     }
     match /patients/{uid}/profile/{file} {
-      allow read, delete: if owner(uid) && file.matches('photo-[A-Za-z0-9-]{8,64}');
+      allow list: if owner(uid);
+      allow get, delete: if owner(uid) && file.matches('photo-[A-Za-z0-9-]{8,64}');
       allow create: if owner(uid) && file.matches('photo-[A-Za-z0-9-]{8,64}')
         && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png)');

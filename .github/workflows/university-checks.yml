@@ -1,0 +1,25 @@
+name: University release checks
+on:
+  push:
+    branches: ['release/university-staging-*']
+permissions:
+  contents: read
+jobs:
+  offline-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Check release entry point rejects an untrusted model
+        working-directory: ai-service
+        run: python3 -m unittest discover -s tests -p test_release.py
+      - name: Test report extraction and build without hosted credentials
+        working-directory: frontend
+        run: |
+          npm ci
+          node --test unit/report.test.mjs
+          npm run typecheck
+          npm run build

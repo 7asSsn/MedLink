@@ -1,5 +1,11 @@
 // Arabic strings: home-pages (Home dashboard, Medical Profile summary, Settings). Keys are the exact English UI text.
 export default {
+  "Delete demo account": "حذف الحساب التجريبي",
+  "Revokes the link and permanently removes your profile, files and login. A revoked card identifier stays blocked.": "يُلغي الرابط ويحذف ملفك وملفاتك وحسابك نهائيًا. يظل معرّف البطاقة الملغاة محظورًا.",
+  "Current password": "كلمة المرور الحالية",
+  "Deleting…": "جارٍ الحذف…",
+  "Permanently delete": "حذف نهائي",
+  "Deletion incomplete. Some data may already be removed. Check your password and retry.": "لم يكتمل الحذف. ربما حُذفت بعض البيانات بالفعل. تحقّق من كلمة المرور وحاول مجددًا.",
   // Navigation
   "Home": "الرئيسية",
   "AI Assessment": "تقييم الذكاء الاصطناعي",

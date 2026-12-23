@@ -1,63 +1,48 @@
-# Public HTTPS deployment (prepared, not deployed)
+# University staging only
 
-Status 2026-12-18: the configuration is in the repository and checked locally. Nothing has been deployed, no paid
-plan has been activated and no production rules have been published. Every step marked **Owner** needs Hassan's
-approval because it changes a live project or can incur charges.
+Target **medlink-staging-a90e4b**. The existing https://medlink-staging-a90e4b.web.app site currently serves a UI preview. Its assessment health path returned HTML on review. No live Firebase data was used. Keep Pages, production and emulator network bindings unchanged.
 
-## What gets deployed
+## Approval gate
 
-| Part | Where | Prepared in |
-|---|---|---|
-| Web app (landing, sign-in, account, `/e/` responder page) | Firebase Hosting, `https://<project>.web.app` | `firebase.json` → `hosting` (SPA rewrite, security and cache headers) |
-| Firestore and Storage rules | the same Firebase project | `firestore.rules`, `storage.rules` (unchanged, emulator-tested) |
-| Research-model API `/api/assessment` | Cloud Run service `medlink-ai`, region `europe-west1`, reached through Hosting (same origin, so the CSP needs no change) | `ai-service/Dockerfile`, `ai-service/.dockerignore` |
-| AI Assistant | **not deployed**: separate branch `feat/ai-assistant`, needs a paid OpenRouter key | `docs/07-AI-and-OCR/ASSISTANT.md` on that branch |
+Billing is disabled. Stop before enabling Blaze or creating resources. Obtain approval for staging billing, a working billing account, Storage, Cloud Run, Cloud Build and Artifact Registry. Storage capacity, operations, data transfer, compute, requests, builds, image storage and Firestore operations can cost money. Set budget alerts and quotas before deployment. Alerts do not cap spending. Agree a test window and access controls for the synthetic demo. Never invite real patients. Email verification alone does not restrict registration to testers.
 
-Hosting headers (checked with the Hosting emulator on 2026-12-18): all routes `nosniff`, `X-Frame-Options: DENY`,
-`Referrer-Policy: strict-origin-when-cross-origin`, `Cache-Control: no-cache`; `/assets/**` immutable for a year;
-`/e` and `/e/**` `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`.
-The Content Security Policy is the build's `<meta>` policy (no localhost sources in production builds).
+[Storage requirements](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024) · [Run costs](https://cloud.google.com/run/pricing) · [Firebase pricing](https://firebase.google.com/pricing)
 
-## Steps
+## Prepare offline and build
 
-1. **Owner – choose the project.** Use the existing Firebase project or a new one; never the emulator project `demo-medlink`.
-2. **Owner – billing.** Cloud Storage for Firebase and Cloud Run need the pay-as-you-go **Blaze** plan
-   (no-cost quotas still apply). In Google Cloud Billing, add a **budget alert** (for example US$1) before anything else.
-3. **Owner – Authentication.** Firebase console → Authentication → Sign-in method: enable Email/Password.
-   Settings → Authorized domains: keep `<project>.web.app` and `<project>.firebaseapp.com`; add a custom domain only if one is used.
-   Templates: the verification and password-reset emails link to the Firebase action page, which works on HTTPS.
-4. **Web config.** Copy `frontend/.env.example` to `frontend/.env.production.local` (git-ignored) and fill in the four
-   `VITE_FIREBASE_*` values from Project settings → Your apps → Web app. These are public client identifiers, not secrets.
-5. **Build.** `cd frontend && npm ci && npm run build` (do **not** set `VITE_FIREBASE_EMULATORS`).
-6. **Owner – rules.** `firebase deploy --only firestore:rules,storage --project <project>`.
-7. **Owner – model API (optional).** With the Google Cloud CLI (`gcloud`, not installed on this Mac yet):
-   `gcloud run deploy medlink-ai --source ai-service --region europe-west1 --allow-unauthenticated --max-instances 1 --memory 512Mi --project <project>`.
-   The image trains from the public UCI data and refuses to build if the published 51/61 holdout does not reproduce.
-   To skip it, delete the two `/api/assessment` rewrites in `firebase.json`; the Assessment page then shows
-   "The assessment service is unavailable. Try again." and the rest of the app works.
-8. **Owner – web app.** `firebase deploy --only hosting --project <project>`.
-9. **Verify before writing any card.** On a phone with mobile data (not the same Wi-Fi):
-   register a synthetic account, verify the email, complete setup, turn on sharing in Manage Visibility,
-   open NFC & Emergency → Show link, open that `https://…/e/#…` link in a private window: only the shared fields appear.
-   Stop sharing, reload: "Emergency profile unavailable". Then follow `docs/08-NFC/PHYSICAL-CARD-TEST-CHECKLIST.md`.
+1. Use a clean release checkout. Preserve the original local model and copy only the verified joblib and metrics into ai-service/artifacts outside Git. Do not fetch or train in the image. Verify the SHA-256 values in ai-service/release.py before loading. The six-input research forest scored 51/61 on the reused holdout (83.61%) and 75.62% in training cross-validation. Confidence is not patient risk.
+2. Install the pinned requirements in a local Python environment and run the commands below. The build reads public web settings through an authenticated Firebase CLI. Use a fresh output directory. Only the default frontend/dist is used by firebase.json. The target must use Firebase Storage, with no emulator, Pages or Supabase override.
+3. The source upload allowlist excludes data, local configuration and other artifacts. Check the upload file list from ai-service before sending anything. It should contain only Dockerfile, requirements.txt, app.py, bootstrap.py, train.py, release.py, evaluation.json and the two pinned artifact files. Use a clean, isolated workspace and never upload a credential.
 
-## Costs (estimates, 2026-12-18; check the official pricing pages before activating)
+```sh
+(cd ai-service && python -c 'from release import create_app; create_app()')
+(cd frontend && npm ci && npm run typecheck)
+node scripts/build-university.mjs
+(cd ai-service && gcloud meta list-files-for-upload)
+```
 
-| Item | Expected at demo scale | Notes |
-|---|---|---|
-| Firebase Hosting | US$0 | Free quota about 10 GB stored and 360 MB/day transfer; the build is 18 MB |
-| Firestore, Authentication | US$0 | Within the daily no-cost quotas for a demo |
-| Cloud Storage for Firebase | US$0 within quota | Requires Blaze since 2024–2026 changes; `*.firebasestorage.app` buckets are billed as Cloud Storage beyond the free tier |
-| Cloud Run `medlink-ai` | US$0 within free tier | Free tier about 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month; `--max-instances 1` limits scale (the endpoint has no rate limit, so keep the budget alert); 512 MiB is a starting value, not yet measured. Building the image uses Cloud Build and Artifact Registry, which can add a few cents |
-| Custom domain | optional, about US$10–15 a year | `*.web.app` HTTPS is free |
-| AI Assistant (OpenRouter) | **not activated** | Pay per use; set a hard credit limit on the key first. The code allows up to 500 requests a day in total; each can make several model calls and web searches |
-| NFC cards | about US$1–2 each | NTAG215/216 |
+## After approval only
 
-Sources: [Firebase pricing](https://firebase.google.com/pricing),
-[Cloud Storage for Firebase changes FAQ](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024),
-[Cloud Run pricing](https://cloud.google.com/run/pricing).
+1. Confirm the project ID, active operator, authorized web domain and email/password provider. Record the previous Hosting release, both rulesets and any Cloud Run revision and IAM policy. Keep the existing eur3 Firestore database. Create the default medlink-staging-a90e4b.firebasestorage.app bucket in an approved EU location in locked mode. Check soft deletion and retention. Enable only required APIs. No data until rules are active.
+2. Publish both restrictive rules. Test owner and non-owner access with synthetic fixtures before opening the demo. Never loosen the rules to fix an access error.
+3. Build the API in europe-west1 using a dedicated runtime identity without access to patient records. The public stateless inference service must accept only synthetic inputs. Keep max instances at one and min instances at zero. The same-origin Hosting rewrites route both the assessment and health paths to medlink-ai. Deploy Hosting last. Do not run these commands before approval.
 
-## Not verified here
+```sh
+P=medlink-staging-a90e4b
+firebase deploy --only firestore:rules,storage --project "$P" &&
+gcloud run deploy medlink-ai --project "$P" --source ai-service --region europe-west1 \
+  --service-account "${DEMO_RUNTIME_IDENTITY:?set approved staging runtime identity}" \
+  --allow-unauthenticated --min-instances 0 --max-instances 1 --memory 512Mi &&
+firebase deploy --only hosting --project "$P"
+```
 
-The Docker image was not built (it downloads a base image and packages), Cloud Run and Hosting were not deployed,
-and Safari/iOS behaviour under the production CSP has not been checked on a device.
+## Acceptance on the deployed origin
+
+- GET /api/assessment/health must return JSON ready true, model medlink-random-forest-6f-v2 and X-MedLink-Model-SHA256 matching release.py. HTML is failure. POST /api/assessment with age 54, trestbps 130, chol 246, thalach 150, sex 1 and cp 3 must succeed. Missing inputs must fail. Follow DEMO.md with synthetic values only.
+- Use two separate browser profiles and two controlled synthetic accounts. Register, verify email, log in, save and reload. Upload a searchable PDF, a synthetic scan and a photo. Confirm OCR values manually. Verify the other account cannot list, read, replace or delete the first account's files or record.
+- Share blood type only. Copy the exact generated /e/# link. In a signed-out browser block /api/assessment* and confirm the blood type appears without the hidden allergy. Revoke and refresh. Republish with a new link. Check English and Arabic at phone width. Follow 08-NFC/PHYSICAL-CARD-TEST-CHECKLIST.md on real hardware. Never put a live bearer link in logs or Git.
+- Close other sessions before deleting the synthetic account. Settings → Security → Delete demo account → enter current password → Permanently delete. A wrong password must leave all data intact. Verify the shared record, active files, private profile and Auth login are gone and the second owner is unaffected. Recheck the new link signed out. If cleanup stops, retry with the same account. The revoked token record retains the UID for anti-reuse. This client workflow is not an atomic cross-service erase, a guarantee against concurrent writes or a backup purge. Confirm retention policy before wider use.
+
+## Rollback
+
+Stop the demonstration and revoke active links. Restore the recorded Firebase Hosting release in the staging console. Route Cloud Run traffic to the previous known-good revision, or remove public invocation for a first deployment. Restore only previously verified restrictive rules or deny all access if no safe ruleset exists. Verify access and inspect costs. Separately clean up synthetic fixtures and unused build images with owner approval. Code rollback does not undo data deletion or stop all charges.

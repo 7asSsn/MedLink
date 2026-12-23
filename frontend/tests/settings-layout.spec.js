@@ -56,11 +56,14 @@ test('desktop: nav and content share a top edge, card height follows content, Se
   await tab(page, 'Security').click();
   const content = page.locator('.settings-content');
   const rows = content.locator('.settings-row');
-  await expect(rows).toHaveCount(2);
+  // Emulator builds also show "Delete demo account" (canDeleteDemo in delete-demo.js) between the two actions.
+  await expect(rows).toHaveCount(3);
   await expect(rows.nth(0).locator('strong')).toHaveText('Reset password');
-  await expect(rows.nth(1).locator('strong')).toHaveText('Log out');
-  const first = await box(rows.nth(0)), second = await box(rows.nth(1));
+  await expect(rows.nth(1).locator('strong')).toHaveText('Delete demo account');
+  await expect(rows.nth(2).locator('strong')).toHaveText('Log out');
+  const first = await box(rows.nth(0)), second = await box(rows.nth(1)), third = await box(rows.nth(2));
   expect(second.top).toBeGreaterThan(first.top);
+  expect(third.top).toBeGreaterThan(second.top);
   expect((await box(content)).height).toBeLessThan(900 - 100);
 });
 
@@ -77,6 +80,11 @@ test('keyboard reaches both Security actions with visible focus; actions behave'
   await page.keyboard.press('Tab');
   await expect(reset).toBeFocused();
   expect(await reset.evaluate(el => { const c = getComputedStyle(el); return [c.outlineWidth, c.outlineColor, c.outlineStyle]; })).toEqual(['3px', 'rgb(0, 102, 231)', 'solid']);
+  // The emulator-only "Delete demo account" action sits between them and gets the same focus ring.
+  const remove = page.getByRole('button', { name: 'Delete demo account' });
+  await page.keyboard.press('Tab');
+  await expect(remove).toBeFocused();
+  expect(await remove.evaluate(el => { const c = getComputedStyle(el); return [c.outlineWidth, c.outlineColor, c.outlineStyle]; })).toEqual(['3px', 'rgb(0, 102, 231)', 'solid']);
   await page.keyboard.press('Tab');
   await expect(logout).toBeFocused();
   expect(await logout.evaluate(el => { const c = getComputedStyle(el); return [c.outlineWidth, c.outlineColor, c.outlineStyle]; })).toEqual(['3px', 'rgb(0, 102, 231)', 'solid']);
